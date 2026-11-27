@@ -40,7 +40,7 @@ def _format_eval_section(eval_summary: dict[str, Any] | None) -> str:
     if not eval_summary:
         return "_Verified evaluation tables will be populated automatically from `results/` JSON logs._"
     sections: list[str] = []
-    if "ablations" in eval_summary and eval_summary["ablations"]:
+    if eval_summary.get("ablations"):
         rows = [
             [
                 str(r.get("name", "")),
@@ -57,7 +57,7 @@ def _format_eval_section(eval_summary: dict[str, Any] | None) -> str:
             + _render_markdown_table(["Variant", "Mean KLD ↓", "Top-1 Agreement ↑", "WikiText-2 PPL ↓"], rows)
         )
 
-    if "capabilities" in eval_summary and eval_summary["capabilities"]:
+    if eval_summary.get("capabilities"):
         rows = [
             [str(r.get("benchmark", "")), str(r.get("score", "—")), str(r.get("notes", ""))]
             for r in eval_summary["capabilities"]
@@ -66,7 +66,7 @@ def _format_eval_section(eval_summary: dict[str, Any] | None) -> str:
             "### Capabilities\n\n" + _render_markdown_table(["Benchmark", "Score", "Notes"], rows)
         )
 
-    if "hardware" in eval_summary and eval_summary["hardware"]:
+    if eval_summary.get("hardware"):
         rows = [
             [
                 str(r.get("config", "")),
