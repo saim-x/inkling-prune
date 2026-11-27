@@ -246,7 +246,7 @@ def main() -> None:
                 out_gguf,
                 prompt=prompt,
                 expected_anchors=anchors,
-                n_predict=96,
+                n_predict=192,
                 n_gpu_layers=99,
             )
             checks.append(res.to_dict())
@@ -300,6 +300,8 @@ def main() -> None:
         "99",
         "-fa",
         "on",
+        "--jinja",
+        "-no-cnv",
         "--temp",
         "0",
         "-n",
