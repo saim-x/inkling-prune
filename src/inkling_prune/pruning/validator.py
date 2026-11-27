@@ -96,9 +96,7 @@ def validate_pruned_checkpoint(
         if report.errors:
             return report
     else:
-        shard_files = sorted(
-            p for p in root.glob("*.safetensors") if p.name != "mtp.safetensors"
-        )
+        shard_files = sorted(p for p in root.glob("*.safetensors") if p.name != "mtp.safetensors")
         if not shard_files:
             report.errors.append(f"No model safetensors shards found in {root}")
             return report
