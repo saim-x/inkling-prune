@@ -77,7 +77,9 @@ def main() -> None:
         runs.append(run_llama_bench_once(args.llama_bench, args.model, ctx_depth=d))
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps({"model": str(args.model), "runs": runs}, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps({"model": str(args.model), "runs": runs}, indent=2) + "\n", encoding="utf-8"
+    )
     print(f"[bench_12gb] Saved telemetry to {args.output}")
 
 
