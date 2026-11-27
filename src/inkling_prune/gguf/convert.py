@@ -123,7 +123,9 @@ def build_quantize_cmd(
     return cmd
 
 
-def run_command_checked(cmd: list[str], cwd: Path | str | None = None) -> subprocess.CompletedProcess[str]:
+def run_command_checked(
+    cmd: list[str], cwd: Path | str | None = None
+) -> subprocess.CompletedProcess[str]:
     """Execute a GGUF toolchain subprocess with strict error checking."""
     return subprocess.run(
         cmd,
