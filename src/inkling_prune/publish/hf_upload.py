@@ -49,4 +49,4 @@ def set_repo_visibility(
 ) -> None:
     """Flip a Hugging Face model repository between private staging and public release."""
     api = _get_api(token)
-    api.update_repo_visibility(repo_id=repo_id, private=private, repo_type="model")
+    api.update_repo_settings(repo_id=repo_id, private=private, repo_type="model")
