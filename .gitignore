@@ -1,0 +1,43 @@
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# Local caches & large binaries (kept strictly on D:\)
+.cache/
+checkpoints/
+models/
+outputs/
+work/
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.pth
+
+# Secrets & local env overrides
+.env
+.env.*
+*.pem
+*.key
+*token*
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
