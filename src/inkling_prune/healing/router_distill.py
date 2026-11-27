@@ -3,7 +3,7 @@
 Freezes ALL expert weights, attention weights, embeddings, and vision tower.
 Unfreezes ONLY routing gates (`mlp.gate.weight`, `mlp.gate.bias`), cross-pass
 residual queries (`middle_cycle_cross_pass_*`), and attention-residual queries
-(`attn_res.*`) — ~10–15M parameters total on real Inkling 2 Mini.
+(`attn_res.*`) - ~10-15M parameters total on real Inkling 2 Mini.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
+import torch.nn.functional as nnf
 
 from inkling_prune.healing.cache_teacher import TeacherLogprobCache, _extract_logits
 
@@ -78,14 +78,14 @@ def topk_forward_kl_loss(
     temperature: float = 1.0,
 ) -> torch.Tensor:
     """Compute forward KL D_KL(P_teacher || P_student) restricted to teacher top-K support."""
-    student_log_probs = F.log_softmax(student_logits.float() / temperature, dim=-1)
+    student_log_probs = nnf.log_softmax(student_logits.float() / temperature, dim=-1)
     gather_idx = teacher_topk_indices.to(torch.long)
     student_topk_lp = torch.gather(student_log_probs, dim=-1, index=gather_idx)
 
     teacher_lp = teacher_topk_logprobs.float()
     # Renormalize teacher probabilities over top-K support
-    teacher_probs = F.softmax(teacher_lp, dim=-1)
-    teacher_renorm_lp = F.log_softmax(teacher_lp, dim=-1)
+    teacher_probs = nnf.softmax(teacher_lp, dim=-1)
+    teacher_renorm_lp = nnf.log_softmax(teacher_lp, dim=-1)
 
     kl = (teacher_probs * (teacher_renorm_lp - student_topk_lp)).sum(dim=-1)
     return kl.mean() * (temperature * temperature)
