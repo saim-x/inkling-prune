@@ -51,10 +51,14 @@ def test_la_gguf_regex_allocation_matches_inkling2_tensors() -> None:
         assert match_tensor_quant_type(f"blk.{l_idx}.ffn_gate_exps.weight", la_mix) == "Q5_K"
         assert match_tensor_quant_type(f"blk.{l_idx}.ffn_down_exps.weight", la_mix) == "Q5_K"
 
-    q_cmd = build_quantize_cmd("llama-quantize", "in.gguf", "out.gguf", la_mix, imatrix_path="im.gguf")
+    q_cmd = build_quantize_cmd(
+        "llama-quantize", "in.gguf", "out.gguf", la_mix, imatrix_path="im.gguf"
+    )
     assert "--imatrix" in q_cmd
     assert "--tensor-type" in q_cmd
-    assert "convert_hf_to_gguf.py" in " ".join(build_convert_cmd("convert_hf_to_gguf.py", "hf", "out.gguf"))
+    assert "convert_hf_to_gguf.py" in " ".join(
+        build_convert_cmd("convert_hf_to_gguf.py", "hf", "out.gguf")
+    )
     assert "llama-imatrix" in build_imatrix_cmd("llama-imatrix", "m.gguf", "c.txt", "im.gguf")[0]
 
 
