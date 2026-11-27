@@ -195,7 +195,7 @@ def _select_vision_protected(
     if total_vis == 0:
         return []
 
-    quota = int(math.floor(cfg.target_experts * cfg.vision_floor_ratio))
+    quota = math.floor(cfg.target_experts * cfg.vision_floor_ratio)
     if quota <= 0:
         return []
 
