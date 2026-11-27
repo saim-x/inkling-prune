@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+title: "inkling-prune: Loop-Aware REAP (LA-REAP) for 12 GB VRAM-Native Inkling 2 Mini"
+message: "If you use inkling-prune or the LA-REAP Inkling 2 Mini model family, please cite this work."
+type: software
+authors:
+  - family-names: Saim
+    given-names: Muhammad
+    email: x_aci@hotmail.com
+repository-code: "https://github.com/saim-x/inkling-prune"
+url: "https://github.com/saim-x/inkling-prune"
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-11-28"
+keywords:
+  - mixture-of-experts
+  - looped-transformer
+  - expert-pruning
+  - reap
+  - quantization
+  - gguf
+  - inkling-2-mini
+  - speculative-decoding
+references:
+  - type: software
+    title: "Inkling 2 Mini"
+    authors:
+      - name: "Thinking Machines Lab"
+    url: "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
+  - type: article
+    title: "REAP: Router-weighted Expert Activation Pruning"
+    authors:
+      - name: "Cerebras Systems and University of Calgary"
+    year: 2026
