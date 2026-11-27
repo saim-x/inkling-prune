@@ -81,7 +81,9 @@ def benchmark_server_workloads(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Benchmark DSpark speculative decoding against llama-server")
+    parser = argparse.ArgumentParser(
+        description="Benchmark DSpark speculative decoding against llama-server"
+    )
     parser.add_argument("--server-url", default="http://127.0.0.1:8080")
     parser.add_argument("--label", required=True, help="e.g. no_draft, draft_max_2, draft_max_3")
     parser.add_argument("--max-tokens", type=int, default=256)
