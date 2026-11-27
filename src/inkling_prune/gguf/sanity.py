@@ -128,11 +128,11 @@ def run_llama_cli_sanity(
     *,
     prompt: str = DEFAULT_GREEDY_PROMPTS[0][0],
     expected_anchors: tuple[str, ...] = DEFAULT_GREEDY_PROMPTS[0][1],
-    n_predict: int = 192,
+    n_predict: int = 384,
     n_gpu_layers: int = 99,
     timeout_sec: int = 120,
 ) -> SanityCheckResult:
-    """Execute deterministic greedy generation (`--temp 0`) on a GGUF file and check output."""
+    """Execute deterministic single-turn chat generation (`--temp 0 --jinja -st`) and check output."""
     cmd = [
         str(llama_bin),
         "-m",
@@ -142,7 +142,7 @@ def run_llama_cli_sanity(
         "-fa",
         "on",
         "--jinja",
-        "-no-cnv",
+        "-st",
         "--temp",
         "0",
         "-n",
