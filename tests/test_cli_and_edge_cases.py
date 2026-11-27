@@ -45,7 +45,8 @@ def test_cli_end_to_end_synthetic_workflow(tmp_path: Path) -> None:
 
     stats_path = tmp_path / "stats.npz"
     r_prof = runner.invoke(
-        app, ["profile", "--synthetic", "--num-batches", "2", "--seq-len", "16", "-o", str(stats_path)]
+        app,
+        ["profile", "--synthetic", "--num-batches", "2", "--seq-len", "16", "-o", str(stats_path)],
     )
     assert r_prof.exit_code == 0
     assert stats_path.exists()
@@ -179,7 +180,9 @@ def test_validator_and_manifest_detect_corrupted_checkpoints(tmp_path: Path) -> 
     # Empty dir triggers inspection error cleanly
     empty = tmp_path / "empty"
     empty.mkdir()
-    (empty / "config.json").write_text((ckpt / "config.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (empty / "config.json").write_text(
+        (ckpt / "config.json").read_text(encoding="utf-8"), encoding="utf-8"
+    )
     insp = inspect_checkpoint(empty)
     assert not insp.is_valid
 
