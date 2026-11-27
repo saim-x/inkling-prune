@@ -1,0 +1,43 @@
+name: Release Verification
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-release:
+    name: Verify Configs, Manifests, Checksums & Docs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12 --extra dev
+
+      - name: Validate YAML configs and GGUF regex recipes
+        run: |
+          uv run pytest tests/test_config_integrity.py tests/test_gguf_recipes.py
+
+      - name: Verify required release metadata files
+        run: |
+          test -f LICENSE
+          test -f NOTICE
+          test -f CITATION.cff
+          test -f SECURITY.md
+          test -f README.md
+          python -c "import yaml; yaml.safe_load(open('CITATION.cff'))"
+          echo "All release metadata files verified."
