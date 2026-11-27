@@ -1,0 +1,29 @@
+{
+  "sources": {
+    "web_stem": {
+      "count": 84,
+      "removed": 0
+    },
+    "code_swe": {
+      "dataset": "nvidia/OpenCodeInstruct",
+      "count": 60,
+      "removed": 0
+    },
+    "reasoning_math": {
+      "dataset": "nvidia/OpenMathReasoning",
+      "count": 48,
+      "removed": 0
+    },
+    "tool_calling": {
+      "dataset": "NousResearch/hermes-function-calling-v1",
+      "count": 24,
+      "removed": 0
+    },
+    "multimodal_ui": {
+      "count": 24,
+      "removed": 0
+    }
+  },
+  "total_removed_contaminated": 0,
+  "total_samples": 240
+}
