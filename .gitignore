@@ -16,11 +16,11 @@ htmlcov/
 coverage.xml
 
 # Local caches & large binaries (kept strictly on D:\)
-.cache/
-checkpoints/
-models/
-outputs/
-work/
+/.cache/
+/checkpoints/
+/models/
+/outputs/
+/work/
 *.safetensors
 *.gguf
 *.bin
