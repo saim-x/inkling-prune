@@ -96,11 +96,15 @@ def assess_generated_text(
 
     entropy = compute_char_entropy(stripped)
     if len(stripped) >= min_chars and not (min_entropy <= entropy <= max_entropy):
-        reasons.append(f"Abnormal char entropy {entropy:.2f} outside [{min_entropy}, {max_entropy}]")
+        reasons.append(
+            f"Abnormal char entropy {entropy:.2f} outside [{min_entropy}, {max_entropy}]"
+        )
 
     repeat_ratio = compute_max_ngram_repeat_ratio(stripped, n=4)
     if repeat_ratio > max_repeat_ratio:
-        reasons.append(f"Degenerate repetition detected (4-gram ratio {repeat_ratio:.2f} > {max_repeat_ratio})")
+        reasons.append(
+            f"Degenerate repetition detected (4-gram ratio {repeat_ratio:.2f} > {max_repeat_ratio})"
+        )
 
     lowered = stripped.lower()
     missing = [a for a in expected_anchors if a.lower() not in lowered]
