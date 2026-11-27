@@ -34,7 +34,7 @@ if (Test-Path $MmprojPath) {
 }
 
 if (-not $NoDraft -and (Test-Path $DraftPath)) {
-    $ArgsList += @("--model-draft", $DraftPath, "--draft-max", "$DraftMax", "-ngld", "99")
+    $ArgsList += @("--model-draft", $DraftPath, "--spec-type", "draft-dspark", "--spec-draft-n-max", "$DraftMax", "-ngld", "99")
 }
 
 Write-Host "Launching 100%-VRAM Inkling-2-Mini-LA-REAP-64E on http://127.0.0.1:$Port" -ForegroundColor Cyan
