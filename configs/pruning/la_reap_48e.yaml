@@ -1,0 +1,24 @@
+name: "la_reap_48e"
+description: "Ultra-compact 62.5% expert-pruned Inkling 2 Mini (48 experts/layer, ~11.11B params, 8 GB GPU / 64K ctx)"
+target_experts: 48
+uniform_experts: true
+method: "la_reap"
+saliency_variant: "hybrid"
+alpha: 0.5
+pass_weights: [0.25, 0.35, 0.40]
+min_token_floor: 4
+vision_floor_ratio: 0.15
+vision_floor_layers: [0, 1, 2, 3, 4, 5]
+calibration_config: "configs/calibration/general_multimodal.yaml"
+healing:
+  tier: 1
+  steps: 400
+  lr: 2.0e-4
+  temperature: 1.0
+  top_k_teacher_logits: 64
+  train_patterns:
+    - "mlp.gate.weight"
+    - "mlp.gate.bias"
+    - "middle_cycle_cross_pass_queries"
+    - "middle_cycle_cross_pass_kv_queries"
+    - "attn_res."
