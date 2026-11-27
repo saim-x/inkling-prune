@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 from dataclasses import dataclass
@@ -85,10 +86,8 @@ class HardwareTelemetrySampler:
 
     def _shutdown_nvml(self) -> None:
         if self._nvml is not None:
-            try:
+            with contextlib.suppress(Exception):
                 self._nvml.nvmlShutdown()
-            except Exception:
-                pass
             self._nvml = None
             self._nvml_handle = None
 
@@ -108,10 +107,8 @@ class HardwareTelemetrySampler:
             proc = psutil.Process(self.pid) if self.pid is not None else psutil.Process()
             rss_bytes = proc.memory_info().rss
             for child in proc.children(recursive=True):
-                try:
+                with contextlib.suppress(psutil.Error):
                     rss_bytes += child.memory_info().rss
-                except psutil.Error:
-                    pass
             proc_rss = float(rss_bytes) / (1024.0 * 1024.0)
         except psutil.Error:
             proc_rss = 0.0
