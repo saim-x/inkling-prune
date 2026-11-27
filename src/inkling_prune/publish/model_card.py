@@ -194,7 +194,7 @@ llama-server \\
   -m ./models/{spec.variant_name}-LA-Q4_Mix.gguf \\
   --mmproj ./models/mmproj-F16.gguf \\
   --model-draft ./models/dspark-Inkling-2-Mini-Q8_0.gguf \\
-  --draft-max 3 -ngld 99 \\
+  --spec-type draft-dspark --spec-draft-n-max 3 -ngld 99 \\
   -ngl 99 -fa on -c 16384 \\
   --cache-type-k q8_0 --cache-type-v q8_0 \\
   --cache-ram 0 --jinja --port 8080
