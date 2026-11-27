@@ -19,7 +19,7 @@ from typing import Any
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
+import torch.nn.functional as nnf
 from safetensors.torch import save_file
 
 from inkling_prune.arch.inkling2 import Inkling2Spec
@@ -133,7 +133,7 @@ class SyntheticMoEGate(nn.Module):
         nn.init.normal_(self.weight, std=0.05)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        logits = F.linear(x.float(), self.weight.float())
+        logits = nnf.linear(x.float(), self.weight.float())
         if self.bias is not None:
             logits = logits + self.bias.float()
         return logits
@@ -172,7 +172,7 @@ class SyntheticInkling2MoE(nn.Module):
         n_tokens = flat_x.shape[0]
 
         router_logits = self.gate(flat_x)
-        probs = F.softmax(router_logits, dim=-1)
+        probs = nnf.softmax(router_logits, dim=-1)
         topk_vals, topk_idx = torch.topk(probs, k=self.top_k, dim=-1)
         topk_weights = (topk_vals / (topk_vals.sum(dim=-1, keepdim=True) + 1e-8)) * self.route_scale
 
@@ -186,12 +186,12 @@ class SyntheticInkling2MoE(nn.Module):
             for e in e_ids.unique().tolist():
                 mask = e_ids == e
                 inp_e = flat_x[mask]
-                h13 = F.linear(inp_e, self.w13[e].float())
+                h13 = nnf.linear(inp_e, self.w13[e].float())
                 h_gate, h_up = h13.chunk(2, dim=-1)
                 h_gate = _softcap(h_gate, self.gate_softcap)
                 h_up = _softcap(h_up, self.up_softcap)
-                hidden_e = F.silu(h_gate) * h_up
-                y_e = F.linear(hidden_e, self.w2[e].float())
+                hidden_e = nnf.silu(h_gate) * h_up
+                y_e = nnf.linear(hidden_e, self.w2[e].float())
                 expert_norms[mask, k_pos] = torch.linalg.vector_norm(y_e, ord=2, dim=-1)
                 out[mask] = out[mask] + y_e * w_k[mask].unsqueeze(-1)
 
@@ -265,7 +265,8 @@ class SyntheticInkling2Model(nn.Module):
             x = self.layers[i](x)
 
         x = self.norm(x + self.attn_res_output_query.to(x.dtype))
-        return self.lm_head(x)
+        logits: torch.Tensor = self.lm_head(x)
+        return logits
 
 
 def save_synthetic_checkpoint(
@@ -396,7 +397,7 @@ def save_synthetic_checkpoint(
     total_size = sum(t.numel() * t.element_size() for t in tensors.values())
     index_json = {
         "metadata": {"total_size": total_size},
-        "weight_map": {k: shard_name for k in sorted(tensors.keys())},
+        "weight_map": dict.fromkeys(sorted(tensors.keys()), shard_name),
     }
     (out / "model.safetensors.index.json").write_text(
         json.dumps(index_json, indent=2), encoding="utf-8"
