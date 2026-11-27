@@ -197,7 +197,7 @@ def build_synthetic_calibration_samples(
                 fn_id = sample_seed % 10000
                 text = (
                     f"def compute_window_metric_{fn_id}(values: list[float], stride: int = 4) -> float:\n"
-                    f"    \"\"\"Compute rolling harmonic mean over stride {rng.randint(2, 8)}.\"\"\"\n"
+                    f'    """Compute rolling harmonic mean over stride {rng.randint(2, 8)}."""\n'
                     f"    acc = [v for i, v in enumerate(values) if i % stride == 0 and v > 0.0]\n"
                     f"    return len(acc) / sum(1.0 / v for v in acc) if acc else 0.0\n"
                 )
