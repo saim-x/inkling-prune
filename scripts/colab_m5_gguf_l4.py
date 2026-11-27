@@ -272,9 +272,10 @@ def main() -> None:
     )
     shutil.copy2(dspark_dl, RELEASE_DIR / "dspark-Inkling-2-Mini-Q8_0.gguf")
 
-    # 8. M6a Automated Smoke Test: DSpark speculative decoding on LA-Q4_Mix on L4!
+    # 8. M6a Automated Smoke Test: DSpark speculative decoding + fast CUDA generative eval on L4!
     la_mix_path = RELEASE_DIR / "Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf"
     dspark_path = RELEASE_DIR / "dspark-Inkling-2-Mini-Q8_0.gguf"
+    mmproj_path = RELEASE_DIR / "mmproj-F16.gguf"
     log("Running M6a DSpark speculative decoding smoke test on L4...")
     dspark_cmd = [
         str(llama_cli),
@@ -306,6 +307,183 @@ def main() -> None:
         "stderr_tail": dspark_proc.stderr[-1200:],
     }
     log(f"M6a DSpark smoke rc={dspark_proc.returncode} | stderr tail:\n{dspark_proc.stderr[-600:]}")
+
+    # Fast CUDA llama-server generative Pillar 2 eval (GSM8K, HumanEval, ToolCall-JSON + Vision) on LA-Q4_Mix
+    log("Starting temporary L4 llama-server on LA-Q4_Mix + mmproj + DSpark for fast generative Pillar 2 eval...")
+    llama_server = bin_dir / "llama-server"
+    srv_proc = subprocess.Popen(
+        [
+            str(llama_server),
+            "-m",
+            str(la_mix_path),
+            "--mmproj",
+            str(mmproj_path),
+            "--model-draft",
+            str(dspark_path),
+            "--spec-type",
+            "draft-dspark",
+            "--spec-draft-n-max",
+            "3",
+            "-ngl",
+            "99",
+            "-ngld",
+            "99",
+            "-fa",
+            "on",
+            "-c",
+            "8192",
+            "--cache-type-k",
+            "q8_0",
+            "--cache-type-v",
+            "q8_0",
+            "--cache-ram",
+            "0",
+            "--jinja",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8089",
+        ],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        import base64
+        import re
+        import tempfile
+        import urllib.request
+        from datasets import load_dataset
+        from eval.run_coding_eval import generate_tool_call_prompts, validate_tool_call_response
+        from inkling_prune.calibration.loader import generate_synthetic_ui_image
+
+        # Wait for health
+        ready = False
+        for _ in range(90):
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:8089/health", timeout=2) as r:
+                    if r.status == 200:
+                        ready = True
+                        break
+            except Exception:
+                time.sleep(1.0)
+        if not ready:
+            raise RuntimeError("L4 llama-server failed to become healthy within 90s")
+
+        def _chat(messages: list[dict[str, Any]], max_tokens: int = 384) -> tuple[str, dict[str, Any]]:
+            body = json.dumps(
+                {"model": "inkling2", "temperature": 0.0, "max_tokens": max_tokens, "messages": messages}
+            ).encode("utf-8")
+            req = urllib.request.Request(
+                "http://127.0.0.1:8089/v1/chat/completions",
+                data=body,
+                headers={"Content-Type": "application/json"},
+            )
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            msg = data["choices"][0]["message"]
+            content = (msg.get("content") or "") or (msg.get("reasoning_content") or "")
+            return content.strip(), data.get("timings", {})
+
+        gen_eval: dict[str, Any] = {}
+
+        # A) Vision image sanity check via mmproj-F16.gguf
+        vis_img, _ = generate_synthetic_ui_image(WORK / "m6a_vis_test.png", seed=1234, width=640, height=360)
+        b64 = base64.b64encode(vis_img.read_bytes()).decode("ascii")
+        v_reply, v_tim = _chat(
+            [
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": "List the exact button labels visible in this UI screenshot."},
+                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
+                    ],
+                }
+            ],
+            max_tokens=160,
+        )
+        gen_eval["m6a_vision_smoke"] = {
+            "reply": v_reply[:300],
+            "contains_expected_button": any(
+                lbl.lower() in v_reply.lower() for lbl in ("Submit Order", "Save Draft", "Run Tests", "Export CSV")
+            ),
+            "timings": v_tim,
+        }
+        log(f"  [M6a Vision] ok={gen_eval['m6a_vision_smoke']['contains_expected_button']} reply={v_reply[:120]!r}")
+
+        # B) GSM8K (60 test items)
+        ds_g = load_dataset("openai/gsm8k", "main", split="test")
+        c_g = 0
+        for i in range(60):
+            row = ds_g[i]
+            gold = row["answer"].split("####")[-1].strip().replace(",", "")
+            rep, _ = _chat(
+                [{"role": "user", "content": f"Solve concisely and end with '#### <number>'.\n\n{row['question']}"}],
+                max_tokens=512,
+            )
+            tail = rep.split("####")[-1] if "####" in rep else rep
+            nums = re.findall(r"-?\d+(?:\.\d+)?", tail.replace(",", ""))
+            if nums and nums[-1] == gold:
+                c_g += 1
+            if (i + 1) % 20 == 0:
+                log(f"  [L4 GGUF GSM8K] {i+1}/60 = {c_g/(i+1)*100:.1f}%")
+        gen_eval["gsm8k_60"] = {"n": 60, "correct": c_g, "accuracy": round(c_g / 60, 4)}
+
+        # C) HumanEval (50 items with real Python execution)
+        ds_he = load_dataset("openai/openai_humaneval", split="test")
+        p_he = 0
+        for i in range(50):
+            row = ds_he[i]
+            rep, _ = _chat(
+                [{"role": "user", "content": "Complete this Python function inside ```python```.\n\n" + row["prompt"]}],
+                max_tokens=512,
+            )
+            if "```python" in rep:
+                body = rep.split("```python", 1)[1].split("```", 1)[0]
+            elif "```" in rep:
+                body = rep.split("```", 1)[1].split("```", 1)[0]
+            else:
+                body = rep
+            code = body if "def " in body else row["prompt"] + "\n" + body
+            prog = f"{row['prompt']}\npass\n\n{code}\n\n{row['test']}\ncheck({row['entry_point']})\n"
+            with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:
+                tf.write(prog)
+                tf_p = tf.name
+            try:
+                pr = subprocess.run([sys.executable, tf_p], timeout=5, capture_output=True)
+                if pr.returncode == 0:
+                    p_he += 1
+            except Exception:
+                pass
+            finally:
+                Path(tf_p).unlink(missing_ok=True)
+            if (i + 1) % 10 == 0:
+                log(f"  [L4 GGUF HumanEval] {i+1}/50 pass@1={p_he/(i+1)*100:.1f}%")
+        gen_eval["humaneval_50"] = {"n": 50, "passed": p_he, "pass_at_1": round(p_he / 50, 4)}
+
+        # D) Tool-Calling JSON Schema Adherence (100 prompts)
+        t_prompts = generate_tool_call_prompts(100)
+        vj, vs = 0, 0
+        for i, item in enumerate(t_prompts):
+            rep, _ = _chat([{"role": "user", "content": item["prompt"]}], max_tokens=256)
+            ok_j, ok_s = validate_tool_call_response(rep, item["expected_tool"], item["required_args"])
+            if not ok_s:
+                m = re.findall(r"\{[^{}]*\"arguments\"[^{}]*\{[^{}]*\}[^{}]*\}", rep, flags=re.S)
+                if m:
+                    ok_j, ok_s = validate_tool_call_response(m[-1], item["expected_tool"], item["required_args"])
+            vj += int(ok_j)
+            vs += int(ok_s)
+            if (i + 1) % 25 == 0:
+                log(f"  [L4 GGUF ToolJSON] {i+1}/100 schema={vs/(i+1)*100:.1f}%")
+        gen_eval["tool_json_100"] = {"n": 100, "valid_json": vj, "valid_schema": vs, "adherence_rate": round(vs / 100, 4)}
+
+        quant_report["m6a_generative_eval"] = gen_eval
+    finally:
+        srv_proc.terminate()
+        try:
+            srv_proc.wait(timeout=10)
+        except Exception:
+            srv_proc.kill()
 
     # Copy provenance files + generate SHA256SUMS
     for fname in ("pruning_manifest.json", "LICENSE", "NOTICE"):
