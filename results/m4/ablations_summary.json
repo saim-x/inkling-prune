@@ -1,0 +1,101 @@
+[
+  {
+    "variant_name": "freq_only_64e",
+    "num_tokens": 13660,
+    "mean_kld": 1.062812,
+    "top1_agreement": 0.702709,
+    "vision_mean_kld": 6.86878,
+    "vision_top1_agreement": 0.210641,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 13.1542,
+    "perplexity_delta": 4.0611
+  },
+  {
+    "variant_name": "pooled_reap_mean_64e",
+    "num_tokens": 13660,
+    "mean_kld": 0.733656,
+    "top1_agreement": 0.666179,
+    "vision_mean_kld": 2.24524,
+    "vision_top1_agreement": 0.420554,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 14.8153,
+    "perplexity_delta": 5.7223
+  },
+  {
+    "variant_name": "pooled_reap_mass_64e",
+    "num_tokens": 13660,
+    "mean_kld": 0.579264,
+    "top1_agreement": 0.724744,
+    "vision_mean_kld": 2.258534,
+    "vision_top1_agreement": 0.368076,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.9436,
+    "perplexity_delta": 3.8506
+  },
+  {
+    "variant_name": "la_reap_mean_64e",
+    "num_tokens": 13660,
+    "mean_kld": 0.710757,
+    "top1_agreement": 0.677452,
+    "vision_mean_kld": 2.07386,
+    "vision_top1_agreement": 0.454082,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 14.69,
+    "perplexity_delta": 5.597
+  },
+  {
+    "variant_name": "la_reap_mass_64e",
+    "num_tokens": 13660,
+    "mean_kld": 0.548386,
+    "top1_agreement": 0.727892,
+    "vision_mean_kld": 1.940398,
+    "vision_top1_agreement": 0.400875,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.9287,
+    "perplexity_delta": 3.8357
+  },
+  {
+    "variant_name": "la_reap_hybrid_64e",
+    "num_tokens": 13660,
+    "mean_kld": 0.525989,
+    "top1_agreement": 0.734114,
+    "vision_mean_kld": 1.65717,
+    "vision_top1_agreement": 0.485423,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.9268,
+    "perplexity_delta": 3.8338
+  },
+  {
+    "variant_name": "la_reap_max_only_64e",
+    "num_tokens": 13660,
+    "mean_kld": 0.576753,
+    "top1_agreement": 0.723646,
+    "vision_mean_kld": 2.077434,
+    "vision_top1_agreement": 0.41691,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 13.0708,
+    "perplexity_delta": 3.9778
+  },
+  {
+    "variant_name": "la_reap_hybrid_64e_tier0_disk",
+    "num_tokens": 13660,
+    "mean_kld": 0.525533,
+    "top1_agreement": 0.733602,
+    "vision_mean_kld": 1.647138,
+    "vision_top1_agreement": 0.481778,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.9442,
+    "perplexity_delta": 3.8512
+  },
+  {
+    "variant_name": "la_reap_hybrid_64e_tier1_healed_disk",
+    "num_tokens": 13660,
+    "mean_kld": 0.58961,
+    "top1_agreement": 0.731991,
+    "vision_mean_kld": 1.744968,
+    "vision_top1_agreement": 0.449708,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 14.3497,
+    "perplexity_delta": 5.2567
+  }
+]
