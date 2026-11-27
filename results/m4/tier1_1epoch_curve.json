@@ -1,0 +1,46 @@
+[
+  {
+    "variant_name": "la_reap_hybrid_64e_tier0",
+    "num_tokens": 13660,
+    "mean_kld": 0.525533,
+    "top1_agreement": 0.733602,
+    "vision_mean_kld": 1.647138,
+    "vision_top1_agreement": 0.481778,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.9442,
+    "perplexity_delta": 3.8512
+  },
+  {
+    "variant_name": "tier1_1epoch_step20",
+    "num_tokens": 13660,
+    "mean_kld": 0.519947,
+    "top1_agreement": 0.734919,
+    "vision_mean_kld": 1.626556,
+    "vision_top1_agreement": 0.475219,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.8933,
+    "perplexity_delta": 3.8003
+  },
+  {
+    "variant_name": "tier1_1epoch_step40",
+    "num_tokens": 13660,
+    "mean_kld": 0.51815,
+    "top1_agreement": 0.734553,
+    "vision_mean_kld": 1.619865,
+    "vision_top1_agreement": 0.478134,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.8649,
+    "perplexity_delta": 3.7718
+  },
+  {
+    "variant_name": "tier1_1epoch_step57",
+    "num_tokens": 13660,
+    "mean_kld": 0.518901,
+    "top1_agreement": 0.735505,
+    "vision_mean_kld": 1.626042,
+    "vision_top1_agreement": 0.479592,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.8614,
+    "perplexity_delta": 3.7684
+  }
+]
