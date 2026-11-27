@@ -61,16 +61,16 @@ def plot_pass_saliency_heatmap(
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), dpi=160)
     if core_layers:
-        p01 = [sim[l].get("cos_p0_p1", 0.0) for l in core_layers]
-        p12 = [sim[l].get("cos_p1_p2", 0.0) for l in core_layers]
-        p02 = [sim[l].get("cos_p0_p2", 0.0) for l in core_layers]
+        p01 = [sim[l_idx].get("cos_p0_p1", 0.0) for l_idx in core_layers]
+        p12 = [sim[l_idx].get("cos_p1_p2", 0.0) for l_idx in core_layers]
+        p02 = [sim[l_idx].get("cos_p0_p2", 0.0) for l_idx in core_layers]
 
         x = np.arange(len(core_layers))
         axes[0].plot(x, p01, marker="o", label="Pass 0 vs Pass 1")
         axes[0].plot(x, p12, marker="s", label="Pass 1 vs Pass 2")
         axes[0].plot(x, p02, marker="^", label="Pass 0 vs Pass 2")
         axes[0].set_xticks(x)
-        axes[0].set_xticklabels([f"L{l}" for l in core_layers])
+        axes[0].set_xticklabels([f"L{l_idx}" for l_idx in core_layers])
         axes[0].set_ylim(0.0, 1.05)
         axes[0].set_ylabel("Cosine Similarity of Normalized Saliency")
         axes[0].set_title("Loop Core Cross-Pass Expert Specialization")
