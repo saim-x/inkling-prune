@@ -26,7 +26,7 @@ if [[ -f "${MODEL_DIR}/mmproj-F16.gguf" ]]; then
 fi
 
 if [[ -f "${MODEL_DIR}/dspark-Inkling-2-Mini-Q8_0.gguf" ]]; then
-  ARGS+=(--model-draft "${MODEL_DIR}/dspark-Inkling-2-Mini-Q8_0.gguf" --draft-max "${DRAFT_MAX}" -ngld 99)
+  ARGS+=(--model-draft "${MODEL_DIR}/dspark-Inkling-2-Mini-Q8_0.gguf" --spec-type draft-dspark --spec-draft-n-max "${DRAFT_MAX}" -ngld 99)
 fi
 
 exec "${LLAMA_SERVER}" "${ARGS[@]}"
