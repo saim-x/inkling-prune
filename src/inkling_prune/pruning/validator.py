@@ -115,11 +115,14 @@ def validate_pruned_checkpoint(
                 shape = tuple(int(d) for d in slc.get_shape())
                 dtype_str = str(slc.get_dtype())
 
-                if source_dtypes is not None and key in source_dtypes:
-                    if source_dtypes[key] != dtype_str:
-                        report.errors.append(
-                            f"Dtype drift on {key}: source={source_dtypes[key]}, pruned={dtype_str}"
-                        )
+                if (
+                    source_dtypes is not None
+                    and key in source_dtypes
+                    and source_dtypes[key] != dtype_str
+                ):
+                    report.errors.append(
+                        f"Dtype drift on {key}: source={source_dtypes[key]}, pruned={dtype_str}"
+                    )
 
                 m = EXPERT_LAYER_PATTERN.match(key)
                 if m is not None:
