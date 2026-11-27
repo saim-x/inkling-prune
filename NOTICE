@@ -1,0 +1,28 @@
+inkling-prune — Loop-Aware REAP (LA-REAP) Toolkit & Model Family
+Copyright 2026 Muhammad Saim <x_aci@hotmail.com>
+
+This product includes software and/or derivative model artifacts developed by
+Muhammad Saim and builds upon the following open-source works and research:
+
+1. Thinking Machines Lab — Inkling 2 Mini
+   https://huggingface.co/thinkingmachines/Inkling-2-Mini
+   Licensed under the Apache License, Version 2.0.
+   All derived checkpoints retain upstream Apache 2.0 licensing and are subject
+   to Thinking Machines Lab's Model Acceptable Use Policy.
+
+2. Cerebras Systems & University of Calgary — REAP (Router-weighted Expert
+   Activation Pruning, ICLR 2026)
+   Our Loop-Aware REAP (LA-REAP) formulation extends REAP's router-weighted
+   activation-norm saliency metric to pass-stratified looped MoE architectures
+   and multimodal token spans.
+
+3. Unsloth AI — llama.cpp Looped-Layer GGUF Support & Quantization Methodology
+   https://unsloth.ai/docs/inkling-2-mini
+   Credited for looped-layer GGUF conversion engineering, dynamic mixed-precision
+   quantization inspiration, and distributional KLD evaluation standards.
+
+4. Jake Harris — jjh-inkling-2-mini-12gb
+   https://github.com/jakejharris/jjh-inkling-2-mini-12gb
+   Credited for pioneering RTX 3060 12 GB Inkling 2 Mini benchmarking, Windows
+   12 GB VRAM telemetry methodology, and the local Playwright pixel-grounding
+   browser trial benchmark.
