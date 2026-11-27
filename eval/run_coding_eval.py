@@ -34,7 +34,9 @@ class ToolSchemaEvalResult:
         }
 
 
-def validate_tool_call_response(raw_text: str, expected_tool: str, required_args: tuple[str, ...]) -> tuple[bool, bool]:
+def validate_tool_call_response(
+    raw_text: str, expected_tool: str, required_args: tuple[str, ...]
+) -> tuple[bool, bool]:
     """Check whether `raw_text` contains valid JSON matching `expected_tool` and `required_args`."""
     text = raw_text.strip()
     if "```" in text:
@@ -85,9 +87,7 @@ def main() -> None:
     if args.dump_tool_prompts is not None:
         prompts = generate_tool_call_prompts(100)
         args.dump_tool_prompts.parent.mkdir(parents=True, exist_ok=True)
-        args.dump_tool_prompts.write_text(
-            json.dumps(prompts, indent=2) + "\n", encoding="utf-8"
-        )
+        args.dump_tool_prompts.write_text(json.dumps(prompts, indent=2) + "\n", encoding="utf-8")
         print(f"Wrote {len(prompts)} tool-call schema prompts to {args.dump_tool_prompts}")
 
 
