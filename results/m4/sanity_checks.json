@@ -1,0 +1,20 @@
+{
+  "tier0": {
+    "tag": "tier0_64e",
+    "prompts": {
+      "code": "The user wants a Python function `is_prime(n: int) -> bool` that returns True if n is prime. Need to consider edge cases: primes are positive integers greater than 1. In Python, negative numbers? Typically primality defined for positive integers. Need to decide behavior for n <= 1, negatives, 0, 1. We can write a function that returns True for prime n (positive >1), False otherwise",
+      "math": "The user wants me to compute 17 * 23 step by step and state the final integer.\n\nLet me compute: 17 * 23.\n\nMethod: 17 * 23 = 17 * (20 + 3) = 17*20 + 17*3 = 340 + 51 = 391.\n\nCheck: 17*20 = 340. 17*3 = 51. 340+51 =",
+      "fact": "The user asks a simple factual question: capital of France. Need answer in one sentence. Need ensure final one sentence. Capital of France is Paris. Respond: \"The capital of France is Paris.\" That's one sentence. No extra. Need consider if any nuance: France's capital is Paris. Good.The capital of France is Paris.",
+      "vision_buttons": "The user wants me to list the button labels visible in the screenshot. Let me examine the image carefully.\n\nI can see:\n- Top row: \"SubmitOrder\", \"Save Draft\", \"Run Tests\"\n- Bottom row: \"ExportC CSV\" (looks like \"ExportC CSV\" but likely \"Export CSV\"), \"Deploy Build\", \"Approve PR\"\n\nLet me look more carefully. The bottom left button says"
+    }
+  },
+  "tier1_healed": {
+    "tag": "tier1_healed_64e",
+    "prompts": {
+      "code": "The user wants a Python function `is_prime(n: int) -> bool` that returns True if n is prime.\n\nLet me think about what a good implementation looks like.\n\nKey considerations:\n1. Prime numbers are typically defined for n >= 2. So:\n   - n < 2: not prime (return False)\n   - n = 2: prime (return True)\n   - n > 2: check",
+      "math": "The user wants me to compute 17 * 23 step by step and state the final integer.\n\nLet me compute: 17 * 23.\n\nMethod: 17 * 23 = 17 * (20 + 3) = 17*20 + 17*3 = 340 + 51 = 391.\n\nCheck: 17*20 = 340. 17*3 = 51. 340+51 =",
+      "fact": "The user asks a simple factual question: capital of France. Need answer in one sentence. Need ensure final only one sentence. Capital of France is Paris. Could answer \"The capital of France is Paris.\" That's one sentence. No extra. Need consider if user wants one sentence exactly. Yes.The capital of France is Paris.",
+      "vision_buttons": "The user wants me to list the button labels visible in the screenshot. Let me examine the image carefully.\n\nI can see:\n- Top row: \"SubmitOrder\", \"Save Draft\", \"Run Tests\"\n- Bottom row: \"ExportCSV\", \"DeployBuild\", \"Approve PR\"\n\nLet me list them in order, probably left to right, top to bottom.\n\nTop row: SubmitOrder, Save Draft, Run"
+    }
+  }
+}
