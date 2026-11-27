@@ -88,6 +88,8 @@ def test_launcher_telemetry_and_model_card_yaml() -> None:
     assert "--cache-type-k q8_0" in joined
     assert "--mmproj" in joined
     assert "--model-draft" in joined
+    assert "--spec-type draft-dspark" in joined
+    assert "--spec-draft-n-max 3" in joined
 
     sampler = HardwareTelemetrySampler(interval_s=0.05)
     sampler.start()
