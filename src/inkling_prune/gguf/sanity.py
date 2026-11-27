@@ -128,7 +128,7 @@ def run_llama_cli_sanity(
     *,
     prompt: str = DEFAULT_GREEDY_PROMPTS[0][0],
     expected_anchors: tuple[str, ...] = DEFAULT_GREEDY_PROMPTS[0][1],
-    n_predict: int = 96,
+    n_predict: int = 192,
     n_gpu_layers: int = 99,
     timeout_sec: int = 120,
 ) -> SanityCheckResult:
@@ -141,6 +141,8 @@ def run_llama_cli_sanity(
         str(n_gpu_layers),
         "-fa",
         "on",
+        "--jinja",
+        "-no-cnv",
         "--temp",
         "0",
         "-n",
