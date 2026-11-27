@@ -147,7 +147,9 @@ class HardwareTelemetrySampler:
         self._shutdown_nvml()
 
         gpu_vals = [s.gpu_vram_used_mib for s in self.samples if s.gpu_vram_used_mib is not None]
-        gpu_totals = [s.gpu_vram_total_mib for s in self.samples if s.gpu_vram_total_mib is not None]
+        gpu_totals = [
+            s.gpu_vram_total_mib for s in self.samples if s.gpu_vram_total_mib is not None
+        ]
         rss_vals = [s.host_process_rss_mib for s in self.samples]
         sys_vals = [s.host_system_used_mib for s in self.samples]
 
