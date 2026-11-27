@@ -57,7 +57,9 @@ def cmd_version() -> None:
 
 @app.command("inspect")
 def cmd_inspect(
-    checkpoint_dir: Annotated[Path, typer.Argument(help="Checkpoint directory containing config.json")],
+    checkpoint_dir: Annotated[
+        Path, typer.Argument(help="Checkpoint directory containing config.json")
+    ],
     header_json: Annotated[
         Path | None,
         typer.Option("--header-json", help="Optional cached safetensors header JSON"),
@@ -155,7 +157,9 @@ def cmd_profile(
 def cmd_prune(
     source_dir: Annotated[Path, typer.Option("--source", help="Source checkpoint directory")],
     stats_npz: Annotated[Path, typer.Option("--stats", help="Saliency .npz file from profile")],
-    output_dir: Annotated[Path, typer.Option("--output", help="Output pruned checkpoint directory")],
+    output_dir: Annotated[
+        Path, typer.Option("--output", help="Output pruned checkpoint directory")
+    ],
     config_yaml: Annotated[
         Path | None, typer.Option("--config", help="Optional pruning recipe YAML")
     ] = None,
@@ -169,7 +173,9 @@ def cmd_prune(
 
     acc = SaliencyAccumulator.load(stats_npz)
     sal_cfg = SaliencyConfig(
-        target_experts=int(target_experts if target_experts is not None else cfg_dict.get("target_experts", 64)),
+        target_experts=int(
+            target_experts if target_experts is not None else cfg_dict.get("target_experts", 64)
+        ),
         method=str(method or cfg_dict.get("method", "la_reap")),  # type: ignore[arg-type]
         saliency_variant=str(cfg_dict.get("saliency_variant", "hybrid")),  # type: ignore[arg-type]
         alpha=float(cfg_dict.get("alpha", 0.5)),
@@ -225,7 +231,9 @@ def cmd_build_calib(
 
 @app.command("make-synthetic")
 def cmd_make_synthetic(
-    output_dir: Annotated[Path, typer.Argument(help="Destination directory for synthetic checkpoint")],
+    output_dir: Annotated[
+        Path, typer.Argument(help="Destination directory for synthetic checkpoint")
+    ],
 ) -> None:
     """Generate a tiny CPU synthetic Inkling 2 Mini checkpoint (NVFP4 + MXFP8 + gate.bias)."""
     out = save_synthetic_checkpoint(output_dir)
@@ -234,7 +242,9 @@ def cmd_make_synthetic(
 
 @app.command("export-gguf")
 def cmd_export_gguf(
-    recipes_yaml: Annotated[Path, typer.Option("--recipes")] = Path("configs/quant/la_gguf_recipes.yaml"),
+    recipes_yaml: Annotated[Path, typer.Option("--recipes")] = Path(
+        "configs/quant/la_gguf_recipes.yaml"
+    ),
     recipe_name: Annotated[str, typer.Option("--recipe")] = "LA-Q4_Mix",
     hf_dir: Annotated[Path, typer.Option("--hf-dir")] = Path("outputs/pruned"),
     work_dir: Annotated[Path, typer.Option("--work-dir")] = Path("outputs/gguf"),
@@ -253,7 +263,12 @@ def cmd_export_gguf(
 
     cmds = [
         build_convert_cmd(llama_cpp_dir / "convert_hf_to_gguf.py", hf_dir, bf16_gguf),
-        build_imatrix_cmd(llama_cpp_dir / "build/bin/llama-imatrix", bf16_gguf, work_dir / "calib.txt", imatrix_path),
+        build_imatrix_cmd(
+            llama_cpp_dir / "build/bin/llama-imatrix",
+            bf16_gguf,
+            work_dir / "calib.txt",
+            imatrix_path,
+        ),
         build_quantize_cmd(
             llama_cpp_dir / "build/bin/llama-quantize",
             bf16_gguf,
@@ -265,7 +280,9 @@ def cmd_export_gguf(
     for c in cmds:
         console.print(" ".join(c))
     if not dry_run:
-        console.print("[yellow]Use scripts/colab_pipeline.sh to execute on GPU with sanity checks.[/yellow]")
+        console.print(
+            "[yellow]Use scripts/colab_pipeline.sh to execute on GPU with sanity checks.[/yellow]"
+        )
 
 
 @app.command("serve-cmd")
@@ -292,9 +309,13 @@ def cmd_serve_cmd(
 @app.command("publish")
 def cmd_publish(
     local_dir: Annotated[Path, typer.Argument(help="Local artifact directory to upload")],
-    repo_id: Annotated[str, typer.Option("--repo-id", help="Target HF repo (e.g. saimcodes/...)")] = "",
+    repo_id: Annotated[
+        str, typer.Option("--repo-id", help="Target HF repo (e.g. saimcodes/...)")
+    ] = "",
     public: Annotated[bool, typer.Option("--public", help="Create or flip repo to public")] = False,
-    flip_only: Annotated[bool, typer.Option("--flip-only", help="Only change repo visibility")] = False,
+    flip_only: Annotated[
+        bool, typer.Option("--flip-only", help="Only change repo visibility")
+    ] = False,
 ) -> None:
     """Upload artifacts atomically to Hugging Face Hub or flip staging repo visibility."""
     if not repo_id:
