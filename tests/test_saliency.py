@@ -48,20 +48,37 @@ def test_la_reap_protects_pass2_specialist_that_pooled_and_freq_prune() -> None:
             idx = np.array([[0, 4], [1, 4], [2, 4]], dtype=np.int64)
             w = np.full((3, 2), 4.0, dtype=np.float64)
             norms = np.array([[0.2, 8.0], [0.2, 8.0], [0.2, 8.0]], dtype=np.float64)
-        acc.update(layer_idx=1, pass_idx=p, topk_indices=idx, topk_weights=w, expert_output_norms=norms)
+        acc.update(
+            layer_idx=1, pass_idx=p, topk_indices=idx, topk_weights=w, expert_output_norms=norms
+        )
 
     # Populate prelude/coda layers cleanly
     for l_idx in (0, 2):
         idx = np.array([[0, 1], [2, 3]], dtype=np.int64)
         w = np.full((2, 2), 4.0, dtype=np.float64)
         norms = np.ones((2, 2), dtype=np.float64)
-        acc.update(layer_idx=l_idx, pass_idx=0, topk_indices=idx, topk_weights=w, expert_output_norms=norms)
+        acc.update(
+            layer_idx=l_idx, pass_idx=0, topk_indices=idx, topk_weights=w, expert_output_norms=norms
+        )
 
     freq_plan = select_experts_for_model(
-        acc, SaliencyConfig(target_experts=4, method="freq_only", saliency_variant="frequency", vision_floor_ratio=0.0)
+        acc,
+        SaliencyConfig(
+            target_experts=4,
+            method="freq_only",
+            saliency_variant="frequency",
+            vision_floor_ratio=0.0,
+        ),
     )
     la_plan = select_experts_for_model(
-        acc, SaliencyConfig(target_experts=4, method="la_reap", saliency_variant="hybrid", alpha=0.6, vision_floor_ratio=0.0)
+        acc,
+        SaliencyConfig(
+            target_experts=4,
+            method="la_reap",
+            saliency_variant="hybrid",
+            alpha=0.6,
+            vision_floor_ratio=0.0,
+        ),
     )
 
     assert 4 not in freq_plan.layers[1].keep_indices
@@ -88,7 +105,12 @@ def test_vision_floor_protects_prelude_vision_experts() -> None:
     # Without vision floor, expert 7 loses to 0..3 when keeping 4 experts
     no_floor = select_experts_for_model(
         acc,
-        SaliencyConfig(target_experts=4, method="la_reap", saliency_variant="total_mass", vision_floor_ratio=0.0),
+        SaliencyConfig(
+            target_experts=4,
+            method="la_reap",
+            saliency_variant="total_mass",
+            vision_floor_ratio=0.0,
+        ),
     )
     assert 7 not in no_floor.layers[0].keep_indices
 
