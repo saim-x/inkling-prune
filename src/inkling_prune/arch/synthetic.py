@@ -127,7 +127,9 @@ class SyntheticMoEGate(nn.Module):
         super().__init__()
         self.weight = nn.Parameter(torch.empty(n_experts, hidden_size, dtype=torch.bfloat16))
         if use_bias:
-            self.bias: nn.Parameter | None = nn.Parameter(torch.zeros(n_experts, dtype=torch.float32))
+            self.bias: nn.Parameter | None = nn.Parameter(
+                torch.zeros(n_experts, dtype=torch.float32)
+            )
         else:
             self.register_parameter("bias", None)
         nn.init.normal_(self.weight, std=0.05)
@@ -358,14 +360,18 @@ def save_synthetic_checkpoint(
             w13_k = f"{prefix}.mlp.experts.w13_weight"
             w2_k = f"{prefix}.mlp.experts.w2_weight"
             tensors[w13_k] = torch.randint(0, 255, (e, h, inter), generator=g, dtype=torch.uint8)
-            tensors[f"{w13_k}_scale"] = torch.ones((e, h, max(1, inter // 8)), dtype=torch.float8_e4m3fn)
+            tensors[f"{w13_k}_scale"] = torch.ones(
+                (e, h, max(1, inter // 8)), dtype=torch.float8_e4m3fn
+            )
             tensors[f"{w13_k}_amax"] = torch.rand((e,), generator=g, dtype=torch.float32) + 0.1
             tensors[f"{w13_k}_outer_scale_denominator"] = torch.tensor([6.0], dtype=torch.float32)
 
             tensors[w2_k] = torch.randint(
                 0, 255, (e, h, max(1, inter // 2)), generator=g, dtype=torch.uint8
             )
-            tensors[f"{w2_k}_scale"] = torch.ones((e, h, max(1, inter // 16)), dtype=torch.float8_e4m3fn)
+            tensors[f"{w2_k}_scale"] = torch.ones(
+                (e, h, max(1, inter // 16)), dtype=torch.float8_e4m3fn
+            )
             tensors[f"{w2_k}_amax"] = torch.rand((e,), generator=g, dtype=torch.float32) + 0.1
             tensors[f"{w2_k}_outer_scale_denominator"] = torch.tensor([6.0], dtype=torch.float32)
             nvfp4_group.extend([w13_k, w2_k])
@@ -457,9 +463,7 @@ def save_synthetic_checkpoint(
         "mtp": {"parameter_groups": []},
         "quant_method": "inkling2",
     }
-    (out / "hf_quant_config.json").write_text(
-        json.dumps(hf_quant_cfg, indent=2), encoding="utf-8"
-    )
+    (out / "hf_quant_config.json").write_text(json.dumps(hf_quant_cfg, indent=2), encoding="utf-8")
 
     # Verbatim sidecar metadata files
     for fname, payload in (
