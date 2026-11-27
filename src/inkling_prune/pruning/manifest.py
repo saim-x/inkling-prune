@@ -32,7 +32,9 @@ def write_sha256sums(
     root = Path(directory)
     checksums: dict[str, str] = {}
     files = sorted(
-        p for p in root.rglob("*") if p.is_file() and p.name not in exclude and ".git" not in p.parts
+        p
+        for p in root.rglob("*")
+        if p.is_file() and p.name not in exclude and ".git" not in p.parts
     )
     lines: list[str] = []
     for file_path in files:
