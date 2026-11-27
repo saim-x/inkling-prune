@@ -120,49 +120,53 @@ def main() -> None:
     run_stream([sys.executable, "-m", "pip", "install", "-q", "-e", str(LLAMA_DIR / "gguf-py"), "sentencepiece", "protobuf"])
 
     build_dir = LLAMA_DIR / "build"
-    run_stream(
-        [
-            "cmake",
-            "-B",
-            str(build_dir),
-            "-DGGML_CUDA=ON",
-            "-DLLAMA_CURL=OFF",
-            "-DCMAKE_BUILD_TYPE=Release",
-        ],
-        cwd=LLAMA_DIR,
-    )
-    run_stream(
-        [
-            "cmake",
-            "--build",
-            str(build_dir),
-            "--config",
-            "Release",
-            "--target",
-            "llama-quantize",
-            "llama-imatrix",
-            "llama-cli",
-            "llama-completion",
-            "llama-server",
-            "llama-bench",
-            "-j",
-            str(os.cpu_count() or 8),
-        ],
-        cwd=LLAMA_DIR,
-    )
-
     bin_dir = build_dir / "bin"
+    if not (bin_dir / "llama-quantize").exists():
+        run_stream(
+            [
+                "cmake",
+                "-B",
+                str(build_dir),
+                "-DGGML_CUDA=ON",
+                "-DLLAMA_CURL=OFF",
+                "-DCMAKE_BUILD_TYPE=Release",
+            ],
+            cwd=LLAMA_DIR,
+        )
+        run_stream(
+            [
+                "cmake",
+                "--build",
+                str(build_dir),
+                "--config",
+                "Release",
+                "--target",
+                "llama-quantize",
+                "llama-imatrix",
+                "llama-cli",
+                "llama-completion",
+                "llama-server",
+                "llama-bench",
+                "-j",
+                str(os.cpu_count() or 8),
+            ],
+            cwd=LLAMA_DIR,
+        )
+    else:
+        log("Reusing already-built llama.cpp CUDA binaries.")
+
     llama_quantize = bin_dir / "llama-quantize"
     llama_imatrix = bin_dir / "llama-imatrix"
     llama_cli = bin_dir / "llama-completion" if (bin_dir / "llama-completion").exists() else bin_dir / "llama-cli"
 
     # 2. Download our healed 64E Safetensors checkpoint from private HF repo
-    log(f"Downloading healed 64E checkpoint from {HF_ST_REPO}...")
-    snapshot_download(
-        repo_id=HF_ST_REPO,
-        local_dir=str(HF_DIR),
-        token=os.environ["HF_TOKEN"],
-    )
+    if not (HF_DIR / "config.json").exists():
+        log(f"Downloading healed 64E checkpoint from {HF_ST_REPO}...")
+        snapshot_download(
+            repo_id=HF_ST_REPO,
+            local_dir=str(HF_DIR),
+            token=os.environ["HF_TOKEN"],
+        )
 
     # 3. Convert pruned HF checkpoint -> BF16 GGUF
     bf16_gguf = WORK / "Inkling-2-Mini-LA-REAP-64E-BF16.gguf"
@@ -179,6 +183,9 @@ def main() -> None:
     log(f"BF16 GGUF ready: {bf16_gguf.stat().st_size / 1e9:.2f} GB")
 
     # 4. Inspect real GGUF tensor names to verify LA-Q4_Mix regexes match 100%
+    gguf_py_dir = str(LLAMA_DIR / "gguf-py")
+    if gguf_py_dir not in sys.path:
+        sys.path.insert(0, gguf_py_dir)
     from gguf import GGUFReader
 
     reader = GGUFReader(str(bf16_gguf))
