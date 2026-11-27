@@ -1,0 +1,38 @@
+name: "vision_gui"
+description: "GUI screenshot, OCR, bounding-box/coordinate grounding specialist"
+seed: 42
+num_samples: 512
+seq_len: 2048
+decontaminate:
+  ngram_size: 13
+  benchmarks:
+    - "humaneval_plus"
+    - "mbpp_plus"
+    - "gsm8k"
+    - "mmlu_pro"
+    - "playwright_ui"
+
+sources:
+  - name: "multimodal_gui"
+    modality: "vision"
+    weight: 0.50
+    hf_dataset: "allenai/pixmo-cap"
+    hf_config: null
+    split: "train"
+    text_field: "caption"
+    image_field: "image_url"
+    fallback_synthetic_ui: true
+  - name: "agentic_planning"
+    modality: "text"
+    weight: 0.25
+    hf_dataset: "NousResearch/hermes-function-calling-v1"
+    hf_config: "func_calling_singleturn"
+    split: "train"
+    text_field: "conversations"
+  - name: "general_reasoning_anchor"
+    modality: "text"
+    weight: 0.25
+    hf_dataset: "HuggingFaceFW/fineweb-edu"
+    hf_config: "sample-10BT"
+    split: "train"
+    text_field: "text"
