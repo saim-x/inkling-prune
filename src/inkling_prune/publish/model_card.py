@@ -54,7 +54,9 @@ def _format_eval_section(eval_summary: dict[str, Any] | None) -> str:
         ]
         sections.append(
             "### Distributional Fidelity & Ablations\n\n"
-            + _render_markdown_table(["Variant", "Mean KLD ↓", "Top-1 Agreement ↑", "WikiText-2 PPL ↓"], rows)
+            + _render_markdown_table(
+                ["Variant", "Mean KLD ↓", "Top-1 Agreement ↑", "WikiText-2 PPL ↓"], rows
+            )
         )
 
     if eval_summary.get("capabilities"):
@@ -80,7 +82,13 @@ def _format_eval_section(eval_summary: dict[str, Any] | None) -> str:
         sections.append(
             "### RTX 3060 12 GB + 16 GB RAM Telemetry\n\n"
             + _render_markdown_table(
-                ["Configuration", "Peak VRAM (MiB)", "Peak Host RAM (MiB)", "Decode (tok/s)", "DSpark (tok/s)"],
+                [
+                    "Configuration",
+                    "Peak VRAM (MiB)",
+                    "Peak Host RAM (MiB)",
+                    "Decode (tok/s)",
+                    "DSpark (tok/s)",
+                ],
                 rows,
             )
         )
