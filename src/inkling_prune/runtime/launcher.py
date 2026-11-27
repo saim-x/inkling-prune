@@ -65,7 +65,9 @@ def build_llama_server_cmd(cfg: ServerLaunchConfig) -> list[str]:
             [
                 "--model-draft",
                 str(cfg.draft_gguf),
-                "--draft-max",
+                "--spec-type",
+                "draft-dspark",
+                "--spec-draft-n-max",
                 str(cfg.draft_max),
                 "-ngld",
                 str(cfg.n_gpu_layers),
