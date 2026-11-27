@@ -1,0 +1,18 @@
+{
+  "label": "LA-REAP-64E-tier1_1epoch_step40",
+  "arc_challenge": {
+    "n": 250,
+    "correct": 212,
+    "accuracy": 0.848
+  },
+  "mmlu_pro": {
+    "n": 200,
+    "correct": 38,
+    "accuracy": 0.19
+  },
+  "hellaswag": {
+    "n": 200,
+    "correct": 113,
+    "accuracy": 0.565
+  }
+}
