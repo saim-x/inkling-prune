@@ -1,0 +1,46 @@
+# Loop-Aware Mixed-Precision GGUF (LA-GGUF) Quantization Recipes for Inkling 2 Mini
+# Tensor names follow llama.cpp inkling2 GGUF naming conventions.
+
+llama_cpp:
+  # Pinned at M5 once verified on Colab with convert_hf_to_gguf.py + inkling2 .scale support
+  repo_url: "https://github.com/ggml-org/llama.cpp.git"
+  min_arch_name: "inkling2"
+
+recipes:
+  Q8_0:
+    base_quant: "Q8_0"
+    use_imatrix: false
+    description: "8-bit accuracy reference quant"
+    tensor_types: {}
+
+  Q4_K_M:
+    base_quant: "Q4_K_M"
+    use_imatrix: true
+    description: "Standard uniform 4-bit K-quant with custom imatrix"
+    tensor_types: {}
+
+  IQ4_XS:
+    base_quant: "IQ4_XS"
+    use_imatrix: true
+    description: "Compact 4-bit importance-matrix quant"
+    tensor_types: {}
+
+  LA-Q4_Mix:
+    base_quant: "Q4_K_M"
+    use_imatrix: true
+    description: "Signature 12 GB Loop-Aware Mixed-Precision GGUF: protects 3x loop core (blk.6..17) and coda (blk.20..23)"
+    tensor_types:
+      # Never over-quantize embeddings, lm_head, or routing gates
+      "^token_embd\\.weight$": "Q6_K"
+      "^output\\.weight$": "Q6_K"
+      "^blk\\.[0-9]+\\.ffn_gate_inp\\.weight$": "F32"
+      "^blk\\.[0-9]+\\.ffn_gate_inp\\.bias$": "F32"
+      # Keep attention projections crisp across all layers
+      "^blk\\.[0-9]+\\.attn_(q|k|v|output)\\.weight$": "Q6_K"
+      # Loop Core experts (blk.6..17, visited 3x per token): Q4_K / Q5_K
+      "^blk\\.([6-9]|1[0-7])\\.ffn_(gate|up|gate_up)_exps\\.weight$": "Q4_K"
+      "^blk\\.([6-9]|1[0-7])\\.ffn_down_exps\\.weight$": "Q5_K"
+      # Final Coda experts (blk.20..23, natively MXFP8 upstream): Q5_K
+      "^blk\\.2[0-3]\\.ffn_(gate|up|gate_up|down)_exps\\.weight$": "Q5_K"
+      # Prelude (blk.0..5) and Early Coda (blk.18..19) experts (visited 1x): IQ4_XS
+      "^blk\\.([0-5]|1[89])\\.ffn_(gate|up|gate_up|down)_exps\\.weight$": "IQ4_XS"
