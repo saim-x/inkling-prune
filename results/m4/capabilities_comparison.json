@@ -1,0 +1,50 @@
+{
+  "selected_variant": "LA-REAP-64E-tier1_1epoch_step40",
+  "final_distributional_metrics": {
+    "variant_name": "LA-REAP-64E-tier1_1epoch_step40_disk",
+    "num_tokens": 13660,
+    "mean_kld": 0.519294,
+    "top1_agreement": 0.734627,
+    "vision_mean_kld": 1.62867,
+    "vision_top1_agreement": 0.483965,
+    "teacher_perplexity": 9.093,
+    "student_perplexity": 12.8754,
+    "perplexity_delta": 3.7823
+  },
+  "base_128e": {
+    "label": "Upstream-128E-Unpruned",
+    "arc_challenge": {
+      "n": 250,
+      "correct": 238,
+      "accuracy": 0.952
+    },
+    "mmlu_pro": {
+      "n": 200,
+      "correct": 73,
+      "accuracy": 0.365
+    },
+    "hellaswag": {
+      "n": 200,
+      "correct": 128,
+      "accuracy": 0.64
+    }
+  },
+  "pruned_64e": {
+    "label": "LA-REAP-64E-tier1_1epoch_step40",
+    "arc_challenge": {
+      "n": 250,
+      "correct": 212,
+      "accuracy": 0.848
+    },
+    "mmlu_pro": {
+      "n": 200,
+      "correct": 38,
+      "accuracy": 0.19
+    },
+    "hellaswag": {
+      "n": 200,
+      "correct": 113,
+      "accuracy": 0.565
+    }
+  }
+}
