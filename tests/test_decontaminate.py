@@ -46,7 +46,9 @@ def test_deterministic_offline_calibration_shard_with_vision_images(tmp_path: Pa
     decontam = NgramDecontaminator(ngram_size=13)
     decontam.add_benchmark_texts(
         "gsm8k",
-        ["Janet's ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes muffins."],
+        [
+            "Janet's ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes muffins."
+        ],
     )
 
     img_dir = tmp_path / "ui_imgs"
