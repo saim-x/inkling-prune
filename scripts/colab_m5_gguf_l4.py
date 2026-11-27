@@ -157,7 +157,7 @@ def main() -> None:
 
     llama_quantize = bin_dir / "llama-quantize"
     llama_imatrix = bin_dir / "llama-imatrix"
-    llama_cli = bin_dir / "llama-completion" if (bin_dir / "llama-completion").exists() else bin_dir / "llama-cli"
+    llama_cli = bin_dir / "llama-cli"
 
     # 2. Download our healed 64E Safetensors checkpoint from private HF repo
     if not (HF_DIR / "config.json").exists():
@@ -246,7 +246,7 @@ def main() -> None:
                 out_gguf,
                 prompt=prompt,
                 expected_anchors=anchors,
-                n_predict=192,
+                n_predict=384,
                 n_gpu_layers=99,
             )
             checks.append(res.to_dict())
@@ -301,11 +301,11 @@ def main() -> None:
         "-fa",
         "on",
         "--jinja",
-        "-no-cnv",
+        "-st",
         "--temp",
         "0",
         "-n",
-        "128",
+        "256",
         "-p",
         "Write a Python implementation of merge sort with clear type annotations.",
     ]
