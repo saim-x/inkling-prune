@@ -10,7 +10,7 @@ from typing import Any
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
+import torch.nn.functional as nnf
 
 from inkling_prune.healing.cache_teacher import _extract_logits
 
@@ -64,8 +64,8 @@ def evaluate_kld_and_agreement(
         t_logits = _extract_logits(teacher_model(ids)).float()
         s_logits = _extract_logits(student_model(ids)).float()
 
-        t_lp = F.log_softmax(t_logits, dim=-1)
-        s_lp = F.log_softmax(s_logits, dim=-1)
+        t_lp = nnf.log_softmax(t_logits, dim=-1)
+        s_lp = nnf.log_softmax(s_logits, dim=-1)
         t_p = t_lp.exp()
 
         kld_per_tok = (t_p * (t_lp - s_lp)).sum(dim=-1)
@@ -78,12 +78,12 @@ def evaluate_kld_and_agreement(
 
         if ids.shape[1] > 1:
             targets = ids[:, 1:].reshape(-1)
-            t_nll = F.cross_entropy(
+            t_nll = nnf.cross_entropy(
                 t_logits[:, :-1, :].reshape(-1, t_logits.shape[-1]),
                 targets,
                 reduction="sum",
             )
-            s_nll = F.cross_entropy(
+            s_nll = nnf.cross_entropy(
                 s_logits[:, :-1, :].reshape(-1, s_logits.shape[-1]),
                 targets,
                 reduction="sum",
