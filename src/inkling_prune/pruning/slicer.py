@@ -104,9 +104,13 @@ def slice_checkpoint(
                 f"Layer {layer_idx} keep_indices length {len(indices)} != target_experts {target_experts}"
             )
         if indices != sorted(set(indices)):
-            raise ValueError(f"Layer {layer_idx} keep_indices must be strictly ascending unique ints")
+            raise ValueError(
+                f"Layer {layer_idx} keep_indices must be strictly ascending unique ints"
+            )
         if indices[0] < 0 or indices[-1] >= spec.n_routed_experts:
-            raise ValueError(f"Layer {layer_idx} keep_indices out of bounds [0, {spec.n_routed_experts})")
+            raise ValueError(
+                f"Layer {layer_idx} keep_indices out of bounds [0, {spec.n_routed_experts})"
+            )
 
     # Build lookup of which tensors to slice and which layer each belongs to
     slice_lookup: dict[str, int] = {
