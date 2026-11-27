@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import torch
 import typer
@@ -82,7 +82,7 @@ def cmd_inspect(
     )
     table.add_row(
         "Loop Core",
-        f"layers {report.spec.core_start}..{report.spec.core_end - 1} × {report.spec.num_passes} passes",
+        f"layers {report.spec.core_start}..{report.spec.core_end - 1} x {report.spec.num_passes} passes",
     )
     table.add_row(
         "Experts (Total / Active)",
@@ -163,21 +163,21 @@ def cmd_prune(
     method: Annotated[str | None, typer.Option("--method")] = None,
 ) -> None:
     """Surgically slice an Inkling 2 Mini checkpoint using LA-REAP saliency stats."""
-    cfg_dict: dict[str, object] = {}
+    cfg_dict: dict[str, Any] = {}
     if config_yaml is not None:
         cfg_dict = yaml.safe_load(config_yaml.read_text(encoding="utf-8")) or {}
 
     acc = SaliencyAccumulator.load(stats_npz)
     sal_cfg = SaliencyConfig(
-        target_experts=int(target_experts or cfg_dict.get("target_experts", 64)),  # type: ignore[arg-type]
+        target_experts=int(target_experts if target_experts is not None else cfg_dict.get("target_experts", 64)),
         method=str(method or cfg_dict.get("method", "la_reap")),  # type: ignore[arg-type]
         saliency_variant=str(cfg_dict.get("saliency_variant", "hybrid")),  # type: ignore[arg-type]
-        alpha=float(cfg_dict.get("alpha", 0.5)),  # type: ignore[arg-type]
-        pass_weights=tuple(float(x) for x in cfg_dict.get("pass_weights", [0.25, 0.35, 0.40])),  # type: ignore[attr-defined]
-        min_token_floor=int(cfg_dict.get("min_token_floor", 1)),  # type: ignore[arg-type]
-        vision_floor_ratio=float(cfg_dict.get("vision_floor_ratio", 0.15)),  # type: ignore[arg-type]
+        alpha=float(cfg_dict.get("alpha", 0.5)),
+        pass_weights=tuple(float(x) for x in cfg_dict.get("pass_weights", [0.25, 0.35, 0.40])),
+        min_token_floor=int(cfg_dict.get("min_token_floor", 1)),
+        vision_floor_ratio=float(cfg_dict.get("vision_floor_ratio", 0.15)),
         vision_floor_layers=tuple(
-            int(x) for x in cfg_dict.get("vision_floor_layers", [0, 1, 2, 3, 4, 5])  # type: ignore[attr-defined]
+            int(x) for x in cfg_dict.get("vision_floor_layers", [0, 1, 2, 3, 4, 5])
         ),
     )
     plan = select_experts_for_model(acc, sal_cfg)
