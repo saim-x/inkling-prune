@@ -283,7 +283,11 @@ def _load_tensor_shapes_from_dir(
         for name, meta in hdr.items():
             if name == "__metadata__":
                 continue
-            tensors[name] = (str(meta["dtype"]), tuple(int(x) for x in meta["shape"]), "header.json")
+            tensors[name] = (
+                str(meta["dtype"]),
+                tuple(int(x) for x in meta["shape"]),
+                "header.json",
+            )
         return tensors
 
     index_path = checkpoint_dir / "model.safetensors.index.json"
@@ -307,9 +311,7 @@ def _load_tensor_shapes_from_dir(
 
     # Fallback: scan model*.safetensors directly (excluding mtp.safetensors)
     st_files = sorted(
-        p
-        for p in checkpoint_dir.glob("*.safetensors")
-        if p.name != "mtp.safetensors"
+        p for p in checkpoint_dir.glob("*.safetensors") if p.name != "mtp.safetensors"
     )
     for st_path in st_files:
         with safe_open(str(st_path), framework="pt", device="cpu") as f:
@@ -326,7 +328,9 @@ def _load_tensor_shapes_from_dir(
 def classify_layer_tensors(
     spec: Inkling2Spec,
     tensors: dict[str, tuple[str, tuple[int, ...], str]],
-) -> tuple[list[TensorPlanItem], list[TensorPlanItem], int, dict[int, QuantPrecision], list[str], list[str]]:
+) -> tuple[
+    list[TensorPlanItem], list[TensorPlanItem], int, dict[int, QuantPrecision], list[str], list[str]
+]:
     """Classify every tensor into `SLICE_AXIS0` vs `COPY_VERBATIM` dynamically by shape & name.
 
     CRITICAL GUARDRAIL:
@@ -347,14 +351,18 @@ def classify_layer_tensors(
         m = EXPERT_LAYER_PATTERN.match(name)
         if m is None:
             if len(shape) > 0 and shape[0] == spec.n_routed_experts and ".mlp." in name:
-                warnings.append(f"Unexpected MLP tensor with shape[0]=={spec.n_routed_experts}: {name}")
+                warnings.append(
+                    f"Unexpected MLP tensor with shape[0]=={spec.n_routed_experts}: {name}"
+                )
             other_verbatim += 1
             continue
 
         layer_idx = int(m.group(1))
         suffix = m.group(2)
         if layer_idx not in layer_seen_suffixes:
-            errors.append(f"Layer index {layer_idx} out of range [0, {spec.num_hidden_layers}): {name}")
+            errors.append(
+                f"Layer index {layer_idx} out of range [0, {spec.num_hidden_layers}): {name}"
+            )
             continue
 
         layer_seen_suffixes[layer_idx].add(suffix)
@@ -373,7 +381,9 @@ def classify_layer_tensors(
         # Dynamic shape[0] check (never blindly slice scalar outer_scale_denominator!)
         if len(shape) > 0 and shape[0] == spec.n_routed_experts:
             if suffix not in SLICED_EXPERT_SUFFIXES:
-                warnings.append(f"Non-standard expert-indexed MLP suffix will be sliced on axis 0: {name} ({shape})")
+                warnings.append(
+                    f"Non-standard expert-indexed MLP suffix will be sliced on axis 0: {name} ({shape})"
+                )
             sliced.append(
                 TensorPlanItem(
                     name=name,
@@ -435,8 +445,8 @@ def inspect_checkpoint(
             errors=[f"No safetensors shards or header_json found in {ckpt_path}"],
         )
 
-    sliced, verbatim_mlp, other_verbatim, layer_precisions, warnings, errors = classify_layer_tensors(
-        spec, tensors
+    sliced, verbatim_mlp, other_verbatim, layer_precisions, warnings, errors = (
+        classify_layer_tensors(spec, tensors)
     )
 
     quant_cfg_path = ckpt_path / "hf_quant_config.json"
