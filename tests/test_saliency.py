@@ -146,5 +146,6 @@ def test_profiler_hooks_and_npz_roundtrip_on_synthetic_model(tmp_path: Path) -> 
     )
 
     sim = compute_cross_pass_similarity(reloaded, top_k=4)
-    assert 2 in sim and 3 in sim
+    assert 2 in sim
+    assert 3 in sim
     assert "cos_p0_p2" in sim[2]
