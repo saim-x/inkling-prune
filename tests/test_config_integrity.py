@@ -21,7 +21,9 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_model_yaml_matches_verified_constants() -> None:
-    cfg = yaml.safe_load((REPO_ROOT / "configs/models/inkling2_mini.yaml").read_text(encoding="utf-8"))
+    cfg = yaml.safe_load(
+        (REPO_ROOT / "configs/models/inkling2_mini.yaml").read_text(encoding="utf-8")
+    )
     arch = cfg["architecture"]
     assert cfg["upstream_repo"] == "thinkingmachines/Inkling-2-Mini"
     assert arch["hidden_size"] == 2304
@@ -85,9 +87,11 @@ def test_loop_pass_tracker_and_param_estimates() -> None:
     assert tracker.calls_seen(2) == 0
 
     # Real Inkling 2 Mini param math check
-    full_spec = load_inkling2_spec(REPO_ROOT / ".cache/config.json") if (
-        REPO_ROOT / ".cache/config.json"
-    ).exists() else None
+    full_spec = (
+        load_inkling2_spec(REPO_ROOT / ".cache/config.json")
+        if (REPO_ROOT / ".cache/config.json").exists()
+        else None
+    )
     if full_spec is not None:
         est64 = estimate_model_params(full_spec, target_experts=64)
         assert abs(est64["expert_sparsity"] - 0.5) < 1e-6
