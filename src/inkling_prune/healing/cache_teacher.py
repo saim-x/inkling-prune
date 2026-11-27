@@ -8,7 +8,7 @@ from pathlib import Path
 
 import torch
 import torch.nn as nn
-import torch.nn.functional as F
+import torch.nn.functional as nnf
 from safetensors.torch import load_file, save_file
 
 
@@ -71,7 +71,7 @@ def cache_teacher_topk_logits(
         ids = batch.to(device)
         logits = _extract_logits(teacher_model(ids)).float() / temperature
         k = min(top_k, logits.shape[-1])
-        log_probs = F.log_softmax(logits, dim=-1)
+        log_probs = nnf.log_softmax(logits, dim=-1)
         vals, idxs = torch.topk(log_probs, k=k, dim=-1)
 
         all_inputs.append(ids.cpu().to(torch.int64))
