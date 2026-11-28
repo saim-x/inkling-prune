@@ -1,7 +1,7 @@
-"""Milestone M6b — Autonomous Local RTX 3060 12 GB + 16 GB RAM Ground-Truth Telemetry & Playwright Trial.
+r"""Milestone M6b — Autonomous Local RTX 3060 12 GB + 16 GB RAM Ground-Truth Telemetry & Playwright Trial.
 
 Strictly keeps ALL downloads, caches, and binaries on D:\ (never touches C:):
-- Pulls ONLY LA-Q4_Mix.gguf (~8.2-8.9 GB) + mmproj-F16.gguf (0.64 GB) + dspark-Inkling-2-Mini-Q8_0.gguf (0.40 GB)
+- Pulls ONLY LA-Q4_Mix.gguf (~8.86 GB) + mmproj-F16.gguf (0.64 GB) + dspark-Inkling-2-Mini-Q8_0.gguf (0.40 GB)
 - Runs Pillar 4 llama-bench (pp512, pp2048, tg128 at 4K/16K/32K/64K) + 100 ms NVML VRAM & psutil RAM sampling
 - Runs Pillar 5 DSpark speculative decoding sweep (no_draft vs n_max in {2,3,4,5}) across 4 workloads
 - Runs Pillar 3 5-task Playwright browser pixel-grounding trial (`coords` + `som`)
@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from huggingface_hub import hf_hub_download
 
 from benchmarks.bench_12gb import run_llama_bench_once
 from benchmarks.bench_dspark import benchmark_server_workloads
@@ -42,10 +41,16 @@ def log(msg: str) -> None:
 
 
 def download_m6b_artifacts() -> tuple[Path, Path, Path]:
-    """Download ONLY the final pruned LA-Q4_Mix GGUF + mmproj + dspark strictly onto D:."""
+    """Download ONLY the final pruned LA-Q4_Mix GGUF + mmproj + dspark strictly onto D: via IPv4 curl."""
     os.environ["HF_HUB_CACHE"] = str(REPO_ROOT / ".cache" / "huggingface" / "hub")
     os.environ["HF_DATASETS_CACHE"] = str(REPO_ROOT / ".cache" / "huggingface" / "datasets")
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
+
+    token = os.environ.get("HF_TOKEN")
+    if not token:
+        tok_path = Path.home() / ".cache" / "huggingface" / "token"
+        if tok_path.exists():
+            token = tok_path.read_text(encoding="utf-8").strip()
 
     files = [
         "Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf",
@@ -55,19 +60,20 @@ def download_m6b_artifacts() -> tuple[Path, Path, Path]:
     paths: list[Path] = []
     for fname in files:
         target = MODEL_DIR / fname
-        if target.exists() and target.stat().st_size > 1_000_000:
+        if target.exists() and target.stat().st_size > 100_000_000:
             log(f"Using cached {fname} ({target.stat().st_size / 1e9:.2f} GB)")
             paths.append(target)
             continue
-        log(f"Downloading {fname} from {HF_GGUF_REPO} -> {MODEL_DIR} ...")
-        dl = hf_hub_download(
-            repo_id=HF_GGUF_REPO,
-            filename=fname,
-            local_dir=str(MODEL_DIR),
-        )
-        p = Path(dl)
-        log(f"Downloaded {fname} ({p.stat().st_size / 1e9:.2f} GB)")
-        paths.append(p)
+        url = f"https://huggingface.co/{HF_GGUF_REPO}/resolve/main/{fname}"
+        part = MODEL_DIR / f"{fname}.part"
+        log(f"Downloading {fname} via IPv4 curl -4 -> {target} ...")
+        cmd = ["curl.exe", "-4", "-L", "--fail", "-C", "-", "--silent", "--show-error", url, "-o", str(part)]
+        if token:
+            cmd.extend(["-H", f"Authorization: Bearer {token}"])
+        subprocess.run(cmd, check=True)
+        part.replace(target)
+        log(f"Downloaded {fname} ({target.stat().st_size / 1e9:.2f} GB)")
+        paths.append(target)
     return paths[0], paths[1], paths[2]
 
 
