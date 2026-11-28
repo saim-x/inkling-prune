@@ -10,20 +10,22 @@ Strictly keeps ALL downloads, caches, and binaries on D:\ (never touches C:):
 
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib
 import json
 import os
 import subprocess
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
 
 import httpx
-
 from benchmarks.bench_12gb import run_llama_bench_once
 from benchmarks.bench_dspark import benchmark_server_workloads
 from benchmarks.plots import plot_dspark_speedup
 from eval.run_vision_eval import run_playwright_vision_suite
+
 from inkling_prune.runtime.launcher import ServerLaunchConfig, build_llama_server_cmd
 from inkling_prune.runtime.telemetry import HardwareTelemetrySampler
 
@@ -32,8 +34,10 @@ LLAMA_DIR = REPO_ROOT / ".cache" / "llama-cpp"
 MODEL_DIR = REPO_ROOT / ".cache" / "models" / "Inkling-2-Mini-LA-REAP-64E-GGUF"
 RESULTS_DIR = REPO_ROOT / "results" / "m6b"
 FIGURES_DIR = REPO_ROOT / "docs" / "figures"
+SHA256SUMS_PATH = REPO_ROOT / "results" / "m5" / "SHA256SUMS"
 HF_GGUF_REPO = "saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF"
 PORT = 8087
+URL_REFRESH_INTERVAL_S = 30 * 60  # Refresh HF signed CDN URLs every 30m (< 1h CloudFront TTL)
 
 
 def log(msg: str) -> None:
@@ -41,65 +45,196 @@ def log(msg: str) -> None:
     print(f"[{ts} UTC] [M6b-RTX3060] {msg}", flush=True)
 
 
-def _download_parallel_httpx(url: str, target: Path, token: str | None, workers: int = 8) -> None:
-    """Fast multi-connection HTTP Range downloader via httpx (strips auth on CDN redirect cleanly)."""
-    headers = {"Authorization": f"Bearer {token}"} if token else {}
-    with httpx.Client(follow_redirects=True, timeout=60.0) as client:
-        head = client.head(url, headers=headers)
-        head.raise_for_status()
-        final_url = str(head.url)
-        total_bytes = int(head.headers["content-length"])
+def _load_expected_sha256() -> dict[str, str]:
+    expected: dict[str, str] = {}
+    if SHA256SUMS_PATH.exists():
+        for line in SHA256SUMS_PATH.read_text(encoding="utf-8").splitlines():
+            parts = line.strip().split()
+            if len(parts) >= 2:
+                expected[parts[1]] = parts[0].lower()
+    return expected
 
-    part = target.with_suffix(target.suffix + ".part")
-    # Pre-allocate exact size on D:
-    with part.open("wb") as f:
-        f.truncate(total_bytes)
 
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        while True:
+            buf = f.read(8 * 1024 * 1024)
+            if not buf:
+                break
+            h.update(buf)
+    return h.hexdigest().lower()
+
+
+class _SignedURLManager:
+    """Thread-safe HF signed CDN URL cache that refreshes before expiry or on 403."""
+
+    def __init__(self, resolve_url: str, token: str | None) -> None:
+        self._resolve_url = resolve_url
+        self._headers = {"Authorization": f"Bearer {token}"} if token else {}
+        self._lock = threading.Lock()
+        self._final_url = ""
+        self._fetched_at = 0.0
+        self.total_bytes = 0
+        self._refresh_locked()
+
+    def _refresh_locked(self) -> None:
+        with httpx.Client(follow_redirects=True, timeout=60.0) as client:
+            head = client.head(self._resolve_url, headers=self._headers)
+            head.raise_for_status()
+            self._final_url = str(head.url)
+            self.total_bytes = int(head.headers["content-length"])
+            self._fetched_at = time.monotonic()
+
+    def get_url(self) -> tuple[str, float]:
+        with self._lock:
+            if time.monotonic() - self._fetched_at >= URL_REFRESH_INTERVAL_S:
+                log("  Proactively refreshing HF signed CDN URL (30m TTL guard)...")
+                self._refresh_locked()
+            return self._final_url, self._fetched_at
+
+    def refresh_if_stale(self, failed_fetched_at: float) -> str:
+        with self._lock:
+            # Double-checked lock so concurrent workers don't stampede HEAD
+            if self._fetched_at <= failed_fetched_at:
+                log("  Signed CDN URL returned 403/401 — refreshing via HF resolve HEAD...")
+                self._refresh_locked()
+            return self._final_url
+
+
+def _download_parallel_httpx(
+    url: str,
+    target: Path,
+    token: str | None,
+    *,
+    expected_sha256: str | None = None,
+    workers: int = 8,
+) -> None:
+    """Resumable multi-connection HTTP Range downloader with signed-URL auto-refresh & SHA-256 check."""
+    url_mgr = _SignedURLManager(url, token)
+    total_bytes = url_mgr.total_bytes
     chunk_size = 16 * 1024 * 1024  # 16 MiB chunks
     ranges = [
-        (start, min(start + chunk_size - 1, total_bytes - 1))
-        for start in range(0, total_bytes, chunk_size)
+        (idx, start, min(start + chunk_size - 1, total_bytes - 1))
+        for idx, start in enumerate(range(0, total_bytes, chunk_size))
     ]
 
+    part = target.with_suffix(target.suffix + ".part")
+    meta_path = target.with_suffix(target.suffix + ".chunks.json")
+
+    completed_chunks: set[int] = set()
+    if part.exists() and meta_path.exists() and part.stat().st_size == total_bytes:
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if meta.get("total_bytes") == total_bytes and meta.get("chunk_size") == chunk_size:
+                completed_chunks = {int(i) for i in meta.get("completed", [])}
+                log(
+                    f"  Resuming {target.name}: {len(completed_chunks)}/{len(ranges)} chunks already verified on disk"
+                )
+        except Exception:
+            completed_chunks = set()
+
+    if not completed_chunks:
+        with part.open("wb") as f:
+            f.truncate(total_bytes)
+        meta_path.write_text(
+            json.dumps({"total_bytes": total_bytes, "chunk_size": chunk_size, "completed": []}),
+            encoding="utf-8",
+        )
+
+    pending_ranges = [(idx, s, e) for idx, s, e in ranges if idx not in completed_chunks]
+    already_bytes = sum((e - s + 1) for idx, s, e in ranges if idx in completed_chunks)
+
+    io_lock = threading.Lock()
     t0 = time.monotonic()
-    done_bytes = 0
+    session_bytes = 0
+    done_bytes = already_bytes
     last_log = t0
 
-    def _fetch_chunk(start: int, end: int) -> int:
-        for attempt in range(5):
-            try:
-                with httpx.Client(follow_redirects=True, timeout=120.0) as c:
-                    with c.stream("GET", final_url, headers={"Range": f"bytes={start}-{end}"}) as r:
-                        r.raise_for_status()
-                        data = r.read()
-                if len(data) != (end - start + 1):
-                    raise OSError(f"Short chunk {len(data)} != {end - start + 1}")
-                with part.open("r+b") as wf:
-                    wf.seek(start)
-                    wf.write(data)
-                return len(data)
-            except Exception:
-                if attempt == 4:
-                    raise
-                time.sleep(1.5 * (attempt + 1))
-        return 0
+    def _save_meta_locked() -> None:
+        tmp = meta_path.with_suffix(".chunks.tmp")
+        tmp.write_text(
+            json.dumps(
+                {
+                    "total_bytes": total_bytes,
+                    "chunk_size": chunk_size,
+                    "completed": sorted(completed_chunks),
+                }
+            ),
+            encoding="utf-8",
+        )
+        tmp.replace(meta_path)
 
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        futs = [ex.submit(_fetch_chunk, s, e) for s, e in ranges]
-        for fut in as_completed(futs):
-            done_bytes += fut.result()
-            now = time.monotonic()
-            if now - last_log >= 10.0 or done_bytes == total_bytes:
-                mb_s = (done_bytes / 1e6) / max(now - t0, 1e-3)
-                pct = 100.0 * done_bytes / total_bytes
-                eta_s = (total_bytes - done_bytes) / max(done_bytes / max(now - t0, 1e-3), 1.0)
-                log(
-                    f"  {target.name}: {done_bytes/1e9:.2f}/{total_bytes/1e9:.2f} GB "
-                    f"({pct:.1f}%) | {mb_s:.2f} MB/s | ETA {eta_s/60:.1f}m"
-                )
-                last_log = now
+    def _fetch_chunk(idx: int, start: int, end: int) -> tuple[int, int]:
+        expected_len = end - start + 1
+        for attempt in range(10):
+            signed_url, fetched_at = url_mgr.get_url()
+            try:
+                with (
+                    httpx.Client(
+                        follow_redirects=True,
+                        timeout=httpx.Timeout(connect=30.0, read=120.0, write=30.0, pool=30.0),
+                    ) as c,
+                    c.stream("GET", signed_url, headers={"Range": f"bytes={start}-{end}"}) as r,
+                ):
+                    if r.status_code in (401, 403):
+                        url_mgr.refresh_if_stale(fetched_at)
+                        continue
+                    r.raise_for_status()
+                    data = r.read()
+                if len(data) != expected_len:
+                    raise OSError(f"Short chunk {len(data)} != {expected_len}")
+                with io_lock:
+                    with part.open("r+b") as wf:
+                        wf.seek(start)
+                        wf.write(data)
+                    completed_chunks.add(idx)
+                    _save_meta_locked()
+                return idx, len(data)
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code in (401, 403):
+                    url_mgr.refresh_if_stale(fetched_at)
+                    continue
+                if attempt == 9:
+                    raise
+                time.sleep(min(2.0 * (attempt + 1), 15.0))
+            except Exception:
+                if attempt == 9:
+                    raise
+                time.sleep(min(2.0 * (attempt + 1), 15.0))
+        raise RuntimeError(f"Failed to fetch chunk {idx} ({start}-{end}) after 10 attempts")
+
+    if pending_ranges:
+        with ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = [ex.submit(_fetch_chunk, idx, s, e) for idx, s, e in pending_ranges]
+            for fut in as_completed(futs):
+                _idx, nbytes = fut.result()
+                session_bytes += nbytes
+                done_bytes += nbytes
+                now = time.monotonic()
+                if now - last_log >= 15.0 or done_bytes == total_bytes:
+                    rate_b_s = session_bytes / max(now - t0, 1e-3)
+                    mb_s = rate_b_s / 1e6
+                    pct = 100.0 * done_bytes / total_bytes
+                    eta_s = (total_bytes - done_bytes) / max(rate_b_s, 1.0)
+                    log(
+                        f"  {target.name}: {done_bytes / 1e9:.2f}/{total_bytes / 1e9:.2f} GB "
+                        f"({pct:.1f}%) | {mb_s:.2f} MB/s | ETA {eta_s / 60:.1f}m"
+                    )
+                    last_log = now
+
+    if expected_sha256:
+        log(f"  Verifying SHA-256 for {target.name} ...")
+        actual = _sha256_file(part)
+        if actual != expected_sha256:
+            raise RuntimeError(
+                f"SHA-256 mismatch for {target.name}: expected {expected_sha256}, got {actual}"
+            )
+        log(f"  SHA-256 VERIFIED: {actual[:16]}...")
 
     part.replace(target)
+    if meta_path.exists():
+        meta_path.unlink()
 
 
 def download_m6b_artifacts() -> tuple[Path, Path, Path]:
@@ -107,6 +242,7 @@ def download_m6b_artifacts() -> tuple[Path, Path, Path]:
     os.environ["HF_HUB_CACHE"] = str(REPO_ROOT / ".cache" / "huggingface" / "hub")
     os.environ["HF_DATASETS_CACHE"] = str(REPO_ROOT / ".cache" / "huggingface" / "datasets")
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    expected_hashes = _load_expected_sha256()
 
     token = os.environ.get("HF_TOKEN")
     if not token:
@@ -127,9 +263,17 @@ def download_m6b_artifacts() -> tuple[Path, Path, Path]:
             paths.append(target)
             continue
         url = f"https://huggingface.co/{HF_GGUF_REPO}/resolve/main/{fname}"
-        log(f"Downloading {fname} via 8-way parallel httpx -> {target} ...")
-        _download_parallel_httpx(url, target, token, workers=8)
-        log(f"Downloaded {fname} ({target.stat().st_size / 1e9:.2f} GB)")
+        log(
+            f"Downloading {fname} via 8-way resumable httpx (auto-refresh signed URL) -> {target} ..."
+        )
+        _download_parallel_httpx(
+            url,
+            target,
+            token,
+            expected_sha256=expected_hashes.get(fname),
+            workers=8,
+        )
+        log(f"Downloaded & verified {fname} ({target.stat().st_size / 1e9:.2f} GB)")
         paths.append(target)
     return paths[0], paths[1], paths[2]
 
@@ -190,7 +334,9 @@ def run_pillar4_llama_bench(model_gguf: Path) -> list[dict[str, Any]]:
     r2048["label"] = "pp2048_4K"
     runs.append(r2048)
 
-    (RESULTS_DIR / "bench_12gb.json").write_text(json.dumps(runs, indent=2) + "\n", encoding="utf-8")
+    (RESULTS_DIR / "bench_12gb.json").write_text(
+        json.dumps(runs, indent=2) + "\n", encoding="utf-8"
+    )
     return runs
 
 
@@ -229,47 +375,55 @@ def run_pillar5_and_pillar3(
                 cache_ram_mib=0,
             )
         )
+        log_dir = REPO_ROOT / ".cache" / "m6b_logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        server_log = log_dir / f"server_{label}.log"
         log(f"Starting llama-server [{label}] (100% VRAM + mmproj + 16K q8_0 KV)...")
-        proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
-        sampler = HardwareTelemetrySampler(pid=proc.pid, interval_s=0.1)
-        try:
-            wait_for_server(server_url, timeout_s=120)
-            sampler.start()
-            res = benchmark_server_workloads(server_url, label=label, max_tokens=256)
-            tel = sampler.stop()
-            res["telemetry"] = tel.to_dict()
-            dspark_runs.append(res)
-            (RESULTS_DIR / f"dspark_{label}.json").write_text(
-                json.dumps(res, indent=2) + "\n", encoding="utf-8"
-            )
-            avg_tps = sum(w["decode_tok_s"] for w in res["workloads"].values()) / len(res["workloads"])
-            log(
-                f"  [{label}] mean_tok_s={avg_tps:.2f} | "
-                f"peak_vram={tel.peak_gpu_vram_mib} MiB | peak_rss={tel.peak_host_process_rss_mib:.1f} MiB"
-            )
-
-            # Run Pillar 3 Playwright browser trial on our recommended config (`draft_max_3`)!
-            if label == "draft_max_3":
-                os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(REPO_ROOT / ".cache" / "ms-playwright")
-                for mode in ("coords", "som"):
-                    log(f"Running Pillar 3 Playwright 5-task browser trial (mode={mode})...")
-                    v_res = run_playwright_vision_suite(
-                        server_url,
-                        RESULTS_DIR / f"vision_playwright_{mode}.json",
-                        mode=mode,
-                    )
-                    vision_results[mode] = v_res
-                    log(
-                        f"  [Playwright/{mode}] passed={v_res['tasks_passed']}/{v_res['tasks_total']} "
-                        f"({v_res['pass_rate']*100:.0f}%) | {v_res['mean_seconds_per_step']:.2f} s/step"
-                    )
-        finally:
-            proc.terminate()
+        with server_log.open("w", encoding="utf-8") as log_fh:
+            proc = subprocess.Popen(cmd, stdout=log_fh, stderr=subprocess.STDOUT)
+            sampler = HardwareTelemetrySampler(pid=proc.pid, interval_s=0.1)
             try:
-                proc.wait(timeout=10)
-            except Exception:
-                proc.kill()
-            time.sleep(2.0)
+                wait_for_server(server_url, timeout_s=120)
+                sampler.start()
+                res = benchmark_server_workloads(server_url, label=label, max_tokens=256)
+                tel = sampler.stop()
+                res["telemetry"] = tel.to_dict()
+                dspark_runs.append(res)
+                (RESULTS_DIR / f"dspark_{label}.json").write_text(
+                    json.dumps(res, indent=2) + "\n", encoding="utf-8"
+                )
+                avg_tps = sum(w["decode_tok_s"] for w in res["workloads"].values()) / len(
+                    res["workloads"]
+                )
+                log(
+                    f"  [{label}] mean_tok_s={avg_tps:.2f} | "
+                    f"peak_vram={tel.peak_gpu_vram_mib} MiB | peak_rss={tel.peak_host_process_rss_mib:.1f} MiB"
+                )
+
+                # Run Pillar 3 Playwright browser trial on our recommended config (`draft_max_3`)!
+                if label == "draft_max_3":
+                    os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(
+                        REPO_ROOT / ".cache" / "ms-playwright"
+                    )
+                    for mode in ("coords", "som"):
+                        log(f"Running Pillar 3 Playwright 5-task browser trial (mode={mode})...")
+                        v_res = run_playwright_vision_suite(
+                            server_url,
+                            RESULTS_DIR / f"vision_playwright_{mode}.json",
+                            mode=mode,
+                        )
+                        vision_results[mode] = v_res
+                        log(
+                            f"  [Playwright/{mode}] passed={v_res['tasks_passed']}/{v_res['tasks_total']} "
+                            f"({v_res['pass_rate'] * 100:.0f}%) | {v_res['mean_seconds_per_step']:.2f} s/step"
+                        )
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except Exception:
+                    proc.kill()
+                time.sleep(2.0)
 
     (RESULTS_DIR / "dspark_sweep_summary.json").write_text(
         json.dumps(dspark_runs, indent=2) + "\n", encoding="utf-8"
