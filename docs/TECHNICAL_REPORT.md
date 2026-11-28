@@ -1,22 +1,82 @@
 # Loop-Aware REAP (LA-REAP): Making Inkling 2 Mini 100% VRAM-Native on 12 GB GPUs
 
 **Author:** Muhammad Saim (`x_aci@hotmail.com`)
-**Repository:** `https://github.com/saim-x/inkling-prune`
-**Base Model:** `thinkingmachines/Inkling-2-Mini` (`c9d028302cd0f035fdf8e7e91f089a4ce94d2195`)
+**Code Repository:** `https://github.com/saim-x/inkling-prune`
+**Model Releases:** [`saimcodes/Inkling-2-Mini-LA-REAP-64E`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E) · [`saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF)
+**Upstream Base:** `thinkingmachines/Inkling-2-Mini` (`c9d028302cd0f035fdf8e7e91f089a4ce94d2195`)
 
-## 1. Motivation
+---
 
-Thinking Machines Lab's Inkling 2 Mini is a 26.4B multimodal looped Mixture-of-Experts (MoE) model with 24 physical layers (`core_start=6`, `core_end=18`, `num_passes=3` → 48 logical layer visits per token) and 128 routed experts (`top-8` active). Because 92.6% of its parameters reside in routed experts, running unpruned 4-bit GGUFs on a 12 GB GPU requires offloading half the model to host RAM (~14 GB RAM), throttling decode to ~22 tok/s and causing DSpark speculative decoding to regress in net throughput.
+## 1. Motivation & Systems Bottleneck
 
-## 2. Method: Loop-Aware REAP (LA-REAP)
+Thinking Machines Lab's **Inkling 2 Mini** is a 26.4B multimodal looped Mixture-of-Experts (MoE) model with 24 physical transformer layers where layers `6..17` loop 3× per token (48 logical layer applications) and 128 routed experts (`top-8` active). Because **92.6% of its parameters (24.46B / 26.40B)** live in its 3,072 routed experts, standard 4-bit GGUFs (`16.6–17.6 GB`) cannot fit inside a consumer **12 GB RTX 3060**. Prior CPU-offloading workarounds consume 12–14+ GB of host RAM (thrashing 16 GB RAM desktops), cap decode near ~22 tok/s, and cause DSpark speculative decoding to regress in net speed because verifying multiple draft tokens amplifies CPU-offloaded expert transfers.
 
-1. **Pass-Stratified Saliency ($p \in \{0, 1, 2\}$):** For looped core layers $l \in [6, 17]$, LA-REAP tracks per-pass weighted activation norms $A_{l,j}^{(p)} = \sum_{t} g_{l,j}^{(p)}(t) \|f_{l,j}^{(p)}(t)\|_2$, normalizes per pass, and combines peak pass necessity with pass-weighted mean:
-   $$S_{l,j}^{\text{LA-REAP}} = \alpha \max_p \tilde{S}_{l,j}^{(p)} + (1 - \alpha) \sum_p w_p \tilde{S}_{l,j}^{(p)}$$
-2. **Multimodal Vision-Floor Protection:** Reserves a top-$m$ vision-critical expert quota in Prelude layers `0..5` during calibration so visual patch routing stays intact.
-3. **Lossless Direct NVFP4/MXFP8 Slicing:** Slices `gate.weight`, `gate.bias`, and per-expert NVFP4/MXFP8 weights and scales directly along axis 0 while preserving scalar `outer_scale_denominator` tensors verbatim.
-4. **Tier-1 Router & Cross-Pass Gate Healing:** Freezes all expert/attention/embedding/vision parameters and distills only routing gates + cross-pass residual queries via forward KL against cached teacher top-64 logprobs.
-5. **Loop-Aware Mixed-Precision GGUF (`LA-Q4_Mix`):** Allocates higher precision (`Q4_K`/`Q5_K`) to 3× loop core layers (`blk.6..17`) and coda (`blk.20..23`) and `IQ4_XS` to 1× prelude/early-coda layers (`blk.0..5, 18..19`).
+## 2. Empirical Discovery: Strong Loop-Pass Expert Specialization
 
-## 3. Experimental Results
+Before pruning, we profiled `thinkingmachines/Inkling-2-Mini` across 240 decontaminated multimodal calibration sequences (`118,391` tokens including `3,456` real visual patch tokens at `image_token_id=200054`) while tracking every pass $p \in \{0, 1, 2\}$ of Loop Core layers `6..17` separately.
 
-> Verified M4–M6b results will be auto-populated here from raw JSON logs in `results/` upon completion of the Wave 1 evaluation runs.
+Our measurements (`results/m4/cross_pass_similarity.json`, Figure 1) uncover striking **pass-dependent expert specialization** at the loop boundaries:
+
+- **Layer 6 (Loop Core Entry):** Pass 0 vs Pass 2 share only **30.6% Top-32 Jaccard overlap** (`cos = 0.846`).
+- **Layer 12 (Loop Core Midpoint):** Pass 1 vs Pass 2 share only **28.0% Top-32 Jaccard overlap**.
+- **Layer 16 (Pre-Exit Core):** Pass 0 vs Pass 2 share only **28.0% Top-32 Jaccard overlap** (`cos = 0.778`).
+- **Layer 17 (Loop Core Exit into Coda):** Pass 0 vs Pass 2 share just **16.4% Top-32 Jaccard overlap** (`cos = 0.431`), and Pass 1 vs Pass 2 share **20.8%** (`cos = 0.477`).
+
+Standard pooled REAP collapses all three passes into one average per physical layer, systematically discarding Pass-2 refinement experts at Layers 6, 12, 16, and 17.
+
+![Loop Core Cross-Pass Specialization](figures/pass_saliency_heatmap.png)
+
+## 3. Method: Loop-Aware REAP (LA-REAP) + Anti-Overfit Tier-1 Healing + `LA-Q4_Mix`
+
+1. **Pass-Stratified Hybrid LA-REAP Saliency:**
+   For each physical layer $l$, pass $p$, and expert $j$, we accumulate exact `fp32` router-weighted expert output norms $A_{l,j}^{(p)} = \sum_{t \in T_{l,j}^{(p)}} g_{l,j}^{(p)}(t) \|f_{l,j}^{(p)}(t)\|_2$ and compute the geometric hybrid of mean activation saliency and total token mass:
+   $$H_{l,j}^{(p)} = \sqrt{\frac{A_{l,j}^{(p)}}{\max(N_{l,j}^{(p)}, 1)} \cdot \frac{A_{l,j}^{(p)}}{N_{\text{tokens}}^{(p)}}}$$
+   After per-pass mean normalization $\tilde{H}_{l,j}^{(p)}$, Loop Core layers `6..17` combine peak pass necessity with a Pass-2-weighted mean ($\alpha = 0.5$, $w = [0.25, 0.35, 0.40]$):
+   $$S_{l,j}^{\text{LA-REAP}} = \alpha \max_{p \in \{0,1,2\}} \tilde{H}_{l,j}^{(p)} + (1 - \alpha) \sum_{p=0}^{2} w_p \tilde{H}_{l,j}^{(p)}$$
+2. **Multimodal Vision-Floor Quota:** In Prelude layers `0..5`, `--vision-floor-ratio 0.15` guarantees retention of the top vision-critical experts ranked strictly on visual patch spans (`image_token_id = 200054`).
+3. **Lossless Direct NVFP4/MXFP8 Surgical Slicing:** Slices `184` expert-indexed tensors (`w13_weight`, `w2_weight`, per-expert scales/amax, `mlp.gate.weight` in `bf16`, and `mlp.gate.bias` in `fp32`) directly along axis 0 in native storage dtypes while keeping all `40` scalar `[1]` `outer_scale_denominator` tensors, dense layers, `model.visual.*`, and `mtp.safetensors` untouched. Uniform `n_routed_experts = 64` ensures zero-patch compatibility with `llama.cpp`, `vLLM`, `SGLang`, and `transformers`.
+4. **Anti-Overfit 1-Epoch Tier-1 Router & Cross-Pass Healing:** Freezes 99.97% of the model and optimizes only `3.78M` parameters (`mlp.gate.weight`, `middle_cycle_cross_pass_*`, and `attn_res.*`) for strictly **1.0 epoch** (`117,760` unique tokens, `lr = 5e-5`, early stopping at step 40) via forward KL distillation against cached top-64 teacher logprobs, then grafts the healed `bf16`/`fp32` tensors back into the native NVFP4/MXFP8 safetensors shard.
+   - *Negative Result & Lesson Learned:* An initial 10-epoch Tier-1 attempt on a smaller 36.8K-token corpus with `32.09M` trainable parameters (including rank-64 controllers) dropped training KL from `0.2953 → 0.0654` but overfit held-out evaluation (`KLD 0.5255 → 0.5896`, `PPL 12.944 → 14.350`). Restricting Tier-1 to strictly 1 epoch and `3.78M` router/query parameters eliminated overfitting completely and improved every held-out metric (`KLD 0.5255 → 0.5181`, `PPL 12.944 → 12.865`).
+5. **Loop-Aware Mixed-Precision GGUF (`LA-Q4_Mix`):** Built with pinned `ggml-org/llama.cpp` (`8e23278c7c`, `b12818`) + custom 392-entry `imatrix.gguf`, allocating `Q4_K`/`Q5_K` to the 3× loop core (`blk.6..17`), `Q5_K` to coda (`blk.20..23`), `IQ4_XS` to 1× prelude/early-coda (`blk.0..5, 18..19`), `Q6_K` to embeddings/output/attention, and `F32` to routers — hitting **`8.86 GB`** (`5.12 BPW`).
+
+## 4. Controlled 64E Ablations & Pillar 1 Distributional Fidelity
+
+Evaluated on strictly held-out WikiText-2 test + held-out multimodal UI screenshots (`13,660` tokens total; unpruned 128E Teacher WikiText-2 PPL = `9.093`):
+
+| Variant (64E, 50% Expert Sparsity) | Mean KLD ↓ | Top-1 Agreement ↑ | Vision UI KLD ↓ | Vision UI Top-1 ↑ | WikiText-2 PPL ↓ |
+|---|---:|---:|---:|---:|---:|
+| `freq_only_64e` | 1.0628 | 70.27% | 6.8688 | 21.06% | 13.154 (+4.061) |
+| `pooled_reap_mean_64e` (standard REAP) | 0.7337 | 66.62% | 2.2452 | 42.06% | 14.815 (+5.722) |
+| `pooled_reap_mass_64e` | 0.5793 | 72.47% | 2.2585 | 36.81% | 12.944 (+3.851) |
+| `la_reap_mean_64e` | 0.7108 | 67.75% | 2.0739 | 45.41% | 14.690 (+5.597) |
+| `la_reap_mass_64e` | 0.5484 | 72.79% | 1.9404 | 40.09% | 12.929 (+3.836) |
+| `la_reap_hybrid_64e` (Tier-0, on-disk) | 0.5255 | 73.36% | 1.6471 | 48.18% | 12.944 (+3.851) |
+| **`LA-REAP-64E + Tier-1 1-Epoch` (Released)** | **0.5193** | **73.46%** | **1.6287** | **48.40%** | **12.875 (+3.782)** |
+
+- **51.1% lower KLD** than Frequency-Only and **29.2% lower KLD** than Standard Pooled REAP.
+- **76.3% lower Vision UI KLD** (`1.6287` vs `6.8688`) and **2.3× higher Vision UI Top-1 Agreement** (`48.40%` vs `21.06%`) than Frequency-Only.
+
+![64E Controlled Ablation Comparison](figures/ablation_kld_top1.png)
+
+## 5. Pillar 2 Capabilities & M6a L4 Verification
+
+| Benchmark | Unpruned 128E (BF16) | LA-REAP-64E (Released) | Notes |
+|---|---:|---:|---|
+| ARC-Challenge (n=250) | 95.2% | **84.8%** | 89.1% retention (zero-shot logprob) |
+| HellaSwag (n=200) | 64.0% | **56.5%** | 88.3% retention (zero-shot logprob) |
+| MMLU-Pro 10-way (n=200) | 36.5% | **19.0%** | Long-tail 10-way trivia impacted most by 50% pruning |
+| GSM8K (n=60, `LA-Q4_Mix` GGUF) | — | **88.3%** (53/60) | `reasoning_effort=low` on L4 CUDA `llama-server` |
+| HumanEval (n=50, `LA-Q4_Mix` GGUF) | — | **44.0%** (22/50) | Executed Python unit tests (`reasoning_effort=low`) |
+| M6a Vision UI + DSpark Smoke (L4) | — | **PASS (6/6 buttons)** | `58.34 tok/s`, **56.0% DSpark acceptance (`79/141`)** |
+
+## 6. Pillar 3–5 Ground-Truth RTX 3060 12 GB + 16 GB RAM Telemetry
+
+<!-- M6B_RESULTS_START -->
+_Ground-truth local RTX 3060 12 GB + 16 GB RAM telemetry (`llama-bench`, NVML VRAM, psutil Host RAM, DSpark speedup sweep, and 5-task Playwright pixel-grounding trial) will be auto-inserted here upon completion of M6b._
+<!-- M6B_RESULTS_END -->
+
+## 7. Honest Limitations
+
+1. **Long-Tail Knowledge Compression:** Removing 50% of routed experts (`128 → 64`) preserves reasoning (`88.3%` GSM8K, `89.1%` ARC-C retention) and multimodal vision remarkably well, but compresses rarely-accessed encyclopedic knowledge (seen in 10-way zero-shot MMLU-Pro `36.5% → 19.0%`). Users prioritizing trivia breadth over 12 GB VRAM headroom should use the upcoming Wave 2 **80E** variant.
+2. **Strict JSON Tool-Call Formatting Without Grammar Constraints:** On unconstrained `reasoning_effort="none"` prompts asking for a custom `{"tool": ..., "arguments": ...}` wrapper, Inkling 2 Mini preferred free-form or native tool-call syntax (`0/100` strict schema match without GBNF/`response_format`); using `llama-server`'s native `--jinja` OpenAI `tools` / `json_schema` grammar enforcement is recommended in production agent pipelines.
+3. **DSpark Context Sizing:** Always specify explicit `-c 16384` (or `8192`/`32768`) with `--cache-type-k q8_0 --cache-type-v q8_0` when running DSpark so `llama.cpp` does not attempt to allocate a 1M-token MTP draft KV cache.
