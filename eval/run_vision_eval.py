@@ -85,6 +85,7 @@ TASKS: tuple[dict[str, str], ...] = (
 )
 
 _COORD_RE = re.compile(r"\"x\"\s*:\s*(\d+(?:\.\d+)?)\s*,\s*\"y\"\s*:\s*(\d+(?:\.\d+)?)")
+_SOM_ID_RE = re.compile(r"\"id\"\s*:\s*(\d+)|\[(\d+)\]")
 
 
 @dataclass(frozen=True)
@@ -97,6 +98,8 @@ class TaskOutcome:
     target_box: tuple[float, float, float, float]
     elapsed_s: float
     raw_reply: str
+    pred_id: int | None = None
+    target_id: int | None = None
 
 
 def parse_xy_coords(reply: str) -> tuple[float | None, float | None]:
@@ -108,6 +111,15 @@ def parse_xy_coords(reply: str) -> tuple[float | None, float | None]:
     if len(nums) >= 2:
         return float(nums[0]), float(nums[1])
     return None, None
+
+
+def parse_som_id(reply: str) -> int | None:
+    """Extract a 1-based Set-of-Marks tag ID from JSON `{"id": N}` or `[N]`."""
+    m = _SOM_ID_RE.search(reply)
+    if m:
+        return int(m.group(1) or m.group(2))
+    nums = re.findall(r"\b(\d{1,2})\b", reply)
+    return int(nums[0]) if nums else None
 
 
 def run_playwright_vision_suite(
@@ -129,24 +141,30 @@ def run_playwright_vision_suite(
 
         for task in TASKS:
             page.set_content(task["html"])
+            target_idx: int | None = None
             if mode == "som":
-                page.evaluate(
-                    """() => {
-                    document.querySelectorAll('button').forEach((btn, idx) => {
-                      const r = btn.getBoundingClientRect();
-                      const tag = document.createElement('div');
-                      tag.textContent = '[' + (idx + 1) + ']';
-                      tag.style.position = 'fixed';
-                      tag.style.left = r.left + 'px';
-                      tag.style.top = Math.max(0, r.top - 18) + 'px';
-                      tag.style.background = '#facc15';
-                      tag.style.color = '#000';
-                      tag.style.fontSize = '12px';
-                      tag.style.fontWeight = 'bold';
-                      tag.style.padding = '1px 4px';
-                      document.body.appendChild(tag);
-                    });
-                    }"""
+                target_idx = int(
+                    page.evaluate(
+                        """() => {
+                        let targetIdx = -1;
+                        document.querySelectorAll('button').forEach((btn, idx) => {
+                          if (btn.id === 'target') targetIdx = idx + 1;
+                          const r = btn.getBoundingClientRect();
+                          const tag = document.createElement('div');
+                          tag.textContent = '[' + (idx + 1) + ']';
+                          tag.style.position = 'fixed';
+                          tag.style.left = r.left + 'px';
+                          tag.style.top = Math.max(0, r.top - 18) + 'px';
+                          tag.style.background = '#facc15';
+                          tag.style.color = '#000';
+                          tag.style.fontSize = '12px';
+                          tag.style.fontWeight = 'bold';
+                          tag.style.padding = '1px 4px';
+                          document.body.appendChild(tag);
+                        });
+                        return targetIdx;
+                        }"""
+                    )
                 )
             box = page.locator("#target").bounding_box()
             assert box is not None
@@ -159,11 +177,18 @@ def run_playwright_vision_suite(
             png_bytes = page.screenshot(type="png")
             b64 = base64.b64encode(png_bytes).decode("ascii")
 
-            prompt = (
-                f"This screenshot is {viewport_width}x{viewport_height} pixels. "
-                f"Locate the '{task['target_label']}' button and reply ONLY with JSON "
-                f'{{"x": <center_x_int>, "y": <center_y_int>}}.'
-            )
+            if mode == "som":
+                prompt = (
+                    f"This screenshot has numbered yellow [N] tags above each button. "
+                    f"Which tag number corresponds to the '{task['target_label']}' button? "
+                    f'Reply ONLY with JSON {{"id": <tag_int>}}.'
+                )
+            else:
+                prompt = (
+                    f"This screenshot is {viewport_width}x{viewport_height} pixels. "
+                    f"Locate the '{task['target_label']}' button and reply ONLY with JSON "
+                    f'{{"x": <center_x_int>, "y": <center_y_int>}}.'
+                )
             t0 = time.perf_counter()
             resp = httpx.post(
                 f"{server_url.rstrip('/')}/v1/chat/completions",
@@ -191,13 +216,20 @@ def run_playwright_vision_suite(
             elapsed = time.perf_counter() - t0
             msg = resp.json()["choices"][0]["message"]
             reply = (msg.get("content") or "") or (msg.get("reasoning_content") or "")
-            px, py = parse_xy_coords(reply)
-            hit = (
-                px is not None
-                and py is not None
-                and bbox[0] <= px <= bbox[2]
-                and bbox[1] <= py <= bbox[3]
-            )
+            px: float | None = None
+            py: float | None = None
+            pred_id: int | None = None
+            if mode == "som":
+                pred_id = parse_som_id(reply)
+                hit = pred_id is not None and target_idx is not None and pred_id == target_idx
+            else:
+                px, py = parse_xy_coords(reply)
+                hit = (
+                    px is not None
+                    and py is not None
+                    and bbox[0] <= px <= bbox[2]
+                    and bbox[1] <= py <= bbox[3]
+                )
             outcomes.append(
                 TaskOutcome(
                     task_id=task["id"],
@@ -208,6 +240,8 @@ def run_playwright_vision_suite(
                     target_box=bbox,
                     elapsed_s=elapsed,
                     raw_reply=reply,
+                    pred_id=pred_id,
+                    target_id=target_idx,
                 )
             )
         browser.close()
@@ -227,6 +261,8 @@ def run_playwright_vision_suite(
                 "passed": o.passed,
                 "pred_x": o.pred_x,
                 "pred_y": o.pred_y,
+                "pred_id": o.pred_id,
+                "target_id": o.target_id,
                 "target_box": list(o.target_box),
                 "elapsed_s": round(o.elapsed_s, 3),
                 "raw_reply": o.raw_reply[:240],
