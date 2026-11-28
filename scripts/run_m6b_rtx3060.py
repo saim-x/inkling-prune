@@ -10,6 +10,7 @@ Strictly keeps ALL downloads, caches, and binaries on D:\ (never touches C:):
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
 import os
 import subprocess
@@ -40,8 +41,69 @@ def log(msg: str) -> None:
     print(f"[{ts} UTC] [M6b-RTX3060] {msg}", flush=True)
 
 
+def _download_parallel_httpx(url: str, target: Path, token: str | None, workers: int = 8) -> None:
+    """Fast multi-connection HTTP Range downloader via httpx (strips auth on CDN redirect cleanly)."""
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    with httpx.Client(follow_redirects=True, timeout=60.0) as client:
+        head = client.head(url, headers=headers)
+        head.raise_for_status()
+        final_url = str(head.url)
+        total_bytes = int(head.headers["content-length"])
+
+    part = target.with_suffix(target.suffix + ".part")
+    # Pre-allocate exact size on D:
+    with part.open("wb") as f:
+        f.truncate(total_bytes)
+
+    chunk_size = 16 * 1024 * 1024  # 16 MiB chunks
+    ranges = [
+        (start, min(start + chunk_size - 1, total_bytes - 1))
+        for start in range(0, total_bytes, chunk_size)
+    ]
+
+    t0 = time.monotonic()
+    done_bytes = 0
+    last_log = t0
+
+    def _fetch_chunk(start: int, end: int) -> int:
+        for attempt in range(5):
+            try:
+                with httpx.Client(follow_redirects=True, timeout=120.0) as c:
+                    with c.stream("GET", final_url, headers={"Range": f"bytes={start}-{end}"}) as r:
+                        r.raise_for_status()
+                        data = r.read()
+                if len(data) != (end - start + 1):
+                    raise OSError(f"Short chunk {len(data)} != {end - start + 1}")
+                with part.open("r+b") as wf:
+                    wf.seek(start)
+                    wf.write(data)
+                return len(data)
+            except Exception:
+                if attempt == 4:
+                    raise
+                time.sleep(1.5 * (attempt + 1))
+        return 0
+
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = [ex.submit(_fetch_chunk, s, e) for s, e in ranges]
+        for fut in as_completed(futs):
+            done_bytes += fut.result()
+            now = time.monotonic()
+            if now - last_log >= 10.0 or done_bytes == total_bytes:
+                mb_s = (done_bytes / 1e6) / max(now - t0, 1e-3)
+                pct = 100.0 * done_bytes / total_bytes
+                eta_s = (total_bytes - done_bytes) / max(done_bytes / max(now - t0, 1e-3), 1.0)
+                log(
+                    f"  {target.name}: {done_bytes/1e9:.2f}/{total_bytes/1e9:.2f} GB "
+                    f"({pct:.1f}%) | {mb_s:.2f} MB/s | ETA {eta_s/60:.1f}m"
+                )
+                last_log = now
+
+    part.replace(target)
+
+
 def download_m6b_artifacts() -> tuple[Path, Path, Path]:
-    """Download ONLY the final pruned LA-Q4_Mix GGUF + mmproj + dspark strictly onto D: via IPv4 curl."""
+    """Download ONLY the final pruned LA-Q4_Mix GGUF + mmproj + dspark strictly onto D:."""
     os.environ["HF_HUB_CACHE"] = str(REPO_ROOT / ".cache" / "huggingface" / "hub")
     os.environ["HF_DATASETS_CACHE"] = str(REPO_ROOT / ".cache" / "huggingface" / "datasets")
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
@@ -65,13 +127,8 @@ def download_m6b_artifacts() -> tuple[Path, Path, Path]:
             paths.append(target)
             continue
         url = f"https://huggingface.co/{HF_GGUF_REPO}/resolve/main/{fname}"
-        part = MODEL_DIR / f"{fname}.part"
-        log(f"Downloading {fname} via IPv4 curl -4 -> {target} ...")
-        cmd = ["curl.exe", "-4", "-L", "--fail", "-C", "-", "--silent", "--show-error", url, "-o", str(part)]
-        if token:
-            cmd.extend(["-H", f"Authorization: Bearer {token}"])
-        subprocess.run(cmd, check=True)
-        part.replace(target)
+        log(f"Downloading {fname} via 8-way parallel httpx -> {target} ...")
+        _download_parallel_httpx(url, target, token, workers=8)
         log(f"Downloaded {fname} ({target.stat().st_size / 1e9:.2f} GB)")
         paths.append(target)
     return paths[0], paths[1], paths[2]
