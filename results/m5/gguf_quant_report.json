@@ -1,0 +1,70 @@
+{
+  "llama_cpp_sha": "8e23278c7c36f4429fb237467d50e2935a91e655",
+  "gpu": "NVIDIA L4",
+  "quants": {
+    "LA-Q4_Mix": {
+      "file": "Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf",
+      "size_bytes": 8859622368,
+      "size_gb": 8.86,
+      "sanity_passed": true
+    },
+    "Q4_K_M": {
+      "file": "Inkling-2-Mini-LA-REAP-64E-Q4_K_M.gguf",
+      "size_bytes": 9310205280,
+      "size_gb": 9.31,
+      "sanity_passed": true
+    },
+    "IQ4_XS": {
+      "file": "Inkling-2-Mini-LA-REAP-64E-IQ4_XS.gguf",
+      "size_bytes": 7739421024,
+      "size_gb": 7.739,
+      "sanity_passed": true
+    },
+    "Q8_0": {
+      "file": "Inkling-2-Mini-LA-REAP-64E-Q8_0.gguf",
+      "size_bytes": 14810934784,
+      "size_gb": 14.811,
+      "sanity_passed": true
+    }
+  },
+  "companions": {
+    "mmproj-F16.gguf": {
+      "size_bytes": 639348160,
+      "size_gb": 0.639
+    },
+    "dspark-Inkling-2-Mini-Q8_0.gguf": {
+      "size_bytes": 503889952,
+      "size_gb": 0.504
+    },
+    "imatrix.gguf": {
+      "size_bytes": 48272416,
+      "size_gb": 0.048
+    }
+  },
+  "m6a_vision_dspark_smoke": {
+    "passed": true,
+    "reply": "Submit Order, Save Draft, Run Tests, ExportCSV, Deploy Build, Approve PR",
+    "tok_s": 58.34,
+    "draft_n": 141,
+    "draft_accepted": 79,
+    "acceptance_rate": 0.5603
+  },
+  "m6a_generative_eval": {
+    "gsm8k_60": {
+      "n": 60,
+      "correct": 53,
+      "accuracy": 0.8833
+    },
+    "humaneval_50": {
+      "n": 50,
+      "passed": 22,
+      "pass_at_1": 0.44
+    },
+    "tool_json_100": {
+      "n": 100,
+      "valid_json": 0,
+      "valid_schema": 0,
+      "adherence_rate": 0.0
+    }
+  }
+}
