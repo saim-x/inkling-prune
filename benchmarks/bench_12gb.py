@@ -31,7 +31,7 @@ def run_llama_bench_once(
         "-ngl",
         str(n_gpu_layers),
         "-fa",
-        "1",
+        "on",
         "-ctk",
         cache_type,
         "-ctv",
