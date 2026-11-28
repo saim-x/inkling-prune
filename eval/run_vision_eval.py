@@ -170,7 +170,8 @@ def run_playwright_vision_suite(
                 json={
                     "model": "inkling-2-mini",
                     "temperature": 0.0,
-                    "max_tokens": 96,
+                    "max_tokens": 128,
+                    "chat_template_kwargs": {"reasoning_effort": "none"},
                     "messages": [
                         {
                             "role": "user",
@@ -188,7 +189,8 @@ def run_playwright_vision_suite(
             )
             resp.raise_for_status()
             elapsed = time.perf_counter() - t0
-            reply = resp.json()["choices"][0]["message"]["content"]
+            msg = resp.json()["choices"][0]["message"]
+            reply = (msg.get("content") or "") or (msg.get("reasoning_content") or "")
             px, py = parse_xy_coords(reply)
             hit = (
                 px is not None
