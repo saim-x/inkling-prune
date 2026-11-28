@@ -54,6 +54,7 @@ def benchmark_server_workloads(
                 "model": "inkling-2-mini",
                 "temperature": 0.0,
                 "max_tokens": max_tokens,
+                "chat_template_kwargs": {"reasoning_effort": "none"},
                 "messages": [{"role": "user", "content": prompt}],
             },
             timeout=180.0,
