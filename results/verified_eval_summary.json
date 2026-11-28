@@ -1,0 +1,86 @@
+{
+  "ablations": [
+    {
+      "name": "freq_only_64e",
+      "kld": 1.062812,
+      "top1_agreement": 0.702709,
+      "ppl": 13.1542
+    },
+    {
+      "name": "pooled_reap_mean_64e",
+      "kld": 0.733656,
+      "top1_agreement": 0.666179,
+      "ppl": 14.8153
+    },
+    {
+      "name": "pooled_reap_mass_64e",
+      "kld": 0.579264,
+      "top1_agreement": 0.724744,
+      "ppl": 12.9436
+    },
+    {
+      "name": "la_reap_mean_64e",
+      "kld": 0.710757,
+      "top1_agreement": 0.677452,
+      "ppl": 14.69
+    },
+    {
+      "name": "la_reap_mass_64e",
+      "kld": 0.548386,
+      "top1_agreement": 0.727892,
+      "ppl": 12.9287
+    },
+    {
+      "name": "la_reap_hybrid_64e",
+      "kld": 0.525989,
+      "top1_agreement": 0.734114,
+      "ppl": 12.9268
+    },
+    {
+      "name": "la_reap_max_only_64e",
+      "kld": 0.576753,
+      "top1_agreement": 0.723646,
+      "ppl": 13.0708
+    },
+    {
+      "name": "la_reap_hybrid_64e_tier0_disk",
+      "kld": 0.525533,
+      "top1_agreement": 0.733602,
+      "ppl": 12.9442
+    },
+    {
+      "name": "LA-REAP-64E-tier1_1epoch_step40_disk",
+      "kld": 0.519294,
+      "top1_agreement": 0.734627,
+      "ppl": 12.8754
+    }
+  ],
+  "capabilities": [
+    {
+      "benchmark": "ARC-Challenge (250)",
+      "score": "84.8%",
+      "notes": "vs 95.2% unpruned 128E"
+    },
+    {
+      "benchmark": "HellaSwag (200)",
+      "score": "56.5%",
+      "notes": "vs 64.0% unpruned 128E"
+    },
+    {
+      "benchmark": "MMLU-Pro (200)",
+      "score": "19.0%",
+      "notes": "vs 36.5% unpruned 128E"
+    },
+    {
+      "benchmark": "GSM8K (60)",
+      "score": "88.3%",
+      "notes": "LA-Q4_Mix GGUF (reasoning_effort=low)"
+    },
+    {
+      "benchmark": "HumanEval (50)",
+      "score": "44.0%",
+      "notes": "LA-Q4_Mix GGUF (executed Python unit tests)"
+    }
+  ],
+  "hardware": []
+}
