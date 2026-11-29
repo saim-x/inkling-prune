@@ -47,7 +47,9 @@ def log(msg: str) -> None:
 
 
 def install_prebuilt_llama() -> Path:
-    """Download prebuilt pinned llama.cpp b12818 Ubuntu CUDA binaries (~5s)."""
+    """Download prebuilt pinned llama.cpp b12818 Ubuntu CUDA binaries and colocate cudart .so files."""
+    import shutil
+
     BIN_DIR.mkdir(parents=True, exist_ok=True)
     for url in (LLAMA_TAR_URL, CUDART_TAR_URL):
         fname = url.rsplit("/", 1)[-1]
@@ -62,7 +64,14 @@ def install_prebuilt_llama() -> Path:
         raise FileNotFoundError(f"llama-server not found under {BIN_DIR}")
     srv = matches[0]
     srv.chmod(0o755)
-    log(f"Installed prebuilt llama-server: {srv}")
+    exe_dir = srv.parent
+    # Copy cudart/cublas .so files from sibling cudart directory right next to libggml-cuda.so
+    for so_file in BIN_DIR.rglob("*.so*"):
+        if so_file.parent != exe_dir and so_file.is_file():
+            dst_so = exe_dir / so_file.name
+            if not dst_so.exists():
+                shutil.copy2(so_file, dst_so)
+    log(f"Installed prebuilt CUDA llama-server + colocated cudart libs: {srv}")
     return srv
 
 
@@ -146,10 +155,12 @@ def eval_gguf_model(
     base_url = f"http://127.0.0.1:{PORT}"
     lib_dir = str(llama_server.parent)
     env = os.environ.copy()
-    env["LD_LIBRARY_PATH"] = f"{lib_dir}:{env.get('LD_LIBRARY_PATH', '')}"
+    env["LD_LIBRARY_PATH"] = (
+        f"{lib_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{env.get('LD_LIBRARY_PATH', '')}"
+    )
 
     size_gb = model_path.stat().st_size / 1e9
-    n_slots = 4 if size_gb > 12.0 else 8
+    n_slots = 8
     ctx_total = n_slots * 2048
     cmd = [
         str(llama_server),
@@ -186,7 +197,14 @@ def eval_gguf_model(
         proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, env=env)
         try:
             wait_health(base_url, timeout_s=180)
-            log(f"  [{label}] Server ready ({n_slots} parallel slots)!")
+            vram_out = subprocess.check_output(
+                ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                text=True,
+            ).strip()
+            vram_mib = int(vram_out.splitlines()[0].strip())
+            log(f"  [{label}] Server ready ({n_slots} parallel slots, CUDA VRAM={vram_mib} MiB)!")
+            if vram_mib < 3000:
+                raise RuntimeError(f"CUDA offload FAILED (VRAM={vram_mib} MiB < 3000 MiB)!")
 
             def _chat(
                 prompt_text: str, *, max_tokens: int, reasoning_effort: str
