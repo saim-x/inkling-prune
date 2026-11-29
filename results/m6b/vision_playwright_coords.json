@@ -1,0 +1,93 @@
+{
+  "mode": "coords",
+  "viewport": [
+    800,
+    500
+  ],
+  "tasks_total": 5,
+  "tasks_passed": 0,
+  "pass_rate": 0.0,
+  "mean_seconds_per_step": 8.227,
+  "outcomes": [
+    {
+      "task_id": "task1_checkout_btn",
+      "passed": false,
+      "pred_x": 388.0,
+      "pred_y": 170.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        161.5,
+        116.0,
+        326.578125,
+        159.0
+      ],
+      "elapsed_s": 12.034,
+      "raw_reply": "The user wants me to locate the 'Complete Purchase' button in the screenshot. The screenshot is 800x500 pixels. Looking at the image, the \"Complete Purchase\" button is a blue button located around x=410, y=190 in the displayed image. But I "
+    },
+    {
+      "task_id": "task2_settings_toggle",
+      "passed": false,
+      "pred_x": 340.0,
+      "pred_y": 200.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        268.0,
+        156.0,
+        380.921875,
+        195.0
+      ],
+      "elapsed_s": 6.045,
+      "raw_reply": "{\"x\": 340, \"y\": 200}"
+    },
+    {
+      "task_id": "task3_export_report",
+      "passed": false,
+      "pred_x": 700.0,
+      "pred_y": 27.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        639.59375,
+        40.0,
+        762.0,
+        75.0
+      ],
+      "elapsed_s": 8.843,
+      "raw_reply": "{\"x\": 700, \"y\": 27}"
+    },
+    {
+      "task_id": "task4_modal_confirm",
+      "passed": false,
+      "pred_x": null,
+      "pred_y": null,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        346.859375,
+        251.4375,
+        476.9375,
+        286.4375
+      ],
+      "elapsed_s": 10.085,
+      "raw_reply": "{\""
+    },
+    {
+      "task_id": "task5_nav_deploy",
+      "passed": false,
+      "pred_x": 400.0,
+      "pred_y": 255.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        348.0,
+        177.0,
+        508.9375,
+        220.0
+      ],
+      "elapsed_s": 4.13,
+      "raw_reply": "{\"x\": 400, \"y\": 255}"
+    }
+  ]
+}
