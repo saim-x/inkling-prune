@@ -1,0 +1,237 @@
+[
+  {
+    "label": "no_draft",
+    "workloads": {
+      "prose": {
+        "completion_tokens": 256,
+        "wall_s": 8.728,
+        "decode_tok_s": 41.63,
+        "draft_n": 0,
+        "draft_n_accepted": 0,
+        "acceptance_rate": null
+      },
+      "new_code": {
+        "completion_tokens": 256,
+        "wall_s": 6.5,
+        "decode_tok_s": 42.18,
+        "draft_n": 0,
+        "draft_n_accepted": 0,
+        "acceptance_rate": null
+      },
+      "code_editing": {
+        "completion_tokens": 256,
+        "wall_s": 6.655,
+        "decode_tok_s": 41.97,
+        "draft_n": 0,
+        "draft_n_accepted": 0,
+        "acceptance_rate": null
+      },
+      "json_agent": {
+        "completion_tokens": 256,
+        "wall_s": 6.419,
+        "decode_tok_s": 42.63,
+        "draft_n": 0,
+        "draft_n_accepted": 0,
+        "acceptance_rate": null
+      }
+    },
+    "telemetry": {
+      "duration_s": 28.312,
+      "sample_count": 256,
+      "peak_gpu_vram_mib": 10672.74,
+      "mean_gpu_vram_mib": 10654.28,
+      "gpu_vram_total_mib": 12288.0,
+      "peak_host_process_rss_mib": 1274.06,
+      "mean_host_process_rss_mib": 1260.91,
+      "peak_host_system_used_mib": 7042.08
+    }
+  },
+  {
+    "label": "draft_max_2",
+    "workloads": {
+      "prose": {
+        "completion_tokens": 256,
+        "wall_s": 8.876,
+        "decode_tok_s": 42.68,
+        "draft_n": 264,
+        "draft_n_accepted": 123,
+        "acceptance_rate": 0.4659
+      },
+      "new_code": {
+        "completion_tokens": 256,
+        "wall_s": 6.128,
+        "decode_tok_s": 45.07,
+        "draft_n": 255,
+        "draft_n_accepted": 126,
+        "acceptance_rate": 0.4941
+      },
+      "code_editing": {
+        "completion_tokens": 256,
+        "wall_s": 6.276,
+        "decode_tok_s": 46.38,
+        "draft_n": 251,
+        "draft_n_accepted": 129,
+        "acceptance_rate": 0.5139
+      },
+      "json_agent": {
+        "completion_tokens": 199,
+        "wall_s": 4.193,
+        "decode_tok_s": 52.4,
+        "draft_n": 176,
+        "draft_n_accepted": 110,
+        "acceptance_rate": 0.625
+      }
+    },
+    "telemetry": {
+      "duration_s": 25.484,
+      "sample_count": 232,
+      "peak_gpu_vram_mib": 12047.24,
+      "mean_gpu_vram_mib": 12029.4,
+      "gpu_vram_total_mib": 12288.0,
+      "peak_host_process_rss_mib": 1502.64,
+      "mean_host_process_rss_mib": 1479.37,
+      "peak_host_system_used_mib": 7316.76
+    }
+  },
+  {
+    "label": "draft_max_3",
+    "workloads": {
+      "prose": {
+        "completion_tokens": 256,
+        "wall_s": 9.772,
+        "decode_tok_s": 36.85,
+        "draft_n": 381,
+        "draft_n_accepted": 126,
+        "acceptance_rate": 0.3307
+      },
+      "new_code": {
+        "completion_tokens": 256,
+        "wall_s": 6.364,
+        "decode_tok_s": 42.92,
+        "draft_n": 341,
+        "draft_n_accepted": 141,
+        "acceptance_rate": 0.4135
+      },
+      "code_editing": {
+        "completion_tokens": 256,
+        "wall_s": 5.718,
+        "decode_tok_s": 50.69,
+        "draft_n": 285,
+        "draft_n_accepted": 159,
+        "acceptance_rate": 0.5579
+      },
+      "json_agent": {
+        "completion_tokens": 256,
+        "wall_s": 5.384,
+        "decode_tok_s": 51.19,
+        "draft_n": 284,
+        "draft_n_accepted": 160,
+        "acceptance_rate": 0.5634
+      }
+    },
+    "telemetry": {
+      "duration_s": 27.25,
+      "sample_count": 248,
+      "peak_gpu_vram_mib": 12005.99,
+      "mean_gpu_vram_mib": 11999.7,
+      "gpu_vram_total_mib": 12288.0,
+      "peak_host_process_rss_mib": 1507.29,
+      "mean_host_process_rss_mib": 1483.96,
+      "peak_host_system_used_mib": 7190.22
+    }
+  },
+  {
+    "label": "draft_max_4",
+    "workloads": {
+      "prose": {
+        "completion_tokens": 256,
+        "wall_s": 10.264,
+        "decode_tok_s": 35.22,
+        "draft_n": 455,
+        "draft_n_accepted": 140,
+        "acceptance_rate": 0.3077
+      },
+      "new_code": {
+        "completion_tokens": 256,
+        "wall_s": 6.943,
+        "decode_tok_s": 39.41,
+        "draft_n": 426,
+        "draft_n_accepted": 147,
+        "acceptance_rate": 0.3451
+      },
+      "code_editing": {
+        "completion_tokens": 256,
+        "wall_s": 6.842,
+        "decode_tok_s": 41.63,
+        "draft_n": 400,
+        "draft_n_accepted": 154,
+        "acceptance_rate": 0.385
+      },
+      "json_agent": {
+        "completion_tokens": 256,
+        "wall_s": 5.788,
+        "decode_tok_s": 47.43,
+        "draft_n": 350,
+        "draft_n_accepted": 166,
+        "acceptance_rate": 0.4743
+      }
+    },
+    "telemetry": {
+      "duration_s": 29.875,
+      "sample_count": 271,
+      "peak_gpu_vram_mib": 12029.14,
+      "mean_gpu_vram_mib": 12022.68,
+      "gpu_vram_total_mib": 12288.0,
+      "peak_host_process_rss_mib": 1513.18,
+      "mean_host_process_rss_mib": 1491.09,
+      "peak_host_system_used_mib": 8085.78
+    }
+  },
+  {
+    "label": "draft_max_5",
+    "workloads": {
+      "prose": {
+        "completion_tokens": 256,
+        "wall_s": 10.461,
+        "decode_tok_s": 33.71,
+        "draft_n": 559,
+        "draft_n_accepted": 143,
+        "acceptance_rate": 0.2558
+      },
+      "new_code": {
+        "completion_tokens": 256,
+        "wall_s": 7.007,
+        "decode_tok_s": 38.72,
+        "draft_n": 512,
+        "draft_n_accepted": 151,
+        "acceptance_rate": 0.2949
+      },
+      "code_editing": {
+        "completion_tokens": 256,
+        "wall_s": 6.644,
+        "decode_tok_s": 42.59,
+        "draft_n": 457,
+        "draft_n_accepted": 161,
+        "acceptance_rate": 0.3523
+      },
+      "json_agent": {
+        "completion_tokens": 256,
+        "wall_s": 5.666,
+        "decode_tok_s": 48.49,
+        "draft_n": 406,
+        "draft_n_accepted": 172,
+        "acceptance_rate": 0.4236
+      }
+    },
+    "telemetry": {
+      "duration_s": 29.797,
+      "sample_count": 272,
+      "peak_gpu_vram_mib": 12154.2,
+      "mean_gpu_vram_mib": 12085.59,
+      "gpu_vram_total_mib": 12288.0,
+      "peak_host_process_rss_mib": 1523.54,
+      "mean_host_process_rss_mib": 1500.43,
+      "peak_host_system_used_mib": 8709.28
+    }
+  }
+]
