@@ -58,17 +58,20 @@ def plot_dspark_speedup(dspark_summary_json: Path, output_png: Path) -> Path:
     x = list(range(len(workloads)))
     width = 0.8 / max(len(runs), 1)
 
+    max_val = 0.0
     for idx, run in enumerate(runs):
         vals = [float(run["workloads"][w]["decode_tok_s"]) for w in workloads]
+        max_val = max(max_val, max(vals, default=0.0))
         offsets = [xi + (idx - (len(runs) - 1) / 2.0) * width for xi in x]
         ax.bar(offsets, vals, width=width, label=str(run["label"]))
 
     ax.set_xticks(x)
     ax.set_xticklabels(workloads)
+    ax.set_ylim(0, max_val * 1.18 if max_val > 0 else 60)
     ax.set_ylabel("Decode Throughput (tok/s)")
     ax.set_title("RTX 3060 12 GB — DSpark Speculative Decoding Speedup (100% VRAM Fit)")
     ax.grid(axis="y", alpha=0.3)
-    ax.legend()
+    ax.legend(ncol=len(runs), loc="upper center", frameon=True)
     fig.tight_layout()
     output_png.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(str(output_png))
