@@ -80,7 +80,74 @@
       "benchmark": "HumanEval (50)",
       "score": "44.0%",
       "notes": "LA-Q4_Mix GGUF (executed Python unit tests)"
+    },
+    {
+      "benchmark": "Playwright UI Grounding (Set-of-Marks)",
+      "score": "5/5 (100%)",
+      "notes": "RTX 3060 12 GB + mmproj-F16 + DSpark (2.32 s/step)"
+    },
+    {
+      "benchmark": "Playwright UI Grounding (Raw Coords)",
+      "score": "0/5 (0%)",
+      "notes": "Uncalibrated pixel regression (8.23 s/step; SoM recommended)"
     }
   ],
-  "hardware": []
+  "hardware": [
+    {
+      "config": "LA-Q4_Mix (4K)",
+      "peak_vram_mib": "9819",
+      "peak_ram_mib": "1164",
+      "decode_tok_s": "46.4",
+      "dspark_tok_s": "\u2014"
+    },
+    {
+      "config": "LA-Q4_Mix (16K)",
+      "peak_vram_mib": "10175",
+      "peak_ram_mib": "1587",
+      "decode_tok_s": "42.2",
+      "dspark_tok_s": "46.6 (draft_max_2)"
+    },
+    {
+      "config": "LA-Q4_Mix (32K)",
+      "peak_vram_mib": "10487",
+      "peak_ram_mib": "1944",
+      "decode_tok_s": "39.1",
+      "dspark_tok_s": "\u2014"
+    },
+    {
+      "config": "LA-Q4_Mix (64K)",
+      "peak_vram_mib": "11551",
+      "peak_ram_mib": "2653",
+      "decode_tok_s": "33.3",
+      "dspark_tok_s": "\u2014"
+    },
+    {
+      "config": "LA-Q4_Mix (pp2048_4K)",
+      "peak_vram_mib": "10250",
+      "peak_ram_mib": "1164",
+      "decode_tok_s": "45.0",
+      "dspark_tok_s": "\u2014"
+    },
+    {
+      "config": "llama-server + mmproj + no_draft (16K, -np 1 -lm none)",
+      "peak_vram_mib": "10673",
+      "peak_ram_mib": "1274",
+      "decode_tok_s": "42.1",
+      "dspark_tok_s": "\u2014"
+    },
+    {
+      "config": "llama-server + mmproj + draft_max_2 (16K, -np 1 -lm none)",
+      "peak_vram_mib": "12047",
+      "peak_ram_mib": "1503",
+      "decode_tok_s": "\u2014",
+      "dspark_tok_s": "46.6 (51.6% accept)"
+    },
+    {
+      "config": "llama-server + mmproj + draft_max_3 (16K, -np 1 -lm none)",
+      "peak_vram_mib": "12006",
+      "peak_ram_mib": "1507",
+      "decode_tok_s": "\u2014",
+      "dspark_tok_s": "45.4 (45.4% accept)"
+    }
+  ]
 }
