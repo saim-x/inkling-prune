@@ -383,7 +383,7 @@ def run_pillar5_and_pillar3(
             proc = subprocess.Popen(cmd, stdout=log_fh, stderr=subprocess.STDOUT)
             sampler = HardwareTelemetrySampler(pid=proc.pid, interval_s=0.1)
             try:
-                wait_for_server(server_url, timeout_s=120)
+                wait_for_server(server_url, timeout_s=300)
                 sampler.start()
                 res = benchmark_server_workloads(server_url, label=label, max_tokens=256)
                 tel = sampler.stop()
