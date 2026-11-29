@@ -84,12 +84,12 @@
     {
       "benchmark": "Playwright UI Grounding (Set-of-Marks)",
       "score": "5/5 (100%)",
-      "notes": "RTX 3060 12 GB + mmproj-F16 + DSpark (2.32 s/step)"
+      "notes": "RTX 3060 12 GB + mmproj-F16 + DSpark (15.48 s/step)"
     },
     {
       "benchmark": "Playwright UI Grounding (Raw Coords)",
       "score": "0/5 (0%)",
-      "notes": "Uncalibrated pixel regression (8.23 s/step; SoM recommended)"
+      "notes": "Uncalibrated pixel regression (20.02 s/step; SoM recommended)"
     }
   ],
   "hardware": [
@@ -148,6 +148,20 @@
       "peak_ram_mib": "1507",
       "decode_tok_s": "\u2014",
       "dspark_tok_s": "45.4 (45.4% accept)"
+    },
+    {
+      "config": "IQ4_XS (7.74 GB) + mmproj + no_draft (16K, -np 1 -lm none)",
+      "peak_vram_mib": "10201",
+      "peak_ram_mib": "1092",
+      "decode_tok_s": "48.7",
+      "dspark_tok_s": "\u2014"
+    },
+    {
+      "config": "IQ4_XS (7.74 GB) + mmproj + draft_max_2 (16K, -np 1 -lm none)",
+      "peak_vram_mib": "11780",
+      "peak_ram_mib": "1318",
+      "decode_tok_s": "\u2014",
+      "dspark_tok_s": "50.9 (55.3% accept)"
     }
   ]
 }
