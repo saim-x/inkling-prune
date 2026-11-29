@@ -9,9 +9,9 @@ import re
 from pathlib import Path
 from typing import Any
 
+from eval.summarize_tables import render_m6b_tables, summarize_results_dir
 from huggingface_hub import HfApi
 
-from eval.summarize_tables import render_m6b_tables, summarize_results_dir
 from inkling_prune.publish.hf_upload import set_repo_visibility
 from inkling_prune.publish.model_card import (
     ModelCardSpec,
@@ -50,8 +50,8 @@ def build_readme(summary_md: str) -> str:
 
 ## Key Scientific & Systems Highlights
 
-- **Loop-Pass Expert Specialization Discovered:** Profiling `thinkingmachines/Inkling-2-Mini` (`24` physical layers, core layers `6..17` looped 3× → `48` logical layers) reveals that at Loop Core exit Layer 17, Pass 0 vs Pass 2 share only **16.4% Top-32 Jaccard overlap** (`cos = 0.431`).
-- **LA-REAP Beats Standard REAP & Freq-Only Across Every Metric:** At 50% expert sparsity (`128 → 64` experts, `14.15B` params), `LA-REAP + Tier-1 1-Epoch` cuts held-out KLD by **51.1% vs Freq-Only** (`0.5193` vs `1.0628`) and **29.2% vs Standard Pooled REAP** (`0.5193` vs `0.7337`), while achieving **2.3× higher Vision UI Top-1 agreement** (`48.40%` vs `21.06%`) and **88.3% GSM8K** on `LA-Q4_Mix` (`8.86 GB`).
+- **Loop-Pass Expert Specialization Discovered:** Profiling `thinkingmachines/Inkling-2-Mini` (`24` physical layers, core layers `6..17` looped 3x -> `48` logical layers) reveals that at Loop Core exit Layer 17, Pass 0 vs Pass 2 share only **16.4% Top-32 Jaccard overlap** (`cos = 0.431`).
+- **LA-REAP Beats Standard REAP & Freq-Only Across Every Metric:** At 50% expert sparsity (`128 -> 64` experts, `14.15B` params), `LA-REAP + Tier-1 1-Epoch` cuts held-out KLD by **51.1% vs Freq-Only** (`0.5193` vs `1.0628`) and **29.2% vs Standard Pooled REAP** (`0.5193` vs `0.7337`), while achieving **2.3x higher Vision UI Top-1 agreement** (`48.40%` vs `21.06%`) and **88.3% GSM8K** on `LA-Q4_Mix` (`8.86 GB`).
 - **100% VRAM-Native on RTX 3060 12 GB + <3 GB Host RAM + DSpark Unlocked:** Zero CPU expert offloading, vision intact (`mmproj-F16.gguf`), and mainline DSpark (`--spec-type draft-dspark`) speculative decoding unlocked.
 
 ![Controlled 64E Ablations](docs/figures/ablation_kld_top1.png)
@@ -100,9 +100,15 @@ Licensed under the [Apache License 2.0](LICENSE) by Muhammad Saim (`x_aci@hotmai
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Finalize M7 docs, HF Model Cards, and public release")
-    parser.add_argument("--upload-cards", action="store_true", help="Upload rendered Model Cards + figures to HF")
-    parser.add_argument("--flip-public", action="store_true", help="Flip both HF repos from private to public")
+    parser = argparse.ArgumentParser(
+        description="Finalize M7 docs, HF Model Cards, and public release"
+    )
+    parser.add_argument(
+        "--upload-cards", action="store_true", help="Upload rendered Model Cards + figures to HF"
+    )
+    parser.add_argument(
+        "--flip-public", action="store_true", help="Flip both HF repos from private to public"
+    )
     args = parser.parse_args()
 
     # 1. Regenerate summary tables & unified JSON from ALL raw JSON logs (including M6b!)
@@ -125,17 +131,21 @@ def main() -> None:
     print("Updated README.md and docs/TECHNICAL_REPORT.md cleanly.")
 
     # 3. Render both HF Model Cards strictly from verified JSONs
-    gguf_rep: dict[str, Any] = json.loads((RESULTS_DIR / "m5" / "gguf_quant_report.json").read_text(encoding="utf-8"))
+    gguf_rep: dict[str, Any] = json.loads(
+        (RESULTS_DIR / "m5" / "gguf_quant_report.json").read_text(encoding="utf-8")
+    )
     files_table: list[list[str]] = []
     hw_notes = {
         "LA-Q4_Mix": "RTX 3060 12 GB + 16 GB RAM (Recommended 100% VRAM + Vision + DSpark)",
-        "IQ4_XS": "10–12 GB VRAM (Compact, extra 32K–64K KV headroom)",
-        "Q4_K_M": "12–16 GB VRAM (Standard uniform 4-bit K-quant)",
+        "IQ4_XS": "10-12 GB VRAM (Compact, extra 32K-64K KV headroom)",
+        "Q4_K_M": "12-16 GB VRAM (Standard uniform 4-bit K-quant)",
         "Q8_0": "24 GB VRAM (8-bit quality reference)",
     }
     for qname in ("LA-Q4_Mix", "IQ4_XS", "Q4_K_M", "Q8_0"):
         q = gguf_rep["quants"][qname]
-        files_table.append([f"`{q['file']}`", f"`{qname}`", f"{q['size_gb']:.2f} GB", hw_notes[qname]])
+        files_table.append(
+            [f"`{q['file']}`", f"`{qname}`", f"{q['size_gb']:.2f} GB", hw_notes[qname]]
+        )
     for cname, label in (
         ("mmproj-F16.gguf", "Vision Projector (F16)"),
         ("dspark-Inkling-2-Mini-Q8_0.gguf", "DSpark Speculative Drafter (Q8_0, mainline)"),
