@@ -18,10 +18,12 @@ class ServerLaunchConfig:
     host: str = "127.0.0.1"
     port: int = 8080
     ctx_size: int = 16384
+    parallel: int = 1
     n_gpu_layers: int = 99
     cache_type_k: str = "q8_0"
     cache_type_v: str = "q8_0"
     cache_ram_mib: int = 0
+    load_mode: str = "none"
     flash_attn: bool = True
     jinja: bool = True
 
@@ -31,6 +33,8 @@ def build_llama_server_cmd(cfg: ServerLaunchConfig) -> list[str]:
 
     Key 12 GB + 16 GB RAM guardrails:
     - `-ngl 99` (zero CPU expert offload!)
+    - `-np 1` (single desktop slot — avoids 4x KV/compute buffer over-allocation)
+    - `-lm none` (disables Windows mmap working-set inflation so Host RAM stays < 2 GB)
     - `-fa on` + `--cache-type-k q8_0 --cache-type-v q8_0` (compact KV cache in VRAM)
     - `--cache-ram 0` (prevents host RAM creep during multi-screenshot sessions)
     - `--jinja` (accurate Inkling 2 chat & tool template)
@@ -45,6 +49,8 @@ def build_llama_server_cmd(cfg: ServerLaunchConfig) -> list[str]:
         str(cfg.port),
         "-c",
         str(cfg.ctx_size),
+        "-np",
+        str(cfg.parallel),
         "-ngl",
         str(cfg.n_gpu_layers),
         "--cache-type-k",
@@ -53,6 +59,8 @@ def build_llama_server_cmd(cfg: ServerLaunchConfig) -> list[str]:
         cfg.cache_type_v,
         "--cache-ram",
         str(cfg.cache_ram_mib),
+        "-lm",
+        cfg.load_mode,
     ]
     if cfg.flash_attn:
         cmd.extend(["-fa", "on"])
