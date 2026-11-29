@@ -143,7 +143,10 @@ def main() -> None:
     iq2_gguf = UNSLOTH_DIR / "Inkling-2-Mini-UD-IQ2_XXS.gguf"
 
     # A4: LA-REAP-64E IQ4_XS (7.74 GB) comfortable 12 GB VRAM headroom telemetry
-    if iq4_gguf.exists():
+    iq4_out = V101_RESULTS / "rtx3060_iq4_xs_headroom.json"
+    if iq4_out.exists():
+        log(f"[SKIP] {iq4_out.name} already exists")
+    elif iq4_gguf.exists():
         log("=== A4: Benchmarking LA-REAP-64E-IQ4_XS (7.74 GB) on RTX 3060 12 GB ===")
         iq4_bench = run_bench_depths(iq4_gguf, ((0, "4K"), (16384, "16K"), (32768, "32K")))
         iq4_srv = run_server_eval(
@@ -154,7 +157,7 @@ def main() -> None:
             draft_max_list=(None, 2, 3),
             run_playwright_on=2,
         )
-        (V101_RESULTS / "rtx3060_iq4_xs_headroom.json").write_text(
+        iq4_out.write_text(
             json.dumps({"bench_12gb": iq4_bench, "server": iq4_srv}, indent=2) + "\n",
             encoding="utf-8",
         )
