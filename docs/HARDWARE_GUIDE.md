@@ -14,8 +14,21 @@ This guide covers running `Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf` **100% nat
    ```
 2. Launch `llama-server` using `scripts/run_3060_12gb.ps1`:
    ```powershell
+   # Flagship LA-Q4_Mix (8.86 GB):
    .\scripts\run_3060_12gb.ps1 -ModelDir D:\models\Inkling-2-Mini-LA-REAP-64E-GGUF
+
+   # Recommended for Windows 11 desktops with Chrome/IDE open (IQ4_XS, 7.74 GB — 50.94 tok/s DSpark, 1.29 GB Host RAM, 3.01 s/step 1280x800 Playwright SoM):
+   .\scripts\run_3060_12gb.ps1 -ModelDir D:\models\Inkling-2-Mini-LA-REAP-64E-GGUF -Quant IQ4_XS
    ```
+
+## Choosing Between `LA-Q4_Mix` (8.86 GB) and `IQ4_XS` (7.74 GB) on 12 GB GPUs
+
+| Preset | GGUF Size | `llama-server + mmproj` (`no_draft`) | `+ DSpark (draft_max=2)` | Peak Host RSS | Playwright `1280x800` SoM |
+|---|---:|---:|---:|---:|---:|
+| **`IQ4_XS` (Windows 11 Recommended)** | **7.74 GB** | **48.7 tok/s** (`10,201 MiB` VRAM) | **50.9 tok/s** (`11,780 MiB`* VRAM, `55.3%` accept) | **1.07–1.29 GB** | **5/5 (100%) @ 3.01 s/step** |
+| **`LA-Q4_Mix` (Max Loop-Core Precision)** | 8.86 GB | 42.1 tok/s (`10,673 MiB` VRAM) | 46.6 tok/s (`12,047 MiB`* VRAM, `51.6%` accept) | 1.24–1.47 GB | **5/5 (100%) @ 15.48 s/step** |
+
+*\*Includes `~546 MiB` Windows 11 DWM desktop idle VRAM (`llama-server` itself uses `~11,234 MiB ≤ 11,400 MiB` on `IQ4_XS`). On Linux headless servers without desktop VRAM overhead, `LA-Q4_Mix` also stays comfortably under `11.5 GB`.*
 
 ## Critical Flags for 12 GB VRAM + 16 GB RAM
 
