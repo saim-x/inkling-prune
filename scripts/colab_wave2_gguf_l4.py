@@ -372,8 +372,8 @@ def run_flagship_generative_evals(
                                 + row["prompt"],
                             }
                         ],
-                        max_tokens=512,
-                        reasoning_effort="none",
+                        max_tokens=1536,
+                        reasoning_effort="low",
                     )
                     dn_tot += int(tim.get("draft_n", 0))
                     da_tot += int(tim.get("draft_n_accepted", 0))
