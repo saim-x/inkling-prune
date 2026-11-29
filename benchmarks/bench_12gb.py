@@ -36,6 +36,8 @@ def run_llama_bench_once(
         cache_type,
         "-ctv",
         cache_type,
+        "-lm",
+        "none",
         "-p",
         str(pp_tokens),
         "-n",
