@@ -72,11 +72,39 @@ Evaluated on strictly held-out WikiText-2 test + held-out multimodal UI screensh
 ## 6. Pillar 3–5 Ground-Truth RTX 3060 12 GB + 16 GB RAM Telemetry
 
 <!-- M6B_RESULTS_START -->
-_Ground-truth local RTX 3060 12 GB + 16 GB RAM telemetry (`llama-bench`, NVML VRAM, psutil Host RAM, DSpark speedup sweep, and 5-task Playwright pixel-grounding trial) will be auto-inserted here upon completion of M6b._
+### Pillar 4 — RTX 3060 12 GB + 16 GB RAM `llama-bench` Telemetry
+
+| Context / Test | Prefill (tok/s) | Decode (tok/s) | Peak GPU VRAM (MiB) | Peak Host RSS (MiB) |
+|---|---:|---:|---:|---:|
+| `4K` | 1065.7 | 46.4 | 9819 | 1164 |
+| `16K` | 675.9 | 42.2 | 10175 | 1587 |
+| `32K` | 511.3 | 39.1 | 10487 | 1944 |
+| `64K` | 348.8 | 33.3 | 11551 | 2653 |
+| `pp2048_4K` | 898.5 | 45.0 | 10250 | 1164 |
+
+### Pillar 5 — DSpark Speculative Decoding Sweep (RTX 3060 12 GB, 100% VRAM)
+
+| Mode | Prose (tok/s) | New Code (tok/s) | Code Edit (tok/s) | JSON Agent (tok/s) | Mean (tok/s) | Mean Accept % | Peak VRAM (MiB) | Peak RSS (MiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `no_draft` | 41.6 | 42.2 | 42.0 | 42.6 | **42.1** | — | 10673 | 1274 |
+| `draft_max_2` | 42.7 | 45.1 | 46.4 | 52.4 | **46.6** | 51.6% | 12047 | 1503 |
+| `draft_max_3` | 36.9 | 42.9 | 50.7 | 51.2 | **45.4** | 45.4% | 12006 | 1507 |
+| `draft_max_4` | 35.2 | 39.4 | 41.6 | 47.4 | **40.9** | 37.2% | 12029 | 1513 |
+| `draft_max_5` | 33.7 | 38.7 | 42.6 | 48.5 | **40.9** | 32.4% | 12154 | 1524 |
+
+### Pillar 3 — Local Playwright 5-Task Pixel-Grounding Trial (RTX 3060 12 GB)
+
+| Mode | Tasks Passed | Pass Rate | Mean Latency (s/step) |
+|---|---:|---:|---:|
+| `coords` | 0/5 | 0% | 8.23 s |
+| `som` | 5/5 | 100% | 2.32 s |
+
+![RTX 3060 12 GB DSpark Speedup](figures/dspark_speedup.png)
 <!-- M6B_RESULTS_END -->
 
 ## 7. Honest Limitations
 
 1. **Long-Tail Knowledge Compression:** Removing 50% of routed experts (`128 → 64`) preserves reasoning (`88.3%` GSM8K, `89.1%` ARC-C retention) and multimodal vision remarkably well, but compresses rarely-accessed encyclopedic knowledge (seen in 10-way zero-shot MMLU-Pro `36.5% → 19.0%`). Users prioritizing trivia breadth over 12 GB VRAM headroom should use the upcoming Wave 2 **80E** variant.
 2. **Strict JSON Tool-Call Formatting Without Grammar Constraints:** On unconstrained `reasoning_effort="none"` prompts asking for a custom `{"tool": ..., "arguments": ...}` wrapper, Inkling 2 Mini preferred free-form or native tool-call syntax (`0/100` strict schema match without GBNF/`response_format`); using `llama-server`'s native `--jinja` OpenAI `tools` / `json_schema` grammar enforcement is recommended in production agent pipelines.
-3. **DSpark Context Sizing:** Always specify explicit `-c 16384` (or `8192`/`32768`) with `--cache-type-k q8_0 --cache-type-v q8_0` when running DSpark so `llama.cpp` does not attempt to allocate a 1M-token MTP draft KV cache.
+3. **DSpark Context Sizing & Windows 12 GB Flags:** Always specify explicit `-c 16384` (or `8192`/`32768`) with `-np 1 -lm none --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 0` when serving on 12 GB VRAM / 16 GB RAM Windows desktops. Without `-lm none`, Windows `mmap` maps the 8.86 GB GGUF into the process working set (`~9.7 GB` RSS); with `-lm none -np 1`, process RSS stays at **`1.14–1.51 GB`** across 4K–16K serving (and `2.59 GB` even at 64K depth).
+4. **Browser Grounding Mode (`som` vs `coords`):** On our local 5-task Playwright trial (`LA-Q4_Mix + mmproj-F16 + DSpark` on RTX 3060 12 GB), Set-of-Marks numbered-badge grounding (`som`) achieved **`5/5 (100%)` at `2.32 s/step`**, whereas raw uncalibrated `(x, y)` pixel regression (`coords`) scored `0/5` (often landing 5–35 px from button edges). Production browser agents should use Set-of-Marks or DOM-box grounding rather than raw pixel regression.
