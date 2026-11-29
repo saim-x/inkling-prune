@@ -9,5 +9,10 @@
     "n": 50,
     "passed": 25,
     "pass_at_1": 0.5
+  },
+  "unpruned_128e_UD_IQ2_XXS": {
+    "n": 50,
+    "passed": 22,
+    "pass_at_1": 0.44
   }
 }
