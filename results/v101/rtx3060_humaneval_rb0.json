@@ -1,0 +1,13 @@
+{
+  "harness": "llama-server b12818 --reasoning-budget 0 -np 1 temperature=0 max_tokens=512",
+  "la_reap_64e_LA_Q4_Mix": {
+    "n": 50,
+    "passed": 23,
+    "pass_at_1": 0.46
+  },
+  "la_reap_64e_IQ4_XS": {
+    "n": 50,
+    "passed": 25,
+    "pass_at_1": 0.5
+  }
+}
