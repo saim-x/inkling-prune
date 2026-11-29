@@ -209,10 +209,10 @@ def render_m6b_tables(results_dir: Path) -> tuple[str, list[dict[str, Any]]]:
                 f"{wl.get('json_agent', {}).get('decode_tok_s', 0):.1f} | "
                 f"**{mean_tps:.1f}** | {acc_s} | {vram_s} | {rss_s} |"
             )
-            if run.get("label") in ("no_draft", "draft_max_3"):
+            if run.get("label") in ("no_draft", "draft_max_2", "draft_max_3"):
                 hw_summary_rows.append(
                     {
-                        "config": f"llama-server + mmproj + {run['label']} (16K)",
+                        "config": f"llama-server + mmproj + {run['label']} (16K, -np 1 -lm none)",
                         "peak_vram_mib": vram_s,
                         "peak_ram_mib": rss_s,
                         "decode_tok_s": no_draft_tps if run.get("label") == "no_draft" else "—",
@@ -325,6 +325,26 @@ def summarize_results_dir(results_dir: Path, output_md: Path) -> dict[str, Any]:
                     "benchmark": "HumanEval (50)",
                     "score": f"{ge['humaneval_50']['pass_at_1'] * 100:.1f}%",
                     "notes": "LA-Q4_Mix GGUF (executed Python unit tests)",
+                }
+            )
+    vision_m6b = load_json_if_exists(results_dir / "m6b" / "vision_playwright_summary.json")
+    if isinstance(vision_m6b, dict):
+        if "som" in vision_m6b:
+            v = vision_m6b["som"]
+            summary_json["capabilities"].append(
+                {
+                    "benchmark": "Playwright UI Grounding (Set-of-Marks)",
+                    "score": f"{v['tasks_passed']}/{v['tasks_total']} ({v['pass_rate'] * 100:.0f}%)",
+                    "notes": f"RTX 3060 12 GB + mmproj-F16 + DSpark ({v['mean_seconds_per_step']:.2f} s/step)",
+                }
+            )
+        if "coords" in vision_m6b:
+            v = vision_m6b["coords"]
+            summary_json["capabilities"].append(
+                {
+                    "benchmark": "Playwright UI Grounding (Raw Coords)",
+                    "score": f"{v['tasks_passed']}/{v['tasks_total']} ({v['pass_rate'] * 100:.0f}%)",
+                    "notes": f"Uncalibrated pixel regression ({v['mean_seconds_per_step']:.2f} s/step; SoM recommended)",
                 }
             )
 
