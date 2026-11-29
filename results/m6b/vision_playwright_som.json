@@ -1,13 +1,13 @@
 {
   "mode": "som",
   "viewport": [
-    800,
-    500
+    1280,
+    800
   ],
   "tasks_total": 5,
   "tasks_passed": 5,
   "pass_rate": 1.0,
-  "mean_seconds_per_step": 2.322,
+  "mean_seconds_per_step": 15.482,
   "outcomes": [
     {
       "task_id": "task1_checkout_btn",
@@ -22,7 +22,7 @@
         326.578125,
         159.0
       ],
-      "elapsed_s": 2.494,
+      "elapsed_s": 9.226,
       "raw_reply": "{\"id\": 2}"
     },
     {
@@ -38,7 +38,7 @@
         380.921875,
         195.0
       ],
-      "elapsed_s": 2.019,
+      "elapsed_s": 15.908,
       "raw_reply": "{\"id\": 1}"
     },
     {
@@ -49,12 +49,12 @@
       "pred_id": 2,
       "target_id": 2,
       "target_box": [
-        639.59375,
+        1119.59375,
         40.0,
-        762.0,
+        1242.0,
         75.0
       ],
-      "elapsed_s": 2.466,
+      "elapsed_s": 17.958,
       "raw_reply": "{\"id\": 2}"
     },
     {
@@ -65,13 +65,13 @@
       "pred_id": 2,
       "target_id": 2,
       "target_box": [
-        346.859375,
+        586.859375,
         251.4375,
-        476.9375,
+        716.9375,
         286.4375
       ],
-      "elapsed_s": 2.169,
-      "raw_reply": "{\"id\":2}"
+      "elapsed_s": 17.702,
+      "raw_reply": "{\"id\": 2}"
     },
     {
       "task_id": "task5_nav_deploy",
@@ -86,7 +86,7 @@
         508.9375,
         220.0
       ],
-      "elapsed_s": 2.46,
+      "elapsed_s": 16.618,
       "raw_reply": "{\"id\": 4}"
     }
   ]
