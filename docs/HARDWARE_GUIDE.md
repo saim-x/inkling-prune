@@ -20,6 +20,8 @@ This guide covers running `Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf` **100% nat
 ## Critical Flags for 12 GB VRAM + 16 GB RAM
 
 - `-ngl 99`: Keep 100% of layers in VRAM (zero CPU offload).
-- `-fa on --cache-type-k q8_0 --cache-type-v q8_0`: Compact quantized KV cache supporting 16K–32K+ context inside 12 GB VRAM.
+- `-np 1`: Single desktop slot (avoids `llama-server`'s default 4-slot KV & compute buffer over-allocation on 12 GB GPUs).
+- `-lm none`: Disables Windows `mmap` working-set inflation (`llama.cpp b12818+`), keeping actual process Host RAM under **2 GB** on 16 GB RAM desktops instead of mapping the 8.86 GB GGUF into the OS working set.
+- `-fa on --cache-type-k q8_0 --cache-type-v q8_0`: Compact quantized KV cache supporting 16K–64K context inside 12 GB VRAM.
 - `--cache-ram 0`: Prevents host RAM creep during long multi-screenshot agent sessions on 16 GB RAM desktops.
 - `--jinja`: Ensures accurate Inkling 2 chat and tool-calling formatting.
