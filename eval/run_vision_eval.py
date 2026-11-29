@@ -127,8 +127,9 @@ def run_playwright_vision_suite(
     output_json: Path,
     *,
     mode: str = "coords",
-    viewport_width: int = 800,
-    viewport_height: int = 500,
+    viewport_width: int = 1280,
+    viewport_height: int = 800,
+    max_tokens: int = 1024,
 ) -> dict[str, Any]:
     """Run the 5-task Playwright pixel-grounding benchmark against an OpenAI-compatible llama-server."""
     import httpx
@@ -183,11 +184,17 @@ def run_playwright_vision_suite(
                     f"Which tag number corresponds to the '{task['target_label']}' button? "
                     f'Reply ONLY with JSON {{"id": <tag_int>}}.'
                 )
+            elif mode == "coords_norm1000":
+                prompt = (
+                    f"Locate the center of the '{task['target_label']}' button in normalized "
+                    f"[0, 1000] image coordinates where (0, 0) is top-left and (1000, 1000) is "
+                    f'bottom-right. Reply ONLY with JSON {{"x": <0..1000_int>, "y": <0..1000_int>}}.'
+                )
             else:
                 prompt = (
                     f"This screenshot is {viewport_width}x{viewport_height} pixels. "
-                    f"Locate the '{task['target_label']}' button and reply ONLY with JSON "
-                    f'{{"x": <center_x_int>, "y": <center_y_int>}}.'
+                    f"Locate the exact center of the '{task['target_label']}' button and reply "
+                    f'ONLY with JSON {{"x": <center_x_int>, "y": <center_y_int>}}.'
                 )
             t0 = time.perf_counter()
             resp = httpx.post(
@@ -195,7 +202,7 @@ def run_playwright_vision_suite(
                 json={
                     "model": "inkling-2-mini",
                     "temperature": 0.0,
-                    "max_tokens": 512,
+                    "max_tokens": max_tokens,
                     "chat_template_kwargs": {"reasoning_effort": "none"},
                     "messages": [
                         {
@@ -210,12 +217,14 @@ def run_playwright_vision_suite(
                         }
                     ],
                 },
-                timeout=120.0,
+                timeout=180.0,
             )
             resp.raise_for_status()
             elapsed = time.perf_counter() - t0
             msg = resp.json()["choices"][0]["message"]
-            reply = (msg.get("content") or "") or (msg.get("reasoning_content") or "")
+            content = (msg.get("content") or "").strip()
+            reasoning = (msg.get("reasoning_content") or "").strip()
+            reply = content if content else reasoning
             px: float | None = None
             py: float | None = None
             pred_id: int | None = None
@@ -223,7 +232,13 @@ def run_playwright_vision_suite(
                 pred_id = parse_som_id(reply)
                 hit = pred_id is not None and target_idx is not None and pred_id == target_idx
             else:
-                px, py = parse_xy_coords(reply)
+                rx, ry = parse_xy_coords(reply)
+                if rx is not None and ry is not None:
+                    if mode == "coords_norm1000":
+                        px = round(rx * viewport_width / 1000.0, 2)
+                        py = round(ry * viewport_height / 1000.0, 2)
+                    else:
+                        px, py = rx, ry
                 hit = (
                     px is not None
                     and py is not None
@@ -278,10 +293,20 @@ def run_playwright_vision_suite(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run 5-task Playwright pixel-grounding suite")
     parser.add_argument("--server-url", default="http://127.0.0.1:8080")
-    parser.add_argument("--mode", choices=("coords", "som"), default="coords")
+    parser.add_argument("--mode", choices=("coords", "coords_norm1000", "som"), default="coords")
+    parser.add_argument("--viewport-width", type=int, default=1280)
+    parser.add_argument("--viewport-height", type=int, default=800)
+    parser.add_argument("--max-tokens", type=int, default=1024)
     parser.add_argument("--output", type=Path, default=Path("results/vision_playwright.json"))
     args = parser.parse_args()
-    res = run_playwright_vision_suite(args.server_url, args.output, mode=args.mode)
+    res = run_playwright_vision_suite(
+        args.server_url,
+        args.output,
+        mode=args.mode,
+        viewport_width=args.viewport_width,
+        viewport_height=args.viewport_height,
+        max_tokens=args.max_tokens,
+    )
     print(json.dumps(res, indent=2))
 
 
