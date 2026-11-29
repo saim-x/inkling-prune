@@ -41,9 +41,10 @@ def render_ablation_table(ablation_rows: list[dict[str, Any]]) -> str:
 def render_capabilities_table(
     caps: dict[str, Any] | None,
     gguf_report: dict[str, Any] | None,
+    v101_h2h: dict[str, Any] | None = None,
 ) -> str:
     lines = [
-        "| Benchmark | Unpruned 128E (BF16) | LA-REAP-64E (Tier-1 Healed) | Notes |",
+        "| Benchmark | Unpruned 128E (BF16 / UD-Q4_K_XL) | LA-REAP-64E (Tier-1 Healed) | Notes |",
         "|---|---:|---:|---|",
     ]
     if caps:
@@ -61,17 +62,31 @@ def render_capabilities_table(
                 lines.append(
                     f"| {label} | {b_acc:.1f}% | {p_acc:.1f}% | {ret:.1f}% retention (zero-shot logprob) |"
                 )
+    unp_models = (v101_h2h or {}).get("models", {})
+    unp_q4 = unp_models.get("unpruned_128e_UD_Q4_K_XL", {})
+    unp_gsm = unp_q4.get("gsm8k_60")
+    unp_he = unp_q4.get("humaneval_50")
     if gguf_report and gguf_report.get("m6a_generative_eval"):
         ge = gguf_report["m6a_generative_eval"]
         if "gsm8k_60" in ge:
             g = ge["gsm8k_60"]
+            b_gsm_s = (
+                f"{unp_gsm['accuracy'] * 100:.1f}% ({unp_gsm['correct']}/{unp_gsm['n']})"
+                if unp_gsm
+                else "—"
+            )
             lines.append(
-                f"| GSM8K (n={g['n']}) | — | **{g['accuracy'] * 100:.1f}%** ({g['correct']}/{g['n']}) | `LA-Q4_Mix` GGUF (`reasoning_effort=low`) |"
+                f"| GSM8K (n={g['n']}) | {b_gsm_s} | **{g['accuracy'] * 100:.1f}%** ({g['correct']}/{g['n']}) | `LA-Q4_Mix` vs `UD-Q4_K_XL` (`reasoning_effort=low`) |"
             )
         if "humaneval_50" in ge:
             h = ge["humaneval_50"]
+            b_he_s = (
+                f"{unp_he['pass_at_1'] * 100:.1f}% ({unp_he['passed']}/{unp_he['n']})"
+                if unp_he
+                else "—"
+            )
             lines.append(
-                f"| HumanEval (n={h['n']}) | — | **{h['pass_at_1'] * 100:.1f}%** ({h['passed']}/{h['n']}) | `LA-Q4_Mix` GGUF (executed Python tests) |"
+                f"| HumanEval (n={h['n']}) | {b_he_s} | **{h['pass_at_1'] * 100:.1f}%** ({h['passed']}/{h['n']}) | `LA-Q4_Mix` vs `UD-Q4_K_XL` (executed Python tests) |"
             )
     return "\n".join(lines)
 
@@ -243,11 +258,152 @@ def render_m6b_tables(results_dir: Path) -> tuple[str, list[dict[str, Any]]]:
     return "\n\n".join(parts), hw_summary_rows
 
 
+def _mean_dspark_tps_and_accept(run: dict[str, Any]) -> tuple[float, str]:
+    wl = run.get("workloads", {})
+    vals = [
+        float(wl[k]["decode_tok_s"])
+        for k in ("prose", "new_code", "code_editing", "json_agent")
+        if k in wl
+    ]
+    mean_tps = sum(vals) / max(len(vals), 1)
+    dn = sum(int(wl[k].get("draft_n", 0)) for k in wl)
+    da = sum(int(wl[k].get("draft_n_accepted", 0)) for k in wl)
+    acc = f"{100.0 * da / dn:.1f}%" if dn > 0 else "—"
+    return mean_tps, acc
+
+
+def render_v101_tables(results_dir: Path) -> tuple[str, list[dict[str, Any]]]:
+    """Render A4 IQ4_XS headroom and A5 Pruned 4-Bit vs Unpruned 2-Bit (UD-IQ2_XXS) tables."""
+    vdir = results_dir / "v101"
+    iq4 = load_json_if_exists(vdir / "rtx3060_iq4_xs_headroom.json")
+    iq2 = load_json_if_exists(vdir / "rtx3060_ud_iq2_xxs.json")
+    h2h = load_json_if_exists(vdir / "l4_head_to_head.json")
+    rb0 = load_json_if_exists(vdir / "rtx3060_humaneval_rb0.json") or {}
+    m6b_bench = load_json_if_exists(results_dir / "m6b" / "bench_12gb.json") or []
+    m6b_dspark = load_json_if_exists(results_dir / "m6b" / "dspark_sweep_summary.json") or []
+    m6b_vision = load_json_if_exists(results_dir / "m6b" / "vision_playwright_summary.json") or {}
+
+    parts: list[str] = []
+    extra_hw: list[dict[str, Any]] = []
+
+    if isinstance(iq4, dict):
+        lines = [
+            "| Configuration (`LA-REAP-64E-IQ4_XS`, 7.74 GB) | Decode / Mean (tok/s) | DSpark Accept % | Peak GPU VRAM (MiB) | Peak Host RSS (MiB) |",
+            "|---|---:|---:|---:|---:|",
+        ]
+        for run in iq4.get("bench_12gb", []):
+            rows = run.get("llama_bench", [])
+            tg = next((r.get("avg_ts") for r in rows if int(r.get("n_gen", 0)) > 0), None)
+            tel = run.get("telemetry", {})
+            lines.append(
+                f"| `llama-bench {run['label']}` | {tg:.1f} | — | "
+                f"{tel['peak_gpu_vram_mib']:.0f} | {tel['peak_host_process_rss_mib']:.0f} |"
+            )
+        for srun in iq4.get("server", {}).get("dspark_runs", []):
+            mean_tps, acc_s = _mean_dspark_tps_and_accept(srun)
+            tel = srun.get("telemetry", {})
+            lbl = srun["label"]
+            lines.append(
+                f"| `llama-server + mmproj + {lbl} (16K)` | **{mean_tps:.1f}** | {acc_s} | "
+                f"{tel['peak_gpu_vram_mib']:.0f} | {tel['peak_host_process_rss_mib']:.0f} |"
+            )
+            if lbl in ("no_draft", "draft_max_2"):
+                extra_hw.append(
+                    {
+                        "config": f"IQ4_XS (7.74 GB) + mmproj + {lbl} (16K, -np 1 -lm none)",
+                        "peak_vram_mib": f"{tel['peak_gpu_vram_mib']:.0f}",
+                        "peak_ram_mib": f"{tel['peak_host_process_rss_mib']:.0f}",
+                        "decode_tok_s": f"{mean_tps:.1f}" if lbl == "no_draft" else "—",
+                        "dspark_tok_s": f"{mean_tps:.1f} ({acc_s} accept)"
+                        if lbl != "no_draft"
+                        else "—",
+                    }
+                )
+        parts.append(
+            "### Comfortable 12 GB VRAM Headroom (`LA-REAP-64E-IQ4_XS`, 7.74 GB on RTX 3060)\n\n"
+            + "\n".join(lines)
+        )
+
+    if isinstance(h2h, dict) and isinstance(iq2, dict) and isinstance(iq4, dict):
+        m = h2h.get("models", {})
+        u_q4 = m.get("unpruned_128e_UD_Q4_K_XL", {})
+        u_iq2 = m.get("unpruned_128e_UD_IQ2_XXS", {})
+        p_mix = m.get("la_reap_64e_LA_Q4_Mix", {})
+        p_iq4 = m.get("la_reap_64e_IQ4_XS", {})
+
+        def _bench16(rows: list[dict[str, Any]]) -> tuple[str, str]:
+            r16 = next((r for r in rows if r.get("label") == "16K"), None)
+            if not r16:
+                return "—", "—"
+            t = r16.get("telemetry", {})
+            return f"{t['peak_gpu_vram_mib']:.0f}", f"{t['peak_host_process_rss_mib']:.0f}"
+
+        def _srv_row(runs: list[dict[str, Any]], label: str) -> tuple[str, str, str]:
+            r = next((x for x in runs if x.get("label") == label), None)
+            if not r:
+                return "—", "—", "—"
+            tps, acc = _mean_dspark_tps_and_accept(r)
+            t = r.get("telemetry", {})
+            return f"{tps:.1f}", acc, f"{t['peak_gpu_vram_mib']:.0f}"
+
+        mix_v16, mix_r16 = _bench16(m6b_bench)
+        iq4_v16, iq4_r16 = _bench16(iq4.get("bench_12gb", []))
+        iq2_v16, iq2_r16 = _bench16(iq2.get("bench_12gb", []))
+
+        mix_nd, _, mix_nd_v = _srv_row(m6b_dspark, "no_draft")
+        mix_d2, mix_d2_acc, mix_d2_v = _srv_row(m6b_dspark, "draft_max_2")
+        iq4_nd, _, iq4_nd_v = _srv_row(iq4.get("server", {}).get("dspark_runs", []), "no_draft")
+        iq4_d2, iq4_d2_acc, iq4_d2_v = _srv_row(
+            iq4.get("server", {}).get("dspark_runs", []), "draft_max_2"
+        )
+        iq2_nd, _, iq2_nd_v = _srv_row(iq2.get("server", {}).get("dspark_runs", []), "no_draft")
+        iq2_d2, iq2_d2_acc, iq2_d2_v = _srv_row(
+            iq2.get("server", {}).get("dspark_runs", []), "draft_max_2"
+        )
+
+        pw_iq2 = iq2.get("server", {}).get("playwright", {})
+        pw_iq4 = iq4.get("server", {}).get("playwright", {})
+
+        def _pw(d: dict[str, Any], k: str) -> str:
+            v = d.get(k)
+            if not isinstance(v, dict):
+                return "—"
+            return f"{v['tasks_passed']}/{v['tasks_total']} ({v['mean_seconds_per_step']:.2f}s)"
+
+        def _pct(d: dict[str, Any], key: str, field: str = "accuracy") -> str:
+            sub = d.get(key)
+            if not isinstance(sub, dict) or field not in sub:
+                return "—"
+            return f"{float(sub[field]) * 100:.1f}%"
+
+        h2h_lines = [
+            "| Metric | Unpruned 128E `UD-Q4_K_XL` (17.63 GB) | Unpruned 128E `UD-IQ2_XXS` (8.49 GB) | Pruned 64E `LA-Q4_Mix` (8.86 GB) | Pruned 64E `IQ4_XS` (7.74 GB) |",
+            "|---|---:|---:|---:|---:|",
+            f"| **RTX 3060 16K VRAM / RSS (`llama-bench`)** | OOM (CPU offload) | {iq2_v16} / {iq2_r16} MiB | {mix_v16} / {mix_r16} MiB | **{iq4_v16} / {iq4_r16} MiB** |",
+            f"| **RTX 3060 `llama-server + mmproj` (`no_draft`)** | OOM | {iq2_nd} tok/s ({iq2_nd_v} MiB) | {mix_nd} tok/s ({mix_nd_v} MiB) | **{iq4_nd} tok/s ({iq4_nd_v} MiB)** |",
+            f"| **RTX 3060 + DSpark (`draft_max=2`)** | Regresses | {iq2_d2} tok/s ({iq2_d2_acc}, {iq2_d2_v} MiB) | {mix_d2} tok/s ({mix_d2_acc}, {mix_d2_v} MiB) | **{iq4_d2} tok/s ({iq4_d2_acc}, {iq4_d2_v} MiB)** |",
+            f"| **HumanEval (n=50, `--reasoning-budget 0`)** | — | {_pct(rb0, 'unpruned_128e_UD_IQ2_XXS', 'pass_at_1')} | {_pct(rb0, 'la_reap_64e_LA_Q4_Mix', 'pass_at_1')} | **{_pct(rb0, 'la_reap_64e_IQ4_XS', 'pass_at_1')}** |",
+            f"| **GSM8K (n=60, `reasoning_effort=low`)** | {_pct(u_q4, 'gsm8k_60')} | **{_pct(u_iq2, 'gsm8k_60')}** | {_pct(p_mix, 'gsm8k_60')} | {_pct(p_iq4, 'gsm8k_60')} |",
+            f"| **ARC-Challenge (n=250, zero-shot)** | 95.2% (BF16) | **{_pct(u_iq2, 'arc_challenge_250')}** | {_pct(p_mix, 'arc_challenge_250')} | {_pct(p_iq4, 'arc_challenge_250')} |",
+            f"| **HellaSwag (n=200, zero-shot)** | 64.0% (BF16) | **{_pct(u_iq2, 'hellaswag_200')}** | {_pct(p_mix, 'hellaswag_200')} | {_pct(p_iq4, 'hellaswag_200')} |",
+            f"| **MMLU-Pro (n=200, 10-way zero-shot)** | 36.5% (BF16) | **{_pct(u_iq2, 'mmlu_pro_200')}** | {_pct(p_mix, 'mmlu_pro_200')} | {_pct(p_iq4, 'mmlu_pro_200')} |",
+            f"| **Playwright `1280x800` Set-of-Marks (`som`)** | — | **{_pw(pw_iq2, 'som')}** | {_pw(m6b_vision, 'som')} | **{_pw(pw_iq4, 'som')}** |",
+            f"| **Playwright `1280x800` Raw Pixels (`coords`)** | — | **{_pw(pw_iq2, 'coords')}** | {_pw(m6b_vision, 'coords')} | {_pw(pw_iq4, 'coords')} |",
+        ]
+        parts.append(
+            "### Head-to-Head at ~7.7-8.9 GB: Pruned 4-Bit (`LA-REAP-64E`) vs Unpruned 2-Bit (`UD-IQ2_XXS`)\n\n"
+            + "\n".join(h2h_lines)
+        )
+
+    return "\n\n".join(parts), extra_hw
+
+
 def summarize_results_dir(results_dir: Path, output_md: Path) -> dict[str, Any]:
     """Aggregate ALL verified JSON logs in `results_dir` into Markdown tables and unified summary JSON."""
     ablations = load_json_if_exists(results_dir / "m4" / "ablations_summary.json") or []
     caps = load_json_if_exists(results_dir / "m4" / "capabilities_comparison.json")
     gguf_rep = load_json_if_exists(results_dir / "m5" / "gguf_quant_report.json")
+    v101_h2h = load_json_if_exists(results_dir / "v101" / "l4_head_to_head.json")
 
     # Build clean Pillar 1 ablation rows including the winning 1-epoch Tier-1 step 40 checkpoint
     clean_ablations: list[dict[str, Any]] = [
@@ -263,7 +419,7 @@ def summarize_results_dir(results_dir: Path, output_md: Path) -> dict[str, Any]:
         parts.append("")
 
     parts.append("## Pillar 2 — Capabilities\n")
-    parts.append(render_capabilities_table(caps, gguf_rep))
+    parts.append(render_capabilities_table(caps, gguf_rep, v101_h2h))
     parts.append("")
 
     parts.append("## Quantization Ladder (`saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF`)\n")
@@ -274,6 +430,12 @@ def summarize_results_dir(results_dir: Path, output_md: Path) -> dict[str, Any]:
     if m6b_md:
         parts.append(m6b_md)
         parts.append("")
+
+    v101_md, extra_hw_rows = render_v101_tables(results_dir)
+    if v101_md:
+        parts.append(v101_md)
+        parts.append("")
+        hw_summary_rows.extend(extra_hw_rows)
 
     rendered = "\n".join(parts).strip() + "\n"
     output_md.parent.mkdir(parents=True, exist_ok=True)
