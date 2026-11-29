@@ -2,19 +2,19 @@
   "coords": {
     "mode": "coords",
     "viewport": [
-      800,
-      500
+      1280,
+      800
     ],
     "tasks_total": 5,
     "tasks_passed": 0,
     "pass_rate": 0.0,
-    "mean_seconds_per_step": 8.227,
+    "mean_seconds_per_step": 20.018,
     "outcomes": [
       {
         "task_id": "task1_checkout_btn",
         "passed": false,
-        "pred_x": 388.0,
-        "pred_y": 170.0,
+        "pred_x": 250.0,
+        "pred_y": 75.0,
         "pred_id": null,
         "target_id": null,
         "target_box": [
@@ -23,14 +23,14 @@
           326.578125,
           159.0
         ],
-        "elapsed_s": 12.034,
-        "raw_reply": "The user wants me to locate the 'Complete Purchase' button in the screenshot. The screenshot is 800x500 pixels. Looking at the image, the \"Complete Purchase\" button is a blue button located around x=410, y=190 in the displayed image. But I "
+        "elapsed_s": 26.918,
+        "raw_reply": "{\"x\": 250, \"y\": 75}"
       },
       {
         "task_id": "task2_settings_toggle",
         "passed": false,
-        "pred_x": 340.0,
-        "pred_y": 200.0,
+        "pred_x": 180.0,
+        "pred_y": 204.0,
         "pred_id": null,
         "target_id": null,
         "target_box": [
@@ -39,46 +39,46 @@
           380.921875,
           195.0
         ],
-        "elapsed_s": 6.045,
-        "raw_reply": "{\"x\": 340, \"y\": 200}"
+        "elapsed_s": 15.506,
+        "raw_reply": "{\"x\": 180, \"y\": 204}"
       },
       {
         "task_id": "task3_export_report",
         "passed": false,
-        "pred_x": 700.0,
-        "pred_y": 27.0,
+        "pred_x": 1190.0,
+        "pred_y": 35.0,
         "pred_id": null,
         "target_id": null,
         "target_box": [
-          639.59375,
+          1119.59375,
           40.0,
-          762.0,
+          1242.0,
           75.0
         ],
-        "elapsed_s": 8.843,
-        "raw_reply": "{\"x\": 700, \"y\": 27}"
+        "elapsed_s": 17.995,
+        "raw_reply": "{\"x\": 1190, \"y\": 35}"
       },
       {
         "task_id": "task4_modal_confirm",
         "passed": false,
-        "pred_x": null,
-        "pred_y": null,
+        "pred_x": 610.0,
+        "pred_y": 315.0,
         "pred_id": null,
         "target_id": null,
         "target_box": [
-          346.859375,
+          586.859375,
           251.4375,
-          476.9375,
+          716.9375,
           286.4375
         ],
-        "elapsed_s": 10.085,
-        "raw_reply": "{\""
+        "elapsed_s": 20.753,
+        "raw_reply": "{\"x\": 610, \"y\": 315}"
       },
       {
         "task_id": "task5_nav_deploy",
         "passed": false,
-        "pred_x": 400.0,
-        "pred_y": 255.0,
+        "pred_x": 560.0,
+        "pred_y": 325.0,
         "pred_id": null,
         "target_id": null,
         "target_box": [
@@ -87,21 +87,114 @@
           508.9375,
           220.0
         ],
-        "elapsed_s": 4.13,
-        "raw_reply": "{\"x\": 400, \"y\": 255}"
+        "elapsed_s": 18.918,
+        "raw_reply": "{\"x\": 560, \"y\": 325}"
+      }
+    ]
+  },
+  "coords_norm1000": {
+    "mode": "coords_norm1000",
+    "viewport": [
+      1280,
+      800
+    ],
+    "tasks_total": 5,
+    "tasks_passed": 0,
+    "pass_rate": 0.0,
+    "mean_seconds_per_step": 18.32,
+    "outcomes": [
+      {
+        "task_id": "task1_checkout_btn",
+        "passed": false,
+        "pred_x": 220.16,
+        "pred_y": 80.0,
+        "pred_id": null,
+        "target_id": null,
+        "target_box": [
+          161.5,
+          116.0,
+          326.578125,
+          159.0
+        ],
+        "elapsed_s": 17.383,
+        "raw_reply": "{\"x\": 172, \"y\": 100}"
+      },
+      {
+        "task_id": "task2_settings_toggle",
+        "passed": false,
+        "pred_x": 300.8,
+        "pred_y": 134.4,
+        "pred_id": null,
+        "target_id": null,
+        "target_box": [
+          268.0,
+          156.0,
+          380.921875,
+          195.0
+        ],
+        "elapsed_s": 17.403,
+        "raw_reply": "{\"x\": 235, \"y\": 168}"
+      },
+      {
+        "task_id": "task3_export_report",
+        "passed": false,
+        "pred_x": 1158.4,
+        "pred_y": 14.4,
+        "pred_id": null,
+        "target_id": null,
+        "target_box": [
+          1119.59375,
+          40.0,
+          1242.0,
+          75.0
+        ],
+        "elapsed_s": 22.634,
+        "raw_reply": "{\"x\": 905, \"y\": 18}"
+      },
+      {
+        "task_id": "task4_modal_confirm",
+        "passed": false,
+        "pred_x": 582.4,
+        "pred_y": 356.0,
+        "pred_id": null,
+        "target_id": null,
+        "target_box": [
+          586.859375,
+          251.4375,
+          716.9375,
+          286.4375
+        ],
+        "elapsed_s": 19.412,
+        "raw_reply": "{\"x\": 455, \"y\": 445}"
+      },
+      {
+        "task_id": "task5_nav_deploy",
+        "passed": false,
+        "pred_x": 483.84,
+        "pred_y": 292.0,
+        "pred_id": null,
+        "target_id": null,
+        "target_box": [
+          348.0,
+          177.0,
+          508.9375,
+          220.0
+        ],
+        "elapsed_s": 14.77,
+        "raw_reply": "{\"x\": 378, \"y\": 365}"
       }
     ]
   },
   "som": {
     "mode": "som",
     "viewport": [
-      800,
-      500
+      1280,
+      800
     ],
     "tasks_total": 5,
     "tasks_passed": 5,
     "pass_rate": 1.0,
-    "mean_seconds_per_step": 2.322,
+    "mean_seconds_per_step": 15.482,
     "outcomes": [
       {
         "task_id": "task1_checkout_btn",
@@ -116,7 +209,7 @@
           326.578125,
           159.0
         ],
-        "elapsed_s": 2.494,
+        "elapsed_s": 9.226,
         "raw_reply": "{\"id\": 2}"
       },
       {
@@ -132,7 +225,7 @@
           380.921875,
           195.0
         ],
-        "elapsed_s": 2.019,
+        "elapsed_s": 15.908,
         "raw_reply": "{\"id\": 1}"
       },
       {
@@ -143,12 +236,12 @@
         "pred_id": 2,
         "target_id": 2,
         "target_box": [
-          639.59375,
+          1119.59375,
           40.0,
-          762.0,
+          1242.0,
           75.0
         ],
-        "elapsed_s": 2.466,
+        "elapsed_s": 17.958,
         "raw_reply": "{\"id\": 2}"
       },
       {
@@ -159,13 +252,13 @@
         "pred_id": 2,
         "target_id": 2,
         "target_box": [
-          346.859375,
+          586.859375,
           251.4375,
-          476.9375,
+          716.9375,
           286.4375
         ],
-        "elapsed_s": 2.169,
-        "raw_reply": "{\"id\":2}"
+        "elapsed_s": 17.702,
+        "raw_reply": "{\"id\": 2}"
       },
       {
         "task_id": "task5_nav_deploy",
@@ -180,7 +273,7 @@
           508.9375,
           220.0
         ],
-        "elapsed_s": 2.46,
+        "elapsed_s": 16.618,
         "raw_reply": "{\"id\": 4}"
       }
     ]
