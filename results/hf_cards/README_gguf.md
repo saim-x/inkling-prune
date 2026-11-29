@@ -127,7 +127,7 @@ llama-server \
 
 ## Honest Limitations
 
-- Compare the `v1.0.1` head-to-head table above before choosing between **pruned 4-bit (`LA-REAP-64E-IQ4_XS`, `7.74 GB`)** and **unpruned 2-bit (`UD-IQ2_XXS`, `8.49 GB`)**: `UD-IQ2_XXS` retains higher encyclopedic trivia (`ARC-C 94.4%`, `MMLU-Pro 33.5%`, `GSM8K 93.3%`, raw pixel `coords 5/5`), while `LA-REAP-64E-IQ4_XS` wins on direct non-reasoning coding (`HumanEval --reasoning-budget 0`: `50.0%` vs `44.0%`), DSpark acceptance (`55.3%` vs `48.2%`), peak throughput (`50.94` vs `50.37 tok/s`), and tighter 12 GB VRAM / 16 GB RAM headroom (`-543` to `-671 MiB` VRAM, `1.07–1.29 GB` Host RSS).
+- Compare the `v1.0.1` head-to-head table above before choosing between **pruned 4-bit (`LA-REAP-64E-IQ4_XS`, `7.74 GB`)** and **unpruned 2-bit (`UD-IQ2_XXS`, `8.49 GB`)**: `UD-IQ2_XXS` retains higher encyclopedic trivia (`ARC-C 94.4%`, `MMLU-Pro 33.5%`, `GSM8K 93.3%`, raw pixel `coords 5/5`), while `LA-REAP-64E-IQ4_XS` wins on direct non-reasoning coding (`HumanEval --reasoning-budget 0`: `50.0%` vs `44.0%`), DSpark acceptance (`55.3%` vs `48.2%`), peak throughput (`50.94` vs `50.37 tok/s`), and tighter 12 GB VRAM / 16 GB RAM headroom (`-543` to `-671 MiB` VRAM, `1.07-1.29 GB` Host RSS).
 - Always pass `-np 1 -lm none` on 16 GB RAM Windows systems to avoid Windows `mmap` working-set inflation (~9.7 GB -> ~1.3 GB).
 
 ## License & Attribution
