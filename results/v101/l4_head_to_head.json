@@ -1,0 +1,119 @@
+{
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "llama_cpp_tag": "b12818",
+  "models": {
+    "unpruned_128e_UD_Q4_K_XL": {
+      "label": "unpruned_128e_UD_Q4_K_XL",
+      "file": "Inkling-2-Mini-UD-Q4_K_XL.gguf",
+      "size_gb": 17.63,
+      "gsm8k_60": {
+        "n": 60,
+        "correct": 54,
+        "accuracy": 0.9,
+        "l4_mean_tok_s": 16.22
+      },
+      "humaneval_50": {
+        "n": 50,
+        "passed": 28,
+        "pass_at_1": 0.56,
+        "l4_mean_tok_s": 17.72
+      }
+    },
+    "unpruned_128e_UD_IQ2_XXS": {
+      "label": "unpruned_128e_UD_IQ2_XXS",
+      "file": "Inkling-2-Mini-UD-IQ2_XXS.gguf",
+      "size_gb": 8.486,
+      "gsm8k_60": {
+        "n": 60,
+        "correct": 56,
+        "accuracy": 0.9333,
+        "l4_mean_tok_s": 18.62
+      },
+      "humaneval_50": {
+        "n": 50,
+        "passed": 26,
+        "pass_at_1": 0.52,
+        "l4_mean_tok_s": 18.96
+      },
+      "arc_challenge_250": {
+        "n": 250,
+        "correct": 236,
+        "accuracy": 0.944
+      },
+      "hellaswag_200": {
+        "n": 200,
+        "correct": 129,
+        "accuracy": 0.645
+      },
+      "mmlu_pro_200": {
+        "n": 200,
+        "correct": 67,
+        "accuracy": 0.335
+      }
+    },
+    "la_reap_64e_LA_Q4_Mix": {
+      "label": "la_reap_64e_LA_Q4_Mix",
+      "file": "Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf",
+      "size_gb": 8.86,
+      "gsm8k_60": {
+        "n": 60,
+        "correct": 51,
+        "accuracy": 0.85,
+        "l4_mean_tok_s": 20.55
+      },
+      "humaneval_50": {
+        "n": 50,
+        "passed": 8,
+        "pass_at_1": 0.16,
+        "l4_mean_tok_s": 22.42
+      },
+      "arc_challenge_250": {
+        "n": 250,
+        "correct": 215,
+        "accuracy": 0.86
+      },
+      "hellaswag_200": {
+        "n": 200,
+        "correct": 108,
+        "accuracy": 0.54
+      },
+      "mmlu_pro_200": {
+        "n": 200,
+        "correct": 37,
+        "accuracy": 0.185
+      }
+    },
+    "la_reap_64e_IQ4_XS": {
+      "label": "la_reap_64e_IQ4_XS",
+      "file": "Inkling-2-Mini-LA-REAP-64E-IQ4_XS.gguf",
+      "size_gb": 7.739,
+      "gsm8k_60": {
+        "n": 60,
+        "correct": 52,
+        "accuracy": 0.8667,
+        "l4_mean_tok_s": 21.02
+      },
+      "humaneval_50": {
+        "n": 50,
+        "passed": 13,
+        "pass_at_1": 0.26,
+        "l4_mean_tok_s": 22.63
+      },
+      "arc_challenge_250": {
+        "n": 250,
+        "correct": 213,
+        "accuracy": 0.852
+      },
+      "hellaswag_200": {
+        "n": 200,
+        "correct": 97,
+        "accuracy": 0.485
+      },
+      "mmlu_pro_200": {
+        "n": 200,
+        "correct": 36,
+        "accuracy": 0.18
+      }
+    }
+  }
+}
