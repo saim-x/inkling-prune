@@ -16,6 +16,7 @@ import tarfile
 import tempfile
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -147,6 +148,9 @@ def eval_gguf_model(
     env = os.environ.copy()
     env["LD_LIBRARY_PATH"] = f"{lib_dir}:{env.get('LD_LIBRARY_PATH', '')}"
 
+    size_gb = model_path.stat().st_size / 1e9
+    n_slots = 4 if size_gb > 12.0 else 8
+    ctx_total = n_slots * 2048
     cmd = [
         str(llama_server),
         "-m",
@@ -154,11 +158,11 @@ def eval_gguf_model(
         "-ngl",
         "99",
         "-np",
-        "1",
+        str(n_slots),
         "-fa",
         "on",
         "-c",
-        "4096",
+        str(ctx_total),
         "--cache-type-k",
         "q8_0",
         "--cache-type-v",
@@ -172,17 +176,17 @@ def eval_gguf_model(
         str(PORT),
     ]
     log_path = WORK / f"server_{label}.log"
-    log(f"Launching llama-server for {label} ({model_path.stat().st_size / 1e9:.2f} GB)...")
+    log(f"Launching llama-server for {label} ({size_gb:.2f} GB, -np {n_slots} -c {ctx_total})...")
     res: dict[str, Any] = {
         "label": label,
         "file": model_path.name,
-        "size_gb": round(model_path.stat().st_size / 1e9, 3),
+        "size_gb": round(size_gb, 3),
     }
     with log_path.open("w", encoding="utf-8") as fh:
         proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT, env=env)
         try:
             wait_health(base_url, timeout_s=180)
-            log(f"  [{label}] Server ready!")
+            log(f"  [{label}] Server ready ({n_slots} parallel slots)!")
 
             def _chat(
                 prompt_text: str, *, max_tokens: int, reasoning_effort: str
@@ -196,15 +200,14 @@ def eval_gguf_model(
                         "chat_template_kwargs": {"reasoning_effort": reasoning_effort},
                         "messages": [{"role": "user", "content": prompt_text}],
                     },
+                    timeout=300.0,
                 )
                 msg = data["choices"][0]["message"]
                 content = (msg.get("content") or "") or (msg.get("reasoning_content") or "")
                 return content.strip(), data.get("timings", {})
 
-            # 1. GSM8K (n=60, reasoning_effort="low", max_tokens=768)
-            c_g = 0
-            tps_g: list[float] = []
-            for i in range(60):
+            # 1. GSM8K (n=60, reasoning_effort="low", max_tokens=768) — concurrent batched!
+            def _eval_gsm(i: int) -> tuple[bool, float]:
                 row = ds_gsm8k[i]
                 gold = row["answer"].split("####")[-1].strip().replace(",", "")
                 try:
@@ -213,16 +216,26 @@ def eval_gguf_model(
                         max_tokens=768,
                         reasoning_effort="low",
                     )
-                    if tim.get("predicted_per_second"):
-                        tps_g.append(float(tim["predicted_per_second"]))
                     tail = rep.split("####")[-1] if "####" in rep else rep
                     nums = re.findall(r"-?\d+(?:\.\d+)?", tail.replace(",", ""))
-                    if nums and nums[-1] == gold:
-                        c_g += 1
+                    ok = bool(nums and nums[-1] == gold)
+                    return ok, float(tim.get("predicted_per_second", 0.0))
                 except Exception as e:
                     log(f"    [{label}/GSM8K #{i}] err: {e}")
-                if (i + 1) % 20 == 0:
-                    log(f"  [{label}/GSM8K] {i + 1}/60 = {c_g / (i + 1) * 100:.1f}%")
+                    return False, 0.0
+
+            c_g = 0
+            done_g = 0
+            tps_g: list[float] = []
+            with ThreadPoolExecutor(max_workers=n_slots) as ex:
+                for ok, tps in ex.map(_eval_gsm, range(60)):
+                    done_g += 1
+                    if ok:
+                        c_g += 1
+                    if tps > 0:
+                        tps_g.append(tps)
+                    if done_g % 20 == 0:
+                        log(f"  [{label}/GSM8K] {done_g}/60 = {c_g / done_g * 100:.1f}%")
             res["gsm8k_60"] = {
                 "n": 60,
                 "correct": c_g,
@@ -230,10 +243,8 @@ def eval_gguf_model(
                 "l4_mean_tok_s": round(sum(tps_g) / max(len(tps_g), 1), 2),
             }
 
-            # 2. HumanEval (n=50, reasoning_effort="none", max_tokens=512)
-            p_he = 0
-            tps_he: list[float] = []
-            for i in range(50):
+            # 2. HumanEval (n=50, reasoning_effort="none", max_tokens=512) — concurrent batched!
+            def _eval_he(i: int) -> tuple[bool, float]:
                 row = ds_he[i]
                 try:
                     rep, tim = _chat(
@@ -242,8 +253,7 @@ def eval_gguf_model(
                         max_tokens=512,
                         reasoning_effort="none",
                     )
-                    if tim.get("predicted_per_second"):
-                        tps_he.append(float(tim["predicted_per_second"]))
+                    tps = float(tim.get("predicted_per_second", 0.0))
                     if "```python" in rep:
                         body = rep.split("```python", 1)[1].split("```", 1)[0]
                     elif "```" in rep:
@@ -260,14 +270,25 @@ def eval_gguf_model(
                         tf_p = tf.name
                     try:
                         pr = subprocess.run([sys.executable, tf_p], timeout=5, capture_output=True)
-                        if pr.returncode == 0:
-                            p_he += 1
+                        return pr.returncode == 0, tps
                     finally:
                         Path(tf_p).unlink(missing_ok=True)
                 except Exception as e:
                     log(f"    [{label}/HumanEval #{i}] err: {e}")
-                if (i + 1) % 10 == 0:
-                    log(f"  [{label}/HumanEval] {i + 1}/50 = {p_he / (i + 1) * 100:.1f}%")
+                    return False, 0.0
+
+            p_he = 0
+            done_he = 0
+            tps_he: list[float] = []
+            with ThreadPoolExecutor(max_workers=n_slots) as ex:
+                for ok, tps in ex.map(_eval_he, range(50)):
+                    done_he += 1
+                    if ok:
+                        p_he += 1
+                    if tps > 0:
+                        tps_he.append(tps)
+                    if done_he % 10 == 0:
+                        log(f"  [{label}/HumanEval] {done_he}/50 = {p_he / done_he * 100:.1f}%")
             res["humaneval_50"] = {
                 "n": 50,
                 "passed": p_he,
@@ -276,9 +297,8 @@ def eval_gguf_model(
             }
 
             if run_mcqa:
-                # 3. ARC-Challenge (250)
-                c_arc = 0
-                for i in range(250):
+                # 3. ARC-Challenge (250) — concurrent batched!
+                def _eval_arc(i: int) -> bool:
                     r = ds_arc[i]
                     lbls = [str(x) for x in r["choices"]["label"]]
                     opts = "\n".join(
@@ -287,19 +307,23 @@ def eval_gguf_model(
                     pred = score_mcqa_server(
                         base_url, f"Question: {r['question']}\n{opts}\nAnswer:", lbls
                     )
-                    if pred == str(r["answerKey"]):
-                        c_arc += 1
-                    if (i + 1) % 50 == 0:
-                        log(f"  [{label}/ARC-C] {i + 1}/250 = {c_arc / (i + 1) * 100:.1f}%")
+                    return pred == str(r["answerKey"])
+
+                c_arc = 0
+                with ThreadPoolExecutor(max_workers=n_slots) as ex:
+                    for done_i, ok in enumerate(ex.map(_eval_arc, range(250)), 1):
+                        if ok:
+                            c_arc += 1
+                        if done_i % 50 == 0:
+                            log(f"  [{label}/ARC-C] {done_i}/250 = {c_arc / done_i * 100:.1f}%")
                 res["arc_challenge_250"] = {
                     "n": 250,
                     "correct": c_arc,
                     "accuracy": round(c_arc / 250, 4),
                 }
 
-                # 4. HellaSwag (200)
-                c_hs = 0
-                for i in range(200):
+                # 4. HellaSwag (200) — concurrent batched!
+                def _eval_hs(i: int) -> bool:
                     r = ds_hs[i]
                     endings = r["endings"]
                     lbls = ["A", "B", "C", "D"][: len(endings)]
@@ -309,20 +333,25 @@ def eval_gguf_model(
                         f"Context: {r['ctx']}\nChoose the best continuation:\n{opts}\nAnswer:",
                         lbls,
                     )
-                    if pred == lbls[int(r["label"])]:
-                        c_hs += 1
-                    if (i + 1) % 50 == 0:
-                        log(f"  [{label}/HellaSwag] {i + 1}/200 = {c_hs / (i + 1) * 100:.1f}%")
+                    return pred == lbls[int(r["label"])]
+
+                c_hs = 0
+                with ThreadPoolExecutor(max_workers=n_slots) as ex:
+                    for done_i, ok in enumerate(ex.map(_eval_hs, range(200)), 1):
+                        if ok:
+                            c_hs += 1
+                        if done_i % 50 == 0:
+                            log(f"  [{label}/HellaSwag] {done_i}/200 = {c_hs / done_i * 100:.1f}%")
                 res["hellaswag_200"] = {
                     "n": 200,
                     "correct": c_hs,
                     "accuracy": round(c_hs / 200, 4),
                 }
 
-                # 5. MMLU-Pro (200)
+                # 5. MMLU-Pro (200) — concurrent batched!
                 letters = list("ABCDEFGHIJ")
-                c_mp = 0
-                for i in range(200):
+
+                def _eval_mp(i: int) -> bool:
                     r = ds_mp[i]
                     lbls = letters[: len(r["options"])]
                     opts = "\n".join(
@@ -333,10 +362,15 @@ def eval_gguf_model(
                         f"Question: {r['question']}\n{opts}\nThe correct answer letter is:",
                         lbls,
                     )
-                    if pred == str(r["answer"]):
-                        c_mp += 1
-                    if (i + 1) % 50 == 0:
-                        log(f"  [{label}/MMLU-Pro] {i + 1}/200 = {c_mp / (i + 1) * 100:.1f}%")
+                    return pred == str(r["answer"])
+
+                c_mp = 0
+                with ThreadPoolExecutor(max_workers=n_slots) as ex:
+                    for done_i, ok in enumerate(ex.map(_eval_mp, range(200)), 1):
+                        if ok:
+                            c_mp += 1
+                        if done_i % 50 == 0:
+                            log(f"  [{label}/MMLU-Pro] {done_i}/200 = {c_mp / done_i * 100:.1f}%")
                 res["mmlu_pro_200"] = {
                     "n": 200,
                     "correct": c_mp,
