@@ -1,0 +1,53 @@
+name: "general_multimodal_v2"
+description: "Wave 2 scaled 600-sequence balanced general, code, reasoning, tool-use, and >=15% multimodal UI calibration mix"
+seed: 42
+num_samples: 600
+seq_len: 2048
+decontaminate:
+  ngram_size: 13
+  benchmarks:
+    - "humaneval_plus"
+    - "mbpp_plus"
+    - "gsm8k"
+    - "arc_challenge"
+    - "mmlu_pro"
+    - "playwright_ui"
+
+sources:
+  - name: "web_stem"
+    modality: "text"
+    weight: 0.30
+    hf_dataset: "HuggingFaceFW/fineweb-edu"
+    hf_config: "sample-10BT"
+    split: "train"
+    text_field: "text"
+  - name: "code_swe"
+    modality: "text"
+    weight: 0.25
+    hf_dataset: "nvidia/OpenCodeInstruct"
+    hf_config: null
+    split: "train"
+    text_field: "output"
+  - name: "reasoning_math"
+    modality: "text"
+    weight: 0.20
+    hf_dataset: "nvidia/OpenMathReasoning"
+    hf_config: null
+    split: "cot"
+    text_field: "generated_solution"
+  - name: "tool_calling"
+    modality: "text"
+    weight: 0.10
+    hf_dataset: "NousResearch/hermes-function-calling-v1"
+    hf_config: "func_calling_singleturn"
+    split: "train"
+    text_field: "conversations"
+  - name: "multimodal_vision_ui"
+    modality: "vision"
+    weight: 0.15
+    hf_dataset: "allenai/pixmo-cap"
+    hf_config: null
+    split: "train"
+    text_field: "caption"
+    image_field: "image_url"
+    fallback_synthetic_ui: true
