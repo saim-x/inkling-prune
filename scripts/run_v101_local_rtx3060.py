@@ -8,10 +8,13 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
+import tempfile
 import time
 from pathlib import Path
 from typing import Any
 
+import httpx
 from benchmarks.bench_12gb import run_llama_bench_once
 from benchmarks.bench_dspark import benchmark_server_workloads
 from eval.run_vision_eval import run_playwright_vision_suite
@@ -135,6 +138,81 @@ def run_bench_depths(model_gguf: Path, depths: tuple[tuple[int, str], ...]) -> l
     return runs
 
 
+def run_humaneval_rb0(model_gguf: Path, tag: str) -> dict[str, Any]:
+    """Run untruncated 50-item HumanEval with `--reasoning-budget 0` on RTX 3060."""
+    he_path = REPO_ROOT / ".cache" / "eval_sets" / "humaneval_50.json"
+    if not he_path.exists():
+        return {"skipped": "humaneval_50.json not cached"}
+    rows = json.loads(he_path.read_text(encoding="utf-8"))
+    cmd = [
+        *build_llama_server_cmd(
+            ServerLaunchConfig(
+                llama_server_bin=LLAMA_DIR / "llama-server.exe",
+                model_gguf=model_gguf,
+                port=PORT,
+                ctx_size=4096,
+                parallel=1,
+                n_gpu_layers=99,
+                load_mode="none",
+            )
+        ),
+        "--reasoning-budget",
+        "0",
+    ]
+    log(f"[{tag}] Running untruncated HumanEval(50) (--reasoning-budget 0)...")
+    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        wait_for_server(f"http://127.0.0.1:{PORT}", timeout_s=300)
+        passed = 0
+        for i, row in enumerate(rows[:50]):
+            r = httpx.post(
+                f"http://127.0.0.1:{PORT}/v1/chat/completions",
+                json={
+                    "model": "x",
+                    "temperature": 0.0,
+                    "max_tokens": 512,
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": "Complete this Python function cleanly inside ```python```.\n\n"
+                            + row["prompt"],
+                        }
+                    ],
+                },
+                timeout=120.0,
+            ).json()
+            msg = r["choices"][0]["message"]
+            rep = (msg.get("content") or "") or (msg.get("reasoning_content") or "")
+            body = rep.split("```python", 1)[1].split("```", 1)[0] if "```python" in rep else rep
+            code = body if "def " in body else row["prompt"] + "\n" + body
+            prog = (
+                f"{row['prompt']}\npass\n\n{code}\n\n{row['test']}\ncheck({row['entry_point']})\n"
+            )
+            with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:
+                tf.write(prog)
+                tf_p = tf.name
+            try:
+                ok = (
+                    subprocess.run(
+                        [sys.executable, tf_p], timeout=5, capture_output=True
+                    ).returncode
+                    == 0
+                )
+            finally:
+                Path(tf_p).unlink(missing_ok=True)
+            passed += int(ok)
+            if (i + 1) % 10 == 0:
+                log(f"  [{tag}/HumanEval rb0] {i + 1}/50 pass@1={passed / (i + 1) * 100:.1f}%")
+        return {"n": 50, "passed": passed, "pass_at_1": round(passed / 50, 4)}
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=10)
+        except Exception:
+            proc.kill()
+        time.sleep(2.0)
+
+
 def main() -> None:
     V101_RESULTS.mkdir(parents=True, exist_ok=True)
     mmproj = MODEL_DIR / "mmproj-F16.gguf"
@@ -177,10 +255,21 @@ def main() -> None:
             draft_max_list=(None, 2),
             run_playwright_on=2,
         )
+        iq2_he = run_humaneval_rb0(iq2_gguf, "unpruned_128e_ud_iq2_xxs")
         (V101_RESULTS / "rtx3060_ud_iq2_xxs.json").write_text(
-            json.dumps({"bench_12gb": iq2_bench, "server": iq2_srv}, indent=2) + "\n",
+            json.dumps(
+                {"bench_12gb": iq2_bench, "server": iq2_srv, "humaneval_50_rb0": iq2_he},
+                indent=2,
+            )
+            + "\n",
             encoding="utf-8",
         )
+        # Also record into rtx3060_humaneval_rb0.json
+        rb0_p = V101_RESULTS / "rtx3060_humaneval_rb0.json"
+        if rb0_p.exists():
+            rb0 = json.loads(rb0_p.read_text(encoding="utf-8"))
+            rb0["unpruned_128e_UD_IQ2_XXS"] = iq2_he
+            rb0_p.write_text(json.dumps(rb0, indent=2) + "\n", encoding="utf-8")
         log("Saved results/v101/rtx3060_ud_iq2_xxs.json")
     else:
         log(f"[SKIP] {iq2_gguf} not yet downloaded")
