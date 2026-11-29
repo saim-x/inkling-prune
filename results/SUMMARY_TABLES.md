@@ -29,9 +29,36 @@
 | File | Quantization | Size (GB) | Greedy Sanity | Recommended Hardware |
 |---|---|---:|:---:|---|
 | `Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf` | `LA-Q4_Mix` | 8.86 GB | PASS | RTX 3060 12 GB + 16 GB RAM (100% VRAM + Vision + DSpark) |
-| `Inkling-2-Mini-LA-REAP-64E-IQ4_XS.gguf` | `IQ4_XS` | 7.74 GB | PASS | 10–12 GB VRAM (extra KV headroom / 32K–64K ctx) |
-| `Inkling-2-Mini-LA-REAP-64E-Q4_K_M.gguf` | `Q4_K_M` | 9.31 GB | PASS | 12–16 GB VRAM (uniform 4-bit K-quant) |
+| `Inkling-2-Mini-LA-REAP-64E-IQ4_XS.gguf` | `IQ4_XS` | 7.74 GB | PASS | 10-12 GB VRAM (extra KV headroom / 32K-64K ctx) |
+| `Inkling-2-Mini-LA-REAP-64E-Q4_K_M.gguf` | `Q4_K_M` | 9.31 GB | PASS | 12-16 GB VRAM (uniform 4-bit K-quant) |
 | `Inkling-2-Mini-LA-REAP-64E-Q8_0.gguf` | `Q8_0` | 14.81 GB | PASS | 24 GB VRAM (8-bit quality reference) |
 | `mmproj-F16.gguf` | Companion | 0.639 GB | PASS | Vision projector (F16) |
 | `dspark-Inkling-2-Mini-Q8_0.gguf` | Companion | 0.504 GB | PASS | DSpark speculative drafter (Q8_0, mainline) |
 | `imatrix.gguf` | Companion | 0.048 GB | PASS | Importance matrix (392 entries) |
+
+### Pillar 4 — RTX 3060 12 GB + 16 GB RAM `llama-bench` Telemetry
+
+| Context / Test | Prefill (tok/s) | Decode (tok/s) | Peak GPU VRAM (MiB) | Peak Host RSS (MiB) |
+|---|---:|---:|---:|---:|
+| `4K` | 1065.7 | 46.4 | 9819 | 1164 |
+| `16K` | 675.9 | 42.2 | 10175 | 1587 |
+| `32K` | 511.3 | 39.1 | 10487 | 1944 |
+| `64K` | 348.8 | 33.3 | 11551 | 2653 |
+| `pp2048_4K` | 898.5 | 45.0 | 10250 | 1164 |
+
+### Pillar 5 — DSpark Speculative Decoding Sweep (RTX 3060 12 GB, 100% VRAM)
+
+| Mode | Prose (tok/s) | New Code (tok/s) | Code Edit (tok/s) | JSON Agent (tok/s) | Mean (tok/s) | Mean Accept % | Peak VRAM (MiB) | Peak RSS (MiB) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `no_draft` | 41.6 | 42.2 | 42.0 | 42.6 | **42.1** | — | 10673 | 1274 |
+| `draft_max_2` | 42.7 | 45.1 | 46.4 | 52.4 | **46.6** | 51.6% | 12047 | 1503 |
+| `draft_max_3` | 36.9 | 42.9 | 50.7 | 51.2 | **45.4** | 45.4% | 12006 | 1507 |
+| `draft_max_4` | 35.2 | 39.4 | 41.6 | 47.4 | **40.9** | 37.2% | 12029 | 1513 |
+| `draft_max_5` | 33.7 | 38.7 | 42.6 | 48.5 | **40.9** | 32.4% | 12154 | 1524 |
+
+### Pillar 3 — Local Playwright 5-Task Pixel-Grounding Trial (RTX 3060 12 GB)
+
+| Mode | Tasks Passed | Pass Rate | Mean Latency (s/step) |
+|---|---:|---:|---:|
+| `coords` | 0/5 | 0% | 8.23 s |
+| `som` | 5/5 | 100% | 2.32 s |
