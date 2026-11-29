@@ -44,3 +44,21 @@ recipes:
       "^blk\\.2[0-3]\\.ffn_(gate|up|gate_up|down)_exps\\.weight$": "Q5_K"
       # Prelude (blk.0..5) and Early Coda (blk.18..19) experts (visited 1x): IQ4_XS
       "^blk\\.([0-5]|1[89])\\.ffn_(gate|up|gate_up|down)_exps\\.weight$": "IQ4_XS"
+
+  LA-IQ4_Mix:
+    base_quant: "IQ4_XS"
+    use_imatrix: true
+    description: "Wave 2 80E 12 GB Loop-Aware Mixed-Precision GGUF (~9.1-9.5 GB): protects 3x loop core (Q4_K) and final coda (Q4_K/Q5_K), packs 1x prelude/early-coda in IQ3_M"
+    tensor_types:
+      "^token_embd\\.weight$": "Q6_K"
+      "^output\\.weight$": "Q6_K"
+      "^blk\\.[0-9]+\\.ffn_gate_inp\\.weight$": "F32"
+      "^blk\\.[0-9]+\\.ffn_gate_inp\\.bias$": "F32"
+      "^blk\\.[0-9]+\\.attn_(q|k|v|output)\\.weight$": "Q6_K"
+      # Loop Core experts (blk.6..17, visited 3x per token): Q4_K
+      "^blk\\.([6-9]|1[0-7])\\.ffn_(gate|up|gate_up|down)_exps\\.weight$": "Q4_K"
+      # Final Coda experts (blk.20..23): Q4_K / Q5_K
+      "^blk\\.2[0-3]\\.ffn_(gate|up|gate_up)_exps\\.weight$": "Q4_K"
+      "^blk\\.2[0-3]\\.ffn_down_exps\\.weight$": "Q5_K"
+      # Prelude (blk.0..5) and Early Coda (blk.18..19) experts (visited 1x): IQ3_M
+      "^blk\\.([0-5]|1[89])\\.ffn_(gate|up|gate_up|down)_exps\\.weight$": "IQ3_M"
