@@ -25,9 +25,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as nnf
 from datasets import load_dataset
-from transformers import AutoModelForMultimodalLM, AutoProcessor
-
 from eval.run_coding_eval import generate_tool_call_prompts, validate_tool_call_response
+from transformers import AutoModelForMultimodalLM, AutoProcessor
 
 UPSTREAM_DIR = Path("/content/upstream_inkling2")
 HEALED_DIR = Path("/content/pruned_64e_healed")
@@ -50,7 +49,9 @@ def generate_chat_reply(
     txt = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
     inp = processor.tokenizer(txt, return_tensors="pt").to("cuda:0")
     out_ids = model.generate(**inp, max_new_tokens=max_new_tokens, do_sample=False)
-    gen = processor.tokenizer.decode(out_ids[0][inp["input_ids"].shape[1] :], skip_special_tokens=True)
+    gen = processor.tokenizer.decode(
+        out_ids[0][inp["input_ids"].shape[1] :], skip_special_tokens=True
+    )
     return gen.strip()
 
 
@@ -94,7 +95,12 @@ def eval_arc_challenge(model: nn.Module, tokenizer: Any, limit: int = 200) -> di
             correct += 1
         if (i + 1) % 50 == 0 or (i + 1) == n:
             log(f"    [ARC-C] {i + 1}/{n} acc={correct / (i + 1) * 100:.1f}%")
-    return {"benchmark": "ARC-Challenge", "n": n, "correct": correct, "accuracy": round(correct / n, 4)}
+    return {
+        "benchmark": "ARC-Challenge",
+        "n": n,
+        "correct": correct,
+        "accuracy": round(correct / n, 4),
+    }
 
 
 def eval_mmlu_pro(model: nn.Module, tokenizer: Any, limit: int = 150) -> dict[str, Any]:
@@ -167,7 +173,9 @@ def eval_humaneval(model: nn.Module, processor: Any, limit: int = 50) -> dict[st
         )
         reply = generate_chat_reply(model, processor, prompt, max_new_tokens=256)
         code = _extract_python_code(reply, row["prompt"])
-        test_prog = f"{row['prompt']}\npass\n\n{code}\n\n{row['test']}\ncheck({row['entry_point']})\n"
+        test_prog = (
+            f"{row['prompt']}\npass\n\n{code}\n\n{row['test']}\ncheck({row['entry_point']})\n"
+        )
         with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:
             tf.write(test_prog)
             tf_path = tf.name
