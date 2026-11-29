@@ -16,13 +16,13 @@
 
 ## Pillar 2 — Capabilities
 
-| Benchmark | Unpruned 128E (BF16) | LA-REAP-64E (Tier-1 Healed) | Notes |
+| Benchmark | Unpruned 128E (BF16 / UD-Q4_K_XL) | LA-REAP-64E (Tier-1 Healed) | Notes |
 |---|---:|---:|---|
 | ARC-Challenge (n=250) | 95.2% | 84.8% | 89.1% retention (zero-shot logprob) |
 | HellaSwag (n=200) | 64.0% | 56.5% | 88.3% retention (zero-shot logprob) |
 | MMLU-Pro 10-way (n=200) | 36.5% | 19.0% | 52.1% retention (zero-shot logprob) |
-| GSM8K (n=60) | — | **88.3%** (53/60) | `LA-Q4_Mix` GGUF (`reasoning_effort=low`) |
-| HumanEval (n=50) | — | **44.0%** (22/50) | `LA-Q4_Mix` GGUF (executed Python tests) |
+| GSM8K (n=60) | 90.0% (54/60) | **88.3%** (53/60) | `LA-Q4_Mix` vs `UD-Q4_K_XL` (`reasoning_effort=low`) |
+| HumanEval (n=50) | 56.0% (28/50) | **44.0%** (22/50) | `LA-Q4_Mix` vs `UD-Q4_K_XL` (executed Python tests) |
 
 ## Quantization Ladder (`saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF`)
 
@@ -60,5 +60,32 @@
 
 | Mode | Tasks Passed | Pass Rate | Mean Latency (s/step) |
 |---|---:|---:|---:|
-| `coords` | 0/5 | 0% | 8.23 s |
-| `som` | 5/5 | 100% | 2.32 s |
+| `coords` | 0/5 | 0% | 20.02 s |
+| `coords_norm1000` | 0/5 | 0% | 18.32 s |
+| `som` | 5/5 | 100% | 15.48 s |
+
+### Comfortable 12 GB VRAM Headroom (`LA-REAP-64E-IQ4_XS`, 7.74 GB on RTX 3060)
+
+| Configuration (`LA-REAP-64E-IQ4_XS`, 7.74 GB) | Decode / Mean (tok/s) | DSpark Accept % | Peak GPU VRAM (MiB) | Peak Host RSS (MiB) |
+|---|---:|---:|---:|---:|
+| `llama-bench 4K` | 48.5 | — | 9529 | 981 |
+| `llama-bench 16K` | 43.3 | — | 9931 | 1404 |
+| `llama-bench 32K` | 41.1 | — | 10267 | 1730 |
+| `llama-server + mmproj + no_draft (16K)` | **48.7** | — | 10201 | 1092 |
+| `llama-server + mmproj + draft_max_2 (16K)` | **50.9** | 55.3% | 11780 | 1318 |
+| `llama-server + mmproj + draft_max_3 (16K)` | **48.1** | 47.8% | 11679 | 1324 |
+
+### Head-to-Head at ~7.7-8.9 GB: Pruned 4-Bit (`LA-REAP-64E`) vs Unpruned 2-Bit (`UD-IQ2_XXS`)
+
+| Metric | Unpruned 128E `UD-Q4_K_XL` (17.63 GB) | Unpruned 128E `UD-IQ2_XXS` (8.49 GB) | Pruned 64E `LA-Q4_Mix` (8.86 GB) | Pruned 64E `IQ4_XS` (7.74 GB) |
+|---|---:|---:|---:|---:|
+| **RTX 3060 16K VRAM / RSS (`llama-bench`)** | OOM (CPU offload) | 10602 / 1639 MiB | 10175 / 1587 MiB | **9931 / 1404 MiB** |
+| **RTX 3060 `llama-server + mmproj` (`no_draft`)** | OOM | 47.3 tok/s (10744 MiB) | 42.1 tok/s (10673 MiB) | **48.7 tok/s (10201 MiB)** |
+| **RTX 3060 + DSpark (`draft_max=2`)** | Regresses | 50.4 tok/s (48.2%, 11983 MiB) | 46.6 tok/s (51.6%, 12047 MiB) | **50.9 tok/s (55.3%, 11780 MiB)** |
+| **HumanEval (n=50, `--reasoning-budget 0`)** | — | 44.0% | 46.0% | **50.0%** |
+| **GSM8K (n=60, `reasoning_effort=low`)** | 90.0% | **93.3%** | 85.0% | 86.7% |
+| **ARC-Challenge (n=250, zero-shot)** | 95.2% (BF16) | **94.4%** | 86.0% | 85.2% |
+| **HellaSwag (n=200, zero-shot)** | 64.0% (BF16) | **64.5%** | 54.0% | 48.5% |
+| **MMLU-Pro (n=200, 10-way zero-shot)** | 36.5% (BF16) | **33.5%** | 18.5% | 18.0% |
+| **Playwright `1280x800` Set-of-Marks (`som`)** | — | **5/5 (2.90s)** | 5/5 (15.48s) | **5/5 (3.01s)** |
+| **Playwright `1280x800` Raw Pixels (`coords`)** | — | **5/5 (5.29s)** | 0/5 (20.02s) | 2/5 (14.27s) |
