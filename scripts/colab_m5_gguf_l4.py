@@ -65,7 +65,13 @@ def run_stream(cmd: list[str], cwd: Path | None = None) -> None:
     last_print = time.time()
     for line in proc.stdout:
         now = time.time()
-        if any(k in line.lower() for k in ("error", "warn", "info:", "save", "chunk", "main:", "quant", "gguf", "%")) or (now - last_print) > 10:
+        if (
+            any(
+                k in line.lower()
+                for k in ("error", "warn", "info:", "save", "chunk", "main:", "quant", "gguf", "%")
+            )
+            or (now - last_print) > 10
+        ):
             print("  " + line, end="", flush=True)
             last_print = now
     rc = proc.wait()
@@ -112,12 +118,33 @@ def main() -> None:
 
     # 1. Clone & build pinned llama.cpp with CUDA
     if not LLAMA_DIR.exists():
-        run_stream(["git", "clone", "--depth", "20", "https://github.com/ggml-org/llama.cpp.git", str(LLAMA_DIR)])
+        run_stream(
+            [
+                "git",
+                "clone",
+                "--depth",
+                "20",
+                "https://github.com/ggml-org/llama.cpp.git",
+                str(LLAMA_DIR),
+            ]
+        )
     run_stream(["git", "fetch", "--depth", "1", "origin", PINNED_LLAMA_CPP_SHA], cwd=LLAMA_DIR)
     run_stream(["git", "checkout", PINNED_LLAMA_CPP_SHA], cwd=LLAMA_DIR)
 
     # Install gguf python package from pinned llama.cpp
-    run_stream([sys.executable, "-m", "pip", "install", "-q", "-e", str(LLAMA_DIR / "gguf-py"), "sentencepiece", "protobuf"])
+    run_stream(
+        [
+            sys.executable,
+            "-m",
+            "pip",
+            "install",
+            "-q",
+            "-e",
+            str(LLAMA_DIR / "gguf-py"),
+            "sentencepiece",
+            "protobuf",
+        ]
+    )
 
     build_dir = LLAMA_DIR / "build"
     bin_dir = build_dir / "bin"
@@ -251,7 +278,9 @@ def main() -> None:
             )
             checks.append(res.to_dict())
             all_ok = all_ok and res.passed
-            log(f"  [SANITY {r_name}] passed={res.passed} ent={res.char_entropy:.2f} out={res.sample_output[:90]!r}")
+            log(
+                f"  [SANITY {r_name}] passed={res.passed} ent={res.char_entropy:.2f} out={res.sample_output[:90]!r}"
+            )
 
         quant_report["quants"][r_name] = {
             "file": out_gguf.name,
@@ -318,7 +347,9 @@ def main() -> None:
     log(f"M6a DSpark smoke rc={dspark_proc.returncode} | stderr tail:\n{dspark_proc.stderr[-600:]}")
 
     # Fast CUDA llama-server generative Pillar 2 eval (GSM8K, HumanEval, ToolCall-JSON + Vision) on LA-Q4_Mix
-    log("Starting temporary L4 llama-server on LA-Q4_Mix + mmproj + DSpark for fast generative Pillar 2 eval...")
+    log(
+        "Starting temporary L4 llama-server on LA-Q4_Mix + mmproj + DSpark for fast generative Pillar 2 eval..."
+    )
     llama_server = bin_dir / "llama-server"
     srv_proc = subprocess.Popen(
         [
@@ -362,8 +393,10 @@ def main() -> None:
         import re
         import tempfile
         import urllib.request
+
         from datasets import load_dataset
         from eval.run_coding_eval import generate_tool_call_prompts, validate_tool_call_response
+
         from inkling_prune.calibration.loader import generate_synthetic_ui_image
 
         # Wait for health
@@ -379,9 +412,16 @@ def main() -> None:
         if not ready:
             raise RuntimeError("L4 llama-server failed to become healthy within 90s")
 
-        def _chat(messages: list[dict[str, Any]], max_tokens: int = 384) -> tuple[str, dict[str, Any]]:
+        def _chat(
+            messages: list[dict[str, Any]], max_tokens: int = 384
+        ) -> tuple[str, dict[str, Any]]:
             body = json.dumps(
-                {"model": "inkling2", "temperature": 0.0, "max_tokens": max_tokens, "messages": messages}
+                {
+                    "model": "inkling2",
+                    "temperature": 0.0,
+                    "max_tokens": max_tokens,
+                    "messages": messages,
+                }
             ).encode("utf-8")
             req = urllib.request.Request(
                 "http://127.0.0.1:8089/v1/chat/completions",
@@ -397,14 +437,19 @@ def main() -> None:
         gen_eval: dict[str, Any] = {}
 
         # A) Vision image sanity check via mmproj-F16.gguf
-        vis_img, _ = generate_synthetic_ui_image(WORK / "m6a_vis_test.png", seed=1234, width=640, height=360)
+        vis_img, _ = generate_synthetic_ui_image(
+            WORK / "m6a_vis_test.png", seed=1234, width=640, height=360
+        )
         b64 = base64.b64encode(vis_img.read_bytes()).decode("ascii")
         v_reply, v_tim = _chat(
             [
                 {
                     "role": "user",
                     "content": [
-                        {"type": "text", "text": "List the exact button labels visible in this UI screenshot."},
+                        {
+                            "type": "text",
+                            "text": "List the exact button labels visible in this UI screenshot.",
+                        },
                         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
                     ],
                 }
@@ -414,11 +459,14 @@ def main() -> None:
         gen_eval["m6a_vision_smoke"] = {
             "reply": v_reply[:300],
             "contains_expected_button": any(
-                lbl.lower() in v_reply.lower() for lbl in ("Submit Order", "Save Draft", "Run Tests", "Export CSV")
+                lbl.lower() in v_reply.lower()
+                for lbl in ("Submit Order", "Save Draft", "Run Tests", "Export CSV")
             ),
             "timings": v_tim,
         }
-        log(f"  [M6a Vision] ok={gen_eval['m6a_vision_smoke']['contains_expected_button']} reply={v_reply[:120]!r}")
+        log(
+            f"  [M6a Vision] ok={gen_eval['m6a_vision_smoke']['contains_expected_button']} reply={v_reply[:120]!r}"
+        )
 
         # B) GSM8K (60 test items)
         ds_g = load_dataset("openai/gsm8k", "main", split="test")
@@ -427,7 +475,12 @@ def main() -> None:
             row = ds_g[i]
             gold = row["answer"].split("####")[-1].strip().replace(",", "")
             rep, _ = _chat(
-                [{"role": "user", "content": f"Solve concisely and end with '#### <number>'.\n\n{row['question']}"}],
+                [
+                    {
+                        "role": "user",
+                        "content": f"Solve concisely and end with '#### <number>'.\n\n{row['question']}",
+                    }
+                ],
                 max_tokens=512,
             )
             tail = rep.split("####")[-1] if "####" in rep else rep
@@ -435,7 +488,7 @@ def main() -> None:
             if nums and nums[-1] == gold:
                 c_g += 1
             if (i + 1) % 20 == 0:
-                log(f"  [L4 GGUF GSM8K] {i+1}/60 = {c_g/(i+1)*100:.1f}%")
+                log(f"  [L4 GGUF GSM8K] {i + 1}/60 = {c_g / (i + 1) * 100:.1f}%")
         gen_eval["gsm8k_60"] = {"n": 60, "correct": c_g, "accuracy": round(c_g / 60, 4)}
 
         # C) HumanEval (50 items with real Python execution)
@@ -444,7 +497,13 @@ def main() -> None:
         for i in range(50):
             row = ds_he[i]
             rep, _ = _chat(
-                [{"role": "user", "content": "Complete this Python function inside ```python```.\n\n" + row["prompt"]}],
+                [
+                    {
+                        "role": "user",
+                        "content": "Complete this Python function inside ```python```.\n\n"
+                        + row["prompt"],
+                    }
+                ],
                 max_tokens=512,
             )
             if "```python" in rep:
@@ -454,7 +513,9 @@ def main() -> None:
             else:
                 body = rep
             code = body if "def " in body else row["prompt"] + "\n" + body
-            prog = f"{row['prompt']}\npass\n\n{code}\n\n{row['test']}\ncheck({row['entry_point']})\n"
+            prog = (
+                f"{row['prompt']}\npass\n\n{code}\n\n{row['test']}\ncheck({row['entry_point']})\n"
+            )
             with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:
                 tf.write(prog)
                 tf_p = tf.name
@@ -467,7 +528,7 @@ def main() -> None:
             finally:
                 Path(tf_p).unlink(missing_ok=True)
             if (i + 1) % 10 == 0:
-                log(f"  [L4 GGUF HumanEval] {i+1}/50 pass@1={p_he/(i+1)*100:.1f}%")
+                log(f"  [L4 GGUF HumanEval] {i + 1}/50 pass@1={p_he / (i + 1) * 100:.1f}%")
         gen_eval["humaneval_50"] = {"n": 50, "passed": p_he, "pass_at_1": round(p_he / 50, 4)}
 
         # D) Tool-Calling JSON Schema Adherence (100 prompts)
@@ -475,16 +536,25 @@ def main() -> None:
         vj, vs = 0, 0
         for i, item in enumerate(t_prompts):
             rep, _ = _chat([{"role": "user", "content": item["prompt"]}], max_tokens=256)
-            ok_j, ok_s = validate_tool_call_response(rep, item["expected_tool"], item["required_args"])
+            ok_j, ok_s = validate_tool_call_response(
+                rep, item["expected_tool"], item["required_args"]
+            )
             if not ok_s:
                 m = re.findall(r"\{[^{}]*\"arguments\"[^{}]*\{[^{}]*\}[^{}]*\}", rep, flags=re.S)
                 if m:
-                    ok_j, ok_s = validate_tool_call_response(m[-1], item["expected_tool"], item["required_args"])
+                    ok_j, ok_s = validate_tool_call_response(
+                        m[-1], item["expected_tool"], item["required_args"]
+                    )
             vj += int(ok_j)
             vs += int(ok_s)
             if (i + 1) % 25 == 0:
-                log(f"  [L4 GGUF ToolJSON] {i+1}/100 schema={vs/(i+1)*100:.1f}%")
-        gen_eval["tool_json_100"] = {"n": 100, "valid_json": vj, "valid_schema": vs, "adherence_rate": round(vs / 100, 4)}
+                log(f"  [L4 GGUF ToolJSON] {i + 1}/100 schema={vs / (i + 1) * 100:.1f}%")
+        gen_eval["tool_json_100"] = {
+            "n": 100,
+            "valid_json": vj,
+            "valid_schema": vs,
+            "adherence_rate": round(vs / 100, 4),
+        }
 
         quant_report["m6a_generative_eval"] = gen_eval
     finally:
