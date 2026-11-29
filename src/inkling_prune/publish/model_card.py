@@ -93,6 +93,9 @@ def _format_eval_section(eval_summary: dict[str, Any] | None) -> str:
             )
         )
 
+    if eval_summary.get("v101_markdown"):
+        sections.append(str(eval_summary["v101_markdown"]).strip())
+
     return "\n\n".join(sections) if sections else "_No verified benchmark records provided._"
 
 
@@ -140,7 +143,8 @@ hf download {spec.repo_id} --local-dir ./{spec.variant_name}
 
 ## Honest Limitations
 
-- Uniform 50% expert pruning trades away long-tail encyclopedic trivia and ultra-rare languages in exchange for fitting 100% natively in 12 GB VRAM with zero CPU offload.
+- Uniform 50% expert pruning (`128 → 64`, on top of Thinking Machines' mid-training `384 → 128` pruning) trades away long-tail encyclopedic trivia (`MMLU-Pro`) and raw uncalibrated pixel-coordinate regression (`coords`) in exchange for fitting 100% natively in 12 GB VRAM with native `NVFP4/MXFP8` safetensors, higher non-reasoning direct coding (`50.0%` vs `44.0%` HumanEval `--reasoning-budget 0` on `IQ4_XS` vs unpruned `UD-IQ2_XXS`), higher DSpark acceptance (`55.3%` vs `48.2%`), and `543–671 MiB` lower VRAM.
+- For browser grounding with `LA-REAP-64E`, use **Set-of-Marks (`som`, `5/5 = 100%` @ `3.01 s/step` on `IQ4_XS`)** rather than raw `(x, y)` coordinate regression.
 - Verify `SHA256SUMS` and inspect `pruning_manifest.json` for exact per-layer retained expert indices and decontamination logs.
 
 ## License & Attribution
@@ -208,9 +212,16 @@ llama-server \\
   --cache-ram 0 --jinja --port 8080
 ```
 
+> **Windows 11 12 GB Headroom Tip:** On Windows 11 desktops (~550 MiB OS VRAM overhead), swapping `LA-Q4_Mix` (`8.86 GB`) for **`IQ4_XS` (`7.74 GB`)** cuts total GPU VRAM to `11,780 MiB` (`≤ 11,234 MiB` server allocation) with `mmproj-F16` + DSpark active, raises DSpark throughput to **`50.94 tok/s`** (`58.0 tok/s` code editing, `55.3%` acceptance), keeps Host RAM at **`1.29 GB`**, and achieves **`5/5 (100%)` Set-of-Marks vision @ `3.01 s/step`**.
+
 ## Verified Evaluation & Telemetry
 
 {eval_md}
+
+## Honest Limitations
+
+- Compare the `v1.0.1` head-to-head table above before choosing between **pruned 4-bit (`LA-REAP-64E-IQ4_XS`, `7.74 GB`)** and **unpruned 2-bit (`UD-IQ2_XXS`, `8.49 GB`)**: `UD-IQ2_XXS` retains higher encyclopedic trivia (`ARC-C 94.4%`, `MMLU-Pro 33.5%`, `GSM8K 93.3%`, raw pixel `coords 5/5`), while `LA-REAP-64E-IQ4_XS` wins on direct non-reasoning coding (`HumanEval --reasoning-budget 0`: `50.0%` vs `44.0%`), DSpark acceptance (`55.3%` vs `48.2%`), peak throughput (`50.94` vs `50.37 tok/s`), and tighter 12 GB VRAM / 16 GB RAM headroom (`-543` to `-671 MiB` VRAM, `1.07–1.29 GB` Host RSS).
+- Always pass `-np 1 -lm none` on 16 GB RAM Windows systems to avoid Windows `mmap` working-set inflation (~9.7 GB -> ~1.3 GB).
 
 ## License & Attribution
 
