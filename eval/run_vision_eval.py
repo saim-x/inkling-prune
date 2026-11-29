@@ -195,7 +195,7 @@ def run_playwright_vision_suite(
                 json={
                     "model": "inkling-2-mini",
                     "temperature": 0.0,
-                    "max_tokens": 128,
+                    "max_tokens": 512,
                     "chat_template_kwargs": {"reasoning_effort": "none"},
                     "messages": [
                         {
