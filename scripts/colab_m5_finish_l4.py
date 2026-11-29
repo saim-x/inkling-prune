@@ -17,8 +17,8 @@ from typing import Any
 
 import torch
 from datasets import load_dataset
-
 from eval.run_coding_eval import generate_tool_call_prompts, validate_tool_call_response
+
 from inkling_prune.calibration.loader import generate_synthetic_ui_image
 from inkling_prune.gguf.sanity import DEFAULT_GREEDY_PROMPTS, run_llama_cli_sanity
 from inkling_prune.pruning.manifest import write_sha256sums
@@ -79,7 +79,9 @@ def main() -> None:
         assert res.passed, f"Sanity failed on {p.name}: {res.reasons}"
 
     # 1. Fixed M6a DSpark smoke test with explicit -c 8192
-    log("Running M6a DSpark smoke test on L4 (-c 8192 --spec-type draft-dspark --spec-draft-n-max 3)...")
+    log(
+        "Running M6a DSpark smoke test on L4 (-c 8192 --spec-type draft-dspark --spec-draft-n-max 3)..."
+    )
     dspark_cmd = [
         str(llama_cli),
         "-m",
@@ -199,14 +201,19 @@ def main() -> None:
         gen_eval: dict[str, Any] = {}
 
         # A) Vision + DSpark telemetry
-        vis_img, _ = generate_synthetic_ui_image(WORK / "m6a_vis_test.png", seed=1234, width=640, height=360)
+        vis_img, _ = generate_synthetic_ui_image(
+            WORK / "m6a_vis_test.png", seed=1234, width=640, height=360
+        )
         b64 = base64.b64encode(vis_img.read_bytes()).decode("ascii")
         v_reply, v_tim = _chat(
             [
                 {
                     "role": "user",
                     "content": [
-                        {"type": "text", "text": "List the exact button labels visible in this UI screenshot."},
+                        {
+                            "type": "text",
+                            "text": "List the exact button labels visible in this UI screenshot.",
+                        },
                         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
                     ],
                 }
@@ -217,7 +224,8 @@ def main() -> None:
         gen_eval["m6a_vision_smoke"] = {
             "reply": v_reply[:300],
             "contains_expected_button": any(
-                lbl.lower() in v_reply.lower() for lbl in ("Submit Order", "Save Draft", "Run Tests", "Export CSV")
+                lbl.lower() in v_reply.lower()
+                for lbl in ("Submit Order", "Save Draft", "Run Tests", "Export CSV")
             ),
             "timings": v_tim,
         }
@@ -235,7 +243,12 @@ def main() -> None:
             gold = row["answer"].split("####")[-1].strip().replace(",", "")
             try:
                 rep, _ = _chat(
-                    [{"role": "user", "content": f"Solve concisely and end with '#### <number>'.\n\n{row['question']}"}],
+                    [
+                        {
+                            "role": "user",
+                            "content": f"Solve concisely and end with '#### <number>'.\n\n{row['question']}",
+                        }
+                    ],
                     max_tokens=768,
                     reasoning_effort="low",
                 )
@@ -246,7 +259,7 @@ def main() -> None:
             except Exception as e:
                 log(f"    [WARN] GSM8K #{i} err: {e}")
             if (i + 1) % 20 == 0:
-                log(f"  [L4 GGUF GSM8K] {i+1}/60 = {c_g/(i+1)*100:.1f}%")
+                log(f"  [L4 GGUF GSM8K] {i + 1}/60 = {c_g / (i + 1) * 100:.1f}%")
         gen_eval["gsm8k_60"] = {"n": 60, "correct": c_g, "accuracy": round(c_g / 60, 4)}
 
         # C) HumanEval (50 items, reasoning_effort="none" so full code emits cleanly!)
@@ -259,7 +272,13 @@ def main() -> None:
             row = ds_he[i]
             try:
                 rep, tim = _chat(
-                    [{"role": "user", "content": "Complete this Python function cleanly inside ```python```.\n\n" + row["prompt"]}],
+                    [
+                        {
+                            "role": "user",
+                            "content": "Complete this Python function cleanly inside ```python```.\n\n"
+                            + row["prompt"],
+                        }
+                    ],
                     max_tokens=512,
                     reasoning_effort="none",
                 )
@@ -287,7 +306,7 @@ def main() -> None:
             except Exception as e:
                 log(f"    [WARN] HumanEval #{i} err: {e}")
             if (i + 1) % 10 == 0:
-                log(f"  [L4 GGUF HumanEval] {i+1}/50 pass@1={p_he/(i+1)*100:.1f}%")
+                log(f"  [L4 GGUF HumanEval] {i + 1}/50 pass@1={p_he / (i + 1) * 100:.1f}%")
         gen_eval["humaneval_50"] = {
             "n": 50,
             "passed": p_he,
@@ -295,7 +314,9 @@ def main() -> None:
             "l4_dspark_mean_tok_s": round(sum(tps_samples) / max(len(tps_samples), 1), 2),
             "l4_dspark_draft_n": draft_n_tot,
             "l4_dspark_draft_accepted": draft_acc_tot,
-            "l4_dspark_acceptance_rate": round(draft_acc_tot / draft_n_tot, 4) if draft_n_tot else None,
+            "l4_dspark_acceptance_rate": round(draft_acc_tot / draft_n_tot, 4)
+            if draft_n_tot
+            else None,
         }
 
         # D) Tool-Calling JSON Schema Adherence (100 prompts, reasoning_effort="none")
@@ -303,19 +324,34 @@ def main() -> None:
         vj, vs = 0, 0
         for i, item in enumerate(t_prompts):
             try:
-                rep, _ = _chat([{"role": "user", "content": item["prompt"]}], max_tokens=200, reasoning_effort="none")
-                ok_j, ok_s = validate_tool_call_response(rep, item["expected_tool"], item["required_args"])
+                rep, _ = _chat(
+                    [{"role": "user", "content": item["prompt"]}],
+                    max_tokens=200,
+                    reasoning_effort="none",
+                )
+                ok_j, ok_s = validate_tool_call_response(
+                    rep, item["expected_tool"], item["required_args"]
+                )
                 if not ok_s:
-                    m = re.findall(r"\{[^{}]*\"arguments\"[^{}]*\{[^{}]*\}[^{}]*\}", rep, flags=re.S)
+                    m = re.findall(
+                        r"\{[^{}]*\"arguments\"[^{}]*\{[^{}]*\}[^{}]*\}", rep, flags=re.S
+                    )
                     if m:
-                        ok_j, ok_s = validate_tool_call_response(m[-1], item["expected_tool"], item["required_args"])
+                        ok_j, ok_s = validate_tool_call_response(
+                            m[-1], item["expected_tool"], item["required_args"]
+                        )
                 vj += int(ok_j)
                 vs += int(ok_s)
             except Exception as e:
                 log(f"    [WARN] ToolJSON #{i} err: {e}")
             if (i + 1) % 25 == 0:
-                log(f"  [L4 GGUF ToolJSON] {i+1}/100 schema={vs/(i+1)*100:.1f}%")
-        gen_eval["tool_json_100"] = {"n": 100, "valid_json": vj, "valid_schema": vs, "adherence_rate": round(vs / 100, 4)}
+                log(f"  [L4 GGUF ToolJSON] {i + 1}/100 schema={vs / (i + 1) * 100:.1f}%")
+        gen_eval["tool_json_100"] = {
+            "n": 100,
+            "valid_json": vj,
+            "valid_schema": vs,
+            "adherence_rate": round(vs / 100, 4),
+        }
 
         quant_report["m6a_generative_eval"] = gen_eval
     finally:
