@@ -1,0 +1,47 @@
+{
+  "label": "draft_max_2",
+  "workloads": {
+    "prose": {
+      "completion_tokens": 256,
+      "wall_s": 8.876,
+      "decode_tok_s": 42.68,
+      "draft_n": 264,
+      "draft_n_accepted": 123,
+      "acceptance_rate": 0.4659
+    },
+    "new_code": {
+      "completion_tokens": 256,
+      "wall_s": 6.128,
+      "decode_tok_s": 45.07,
+      "draft_n": 255,
+      "draft_n_accepted": 126,
+      "acceptance_rate": 0.4941
+    },
+    "code_editing": {
+      "completion_tokens": 256,
+      "wall_s": 6.276,
+      "decode_tok_s": 46.38,
+      "draft_n": 251,
+      "draft_n_accepted": 129,
+      "acceptance_rate": 0.5139
+    },
+    "json_agent": {
+      "completion_tokens": 199,
+      "wall_s": 4.193,
+      "decode_tok_s": 52.4,
+      "draft_n": 176,
+      "draft_n_accepted": 110,
+      "acceptance_rate": 0.625
+    }
+  },
+  "telemetry": {
+    "duration_s": 25.484,
+    "sample_count": 232,
+    "peak_gpu_vram_mib": 12047.24,
+    "mean_gpu_vram_mib": 12029.4,
+    "gpu_vram_total_mib": 12288.0,
+    "peak_host_process_rss_mib": 1502.64,
+    "mean_host_process_rss_mib": 1479.37,
+    "peak_host_system_used_mib": 7316.76
+  }
+}
