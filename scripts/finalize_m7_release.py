@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from eval.summarize_tables import render_m6b_tables, summarize_results_dir
+from eval.summarize_tables import render_m6b_tables, render_v101_tables, summarize_results_dir
 from huggingface_hub import HfApi
 
 from inkling_prune.publish.hf_upload import set_repo_visibility
@@ -117,10 +117,13 @@ def main() -> None:
     # Strip top heading from summary_md when embedding in README
     summary_body = "\n".join(summary_md.splitlines()[1:]).strip()
 
-    # 2. Update docs/TECHNICAL_REPORT.md M6b section & README.md
+    # 2. Update docs/TECHNICAL_REPORT.md M6b + v1.0.1 section & README.md
     m6b_md, _ = render_m6b_tables(RESULTS_DIR)
+    v101_md, _ = render_v101_tables(RESULTS_DIR)
     if m6b_md:
         m6b_block = m6b_md + "\n\n![RTX 3060 12 GB DSpark Speedup](figures/dspark_speedup.png)"
+        if v101_md:
+            m6b_block += "\n\n" + v101_md
         inject_block(
             REPO_ROOT / "docs" / "TECHNICAL_REPORT.md",
             "<!-- M6B_RESULTS_START -->",
