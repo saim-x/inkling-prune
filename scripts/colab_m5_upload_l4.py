@@ -17,8 +17,8 @@ from typing import Any
 
 import torch
 from datasets import load_dataset
-
 from eval.run_coding_eval import generate_tool_call_prompts, validate_tool_call_response
+
 from inkling_prune.calibration.loader import generate_synthetic_ui_image
 from inkling_prune.pruning.manifest import write_sha256sums
 from inkling_prune.publish.hf_upload import upload_directory_to_hf
@@ -70,7 +70,18 @@ def start_server(
     if mmproj_path is not None:
         cmd.extend(["--mmproj", str(mmproj_path)])
     if dspark_path is not None:
-        cmd.extend(["--model-draft", str(dspark_path), "--spec-type", "draft-dspark", "--spec-draft-n-max", "3", "-ngld", "99"])
+        cmd.extend(
+            [
+                "--model-draft",
+                str(dspark_path),
+                "--spec-type",
+                "draft-dspark",
+                "--spec-draft-n-max",
+                "3",
+                "-ngld",
+                "99",
+            ]
+        )
     proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, text=True)
     for _ in range(90):
         try:
@@ -153,14 +164,19 @@ def main() -> None:
     log("Running M6a Vision + DSpark smoke on L4...")
     srv = start_server(llama_server, la_mix_path, mmproj_path=mmproj_path, dspark_path=dspark_path)
     try:
-        vis_img, _ = generate_synthetic_ui_image(WORK / "m6a_vis_test.png", seed=1234, width=640, height=360)
+        vis_img, _ = generate_synthetic_ui_image(
+            WORK / "m6a_vis_test.png", seed=1234, width=640, height=360
+        )
         b64 = base64.b64encode(vis_img.read_bytes()).decode("ascii")
         v_reply, v_tim = chat_req(
             [
                 {
                     "role": "user",
                     "content": [
-                        {"type": "text", "text": "List the exact button labels visible in this UI screenshot."},
+                        {
+                            "type": "text",
+                            "text": "List the exact button labels visible in this UI screenshot.",
+                        },
                         {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
                     ],
                 }
@@ -169,7 +185,10 @@ def main() -> None:
             reasoning_effort="none",
         )
         quant_report["m6a_vision_dspark_smoke"] = {
-            "passed": all(lbl.lower() in v_reply.lower() for lbl in ("Submit Order", "Save Draft", "Run Tests")),
+            "passed": all(
+                lbl.lower() in v_reply.lower()
+                for lbl in ("Submit Order", "Save Draft", "Run Tests")
+            ),
             "reply": v_reply[:300],
             "tok_s": round(float(v_tim.get("predicted_per_second", 0.0)), 2),
             "draft_n": int(v_tim.get("draft_n", 0)),
@@ -184,7 +203,9 @@ def main() -> None:
         srv.wait(timeout=10)
 
     # 2. Clean non-draft llama-server for rock-solid Pillar 2 generative evals (GSM8K + HumanEval + ToolJSON)
-    log("Running Pillar 2 generative evals (GSM8K 60 + HumanEval 50 + ToolJSON 100) on LA-Q4_Mix...")
+    log(
+        "Running Pillar 2 generative evals (GSM8K 60 + HumanEval 50 + ToolJSON 100) on LA-Q4_Mix..."
+    )
     srv = start_server(llama_server, la_mix_path)
     gen_eval: dict[str, Any] = {}
     try:
@@ -196,7 +217,12 @@ def main() -> None:
             gold = row["answer"].split("####")[-1].strip().replace(",", "")
             try:
                 rep, _ = chat_req(
-                    [{"role": "user", "content": f"Solve concisely and end with '#### <number>'.\n\n{row['question']}"}],
+                    [
+                        {
+                            "role": "user",
+                            "content": f"Solve concisely and end with '#### <number>'.\n\n{row['question']}",
+                        }
+                    ],
                     max_tokens=768,
                     reasoning_effort="low",
                     timeout=90,
@@ -208,7 +234,7 @@ def main() -> None:
             except Exception as e:
                 log(f"  [WARN] GSM8K #{i}: {e}")
             if (i + 1) % 20 == 0:
-                log(f"  [GSM8K] {i+1}/60 = {c_g/(i+1)*100:.1f}%")
+                log(f"  [GSM8K] {i + 1}/60 = {c_g / (i + 1) * 100:.1f}%")
         gen_eval["gsm8k_60"] = {"n": 60, "correct": c_g, "accuracy": round(c_g / 60, 4)}
 
         # HumanEval (50) with reasoning_effort="low", max_tokens=1024
@@ -252,7 +278,7 @@ def main() -> None:
             except Exception as e:
                 log(f"  [WARN] HumanEval #{i}: {e}")
             if (i + 1) % 10 == 0:
-                log(f"  [HumanEval] {i+1}/50 pass@1={p_he/(i+1)*100:.1f}%")
+                log(f"  [HumanEval] {i + 1}/50 pass@1={p_he / (i + 1) * 100:.1f}%")
         gen_eval["humaneval_50"] = {"n": 50, "passed": p_he, "pass_at_1": round(p_he / 50, 4)}
 
         # ToolCall-JSON (100)
@@ -266,18 +292,29 @@ def main() -> None:
                     reasoning_effort="none",
                     timeout=45,
                 )
-                ok_j, ok_s = validate_tool_call_response(rep, item["expected_tool"], item["required_args"])
+                ok_j, ok_s = validate_tool_call_response(
+                    rep, item["expected_tool"], item["required_args"]
+                )
                 if not ok_s:
-                    m = re.findall(r"\{[^{}]*\"arguments\"[^{}]*\{[^{}]*\}[^{}]*\}", rep, flags=re.S)
+                    m = re.findall(
+                        r"\{[^{}]*\"arguments\"[^{}]*\{[^{}]*\}[^{}]*\}", rep, flags=re.S
+                    )
                     if m:
-                        ok_j, ok_s = validate_tool_call_response(m[-1], item["expected_tool"], item["required_args"])
+                        ok_j, ok_s = validate_tool_call_response(
+                            m[-1], item["expected_tool"], item["required_args"]
+                        )
                 vj += int(ok_j)
                 vs += int(ok_s)
             except Exception as e:
                 log(f"  [WARN] ToolJSON #{i}: {e}")
             if (i + 1) % 25 == 0:
-                log(f"  [ToolJSON] {i+1}/100 schema={vs/(i+1)*100:.1f}%")
-        gen_eval["tool_json_100"] = {"n": 100, "valid_json": vj, "valid_schema": vs, "adherence_rate": round(vs / 100, 4)}
+                log(f"  [ToolJSON] {i + 1}/100 schema={vs / (i + 1) * 100:.1f}%")
+        gen_eval["tool_json_100"] = {
+            "n": 100,
+            "valid_json": vj,
+            "valid_schema": vs,
+            "adherence_rate": round(vs / 100, 4),
+        }
     finally:
         srv.terminate()
         srv.wait(timeout=10)
