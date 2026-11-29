@@ -19,12 +19,10 @@ import json
 import math
 import os
 import shutil
-import sys
 import time
 from pathlib import Path
 from typing import Any
 
-import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as nnf
@@ -111,7 +109,9 @@ def collect_streaming_texts(
             parts = []
             for item in val:
                 if isinstance(item, dict):
-                    parts.append(f"{item.get('from', item.get('role', ''))}: {item.get('value', item.get('content', ''))}")
+                    parts.append(
+                        f"{item.get('from', item.get('role', ''))}: {item.get('value', item.get('content', ''))}"
+                    )
                 else:
                     parts.append(str(item))
             text = "\n".join(parts)
@@ -163,7 +163,11 @@ def build_calibration_corpus(
     ]:
         try:
             code_texts, rem = collect_streaming_texts(ds_name, cfg, split, field, n_code, dec)
-            stats["sources"]["code_swe"] = {"dataset": ds_name, "count": len(code_texts), "removed": rem}
+            stats["sources"]["code_swe"] = {
+                "dataset": ds_name,
+                "count": len(code_texts),
+                "removed": rem,
+            }
             stats["total_removed_contaminated"] += rem
             break
         except Exception as e:
@@ -180,25 +184,44 @@ def build_calibration_corpus(
         ("openai/gsm8k", "main", "train", "answer"),
     ]:
         try:
-            math_texts, rem = collect_streaming_texts(ds_name, cfg, split, field, n_math, dec, min_chars=80)
-            stats["sources"]["reasoning_math"] = {"dataset": ds_name, "count": len(math_texts), "removed": rem}
+            math_texts, rem = collect_streaming_texts(
+                ds_name, cfg, split, field, n_math, dec, min_chars=80
+            )
+            stats["sources"]["reasoning_math"] = {
+                "dataset": ds_name,
+                "count": len(math_texts),
+                "removed": rem,
+            }
             stats["total_removed_contaminated"] += rem
             break
         except Exception as e:
             log(f"  [WARN] math source {ds_name} failed: {e}")
     for i, t in enumerate(math_texts):
-        samples.append({"id": f"math_{i}", "modality": "text", "source": "reasoning_math", "text": t})
+        samples.append(
+            {"id": f"math_{i}", "modality": "text", "source": "reasoning_math", "text": t}
+        )
 
     # 4. Structured Tool-Calling (10% -> 24)
     n_tool = round(total_samples * 0.10)
     tool_texts: list[str] = []
     for ds_name, cfg, split, field in [
-        ("NousResearch/hermes-function-calling-v1", "func_calling_singleturn", "train", "conversations"),
+        (
+            "NousResearch/hermes-function-calling-v1",
+            "func_calling_singleturn",
+            "train",
+            "conversations",
+        ),
         ("glaiveai/glaive-function-calling-v2", None, "train", "chat"),
     ]:
         try:
-            tool_texts, rem = collect_streaming_texts(ds_name, cfg, split, field, n_tool, dec, min_chars=80)
-            stats["sources"]["tool_calling"] = {"dataset": ds_name, "count": len(tool_texts), "removed": rem}
+            tool_texts, rem = collect_streaming_texts(
+                ds_name, cfg, split, field, n_tool, dec, min_chars=80
+            )
+            stats["sources"]["tool_calling"] = {
+                "dataset": ds_name,
+                "count": len(tool_texts),
+                "removed": rem,
+            }
             stats["total_removed_contaminated"] += rem
             break
         except Exception as e:
@@ -208,7 +231,11 @@ def build_calibration_corpus(
             f'User: Call search_repo for module_{i}.\nAssistant: {{"tool": "search_repo", "arguments": {{"query": "module_{i}", "limit": {5 + i % 10}}}}}'
             for i in range(n_tool)
         ]
-        stats["sources"]["tool_calling"] = {"dataset": "synthetic_fallback", "count": len(tool_texts), "removed": 0}
+        stats["sources"]["tool_calling"] = {
+            "dataset": "synthetic_fallback",
+            "count": len(tool_texts),
+            "removed": 0,
+        }
     for i, t in enumerate(tool_texts):
         samples.append({"id": f"tool_{i}", "modality": "text", "source": "tool_calling", "text": t})
 
@@ -232,7 +259,9 @@ def build_calibration_corpus(
         )
     stats["sources"]["multimodal_ui"] = {"count": n_vis, "removed": 0}
     stats["total_samples"] = len(samples)
-    log(f"Calibration corpus ready: {len(samples)} samples ({n_vis} multimodal vision), removed={stats['total_removed_contaminated']} contaminated")
+    log(
+        f"Calibration corpus ready: {len(samples)} samples ({n_vis} multimodal vision), removed={stats['total_removed_contaminated']} contaminated"
+    )
     return samples, stats
 
 
@@ -268,7 +297,9 @@ def build_heldout_eval_inputs(processor: Any, image_dir: Path) -> list[dict[str,
                 ],
             }
         ]
-        chat_text = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        chat_text = processor.apply_chat_template(
+            messages, tokenize=False, add_generation_prompt=True
+        )
         proc_out = processor(text=[chat_text], images=[img], return_tensors="pt")
         eval_items.append({"domain": "vision_ui", "inputs": dict(proc_out)})
 
@@ -298,7 +329,9 @@ def build_healing_batches(
         chunk = all_ids[i * seq_len : (i + 1) * seq_len]
         if len(chunk) == seq_len:
             batches.append(torch.tensor(chunk, dtype=torch.long).unsqueeze(0))
-    log(f"Tier-1 healing corpus ready: {len(batches)} sequences x {seq_len} tokens ({len(batches)*seq_len:,} tokens)")
+    log(
+        f"Tier-1 healing corpus ready: {len(batches)} sequences x {seq_len} tokens ({len(batches) * seq_len:,} tokens)"
+    )
     return batches
 
 
@@ -351,7 +384,9 @@ def profile_la_reap(
                 final_hidden_states = torch.zeros_like(hidden_states, dtype=torch.float32)
 
                 with torch.no_grad():
-                    expert_mask = nnf.one_hot(top_k_index, num_classes=mod.num_experts + 1).permute(2, 1, 0)
+                    expert_mask = nnf.one_hot(top_k_index, num_classes=mod.num_experts + 1).permute(
+                        2, 1, 0
+                    )
                     expert_hit = torch.greater(expert_mask.sum(dim=(-1, -2)), 0).nonzero()
 
                 layer_stats = acc.layers[layer_id]
@@ -386,7 +421,9 @@ def profile_la_reap(
                             layer_stats.vision_token_counts[pass_idx, e_id] += v_cnt
 
                     weighted_y = y_e * top_k_weights[token_idx, top_k_pos, None]
-                    final_hidden_states.index_add_(0, token_idx, weighted_y.to(final_hidden_states.dtype))
+                    final_hidden_states.index_add_(
+                        0, token_idx, weighted_y.to(final_hidden_states.dtype)
+                    )
 
                 return final_hidden_states.to(hidden_states.dtype)
 
@@ -424,7 +461,9 @@ def profile_la_reap(
                         max_length=max_seq_len,
                     )
 
-                inputs = {k: v.to("cuda:0") for k, v in inputs.items() if isinstance(v, torch.Tensor)}
+                inputs = {
+                    k: v.to("cuda:0") for k, v in inputs.items() if isinstance(v, torch.Tensor)
+                }
                 input_ids = inputs["input_ids"]
                 vmask = (input_ids == image_token_id).reshape(-1)
                 state["vision_mask"] = vmask if int(vmask.sum().item()) > 0 else None
@@ -471,7 +510,9 @@ def evaluate_against_teacher_cache(
     vis_tokens = 0
 
     for item, t_ref in zip(eval_items, teacher_cache, strict=True):
-        inputs = {k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)}
+        inputs = {
+            k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)
+        }
         out = model(**inputs, use_cache=False)
         s_logits = out.logits.float()
         s_lp = nnf.log_softmax(s_logits, dim=-1)
@@ -530,7 +571,9 @@ def build_teacher_eval_cache(
     wt_nll = 0.0
     wt_tokens = 0
     for idx, item in enumerate(eval_items):
-        inputs = {k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)}
+        inputs = {
+            k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)
+        }
         out = model(**inputs, use_cache=False)
         logits = out.logits.float()
         lp = nnf.log_softmax(logits, dim=-1)
@@ -601,12 +644,16 @@ def run_greedy_text_and_vision_sanity(
         txt = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inp = processor.tokenizer(txt, return_tensors="pt").to("cuda:0")
         out_ids = model.generate(**inp, max_new_tokens=96, do_sample=False)
-        gen = processor.tokenizer.decode(out_ids[0][inp["input_ids"].shape[1] :], skip_special_tokens=True)
+        gen = processor.tokenizer.decode(
+            out_ids[0][inp["input_ids"].shape[1] :], skip_special_tokens=True
+        )
         results["prompts"][name] = gen.strip()
         log(f"  [{tag}/{name}] {gen.strip()[:140]!r}")
 
     # Vision check
-    img_p, vis_prompt = generate_synthetic_ui_image(image_dir / f"sanity_{tag}.png", seed=777, width=640, height=360)
+    img_p, _vis_prompt = generate_synthetic_ui_image(
+        image_dir / f"sanity_{tag}.png", seed=777, width=640, height=360
+    )
     img = Image.open(img_p).convert("RGB")
     v_msgs = [
         {
@@ -621,7 +668,9 @@ def run_greedy_text_and_vision_sanity(
     v_inp = processor(text=[v_txt], images=[img], return_tensors="pt")
     v_inp = {k: v.to("cuda:0") for k, v in v_inp.items() if isinstance(v, torch.Tensor)}
     v_out = model.generate(**v_inp, max_new_tokens=96, do_sample=False)
-    v_gen = processor.tokenizer.decode(v_out[0][v_inp["input_ids"].shape[1] :], skip_special_tokens=True)
+    v_gen = processor.tokenizer.decode(
+        v_out[0][v_inp["input_ids"].shape[1] :], skip_special_tokens=True
+    )
     results["prompts"]["vision_buttons"] = v_gen.strip()
     log(f"  [{tag}/vision] {v_gen.strip()[:140]!r}")
     return results
@@ -771,7 +820,11 @@ def graft_tier1_weights_into_native_safetensors(
             overrides[f"model.llm.layers.{l_idx}.mlp.gate.bias"] = (
                 layer.mlp.gate.e_score_correction_bias.detach().cpu().to(torch.float32).contiguous()
             )
-        if l_idx >= 1 and hasattr(layer, "attention_input") and hasattr(layer.attention_input, "query"):
+        if (
+            l_idx >= 1
+            and hasattr(layer, "attention_input")
+            and hasattr(layer.attention_input, "query")
+        ):
             overrides[f"model.llm.attn_res.attn_queries.{l_idx - 1}"] = (
                 layer.attention_input.query.detach().cpu().to(torch.float32).contiguous()
             )
@@ -795,7 +848,9 @@ def graft_tier1_weights_into_native_safetensors(
             if mg is not None:
                 for p_name, param in mg.named_parameters():
                     if p_name in proj_map:
-                        ckpt_key = f"model.llm.layers.{l_idx}.controllers.{ckpt_ctrl}.{proj_map[p_name]}"
+                        ckpt_key = (
+                            f"model.llm.layers.{l_idx}.controllers.{ckpt_ctrl}.{proj_map[p_name]}"
+                        )
                         overrides[ckpt_key] = param.detach().cpu().to(torch.bfloat16).contiguous()
 
     if hasattr(llm_core, "message_input") and hasattr(llm_core.message_input, "query"):
@@ -820,8 +875,12 @@ def graft_tier1_weights_into_native_safetensors(
             orig = f.get_tensor(key)
             if key in overrides:
                 cand = overrides[key]
-                assert cand.shape == orig.shape, f"Shape mismatch grafting {key}: {cand.shape} vs {orig.shape}"
-                assert cand.dtype == orig.dtype, f"Dtype mismatch grafting {key}: {cand.dtype} vs {orig.dtype}"
+                assert cand.shape == orig.shape, (
+                    f"Shape mismatch grafting {key}: {cand.shape} vs {orig.shape}"
+                )
+                assert cand.dtype == orig.dtype, (
+                    f"Dtype mismatch grafting {key}: {cand.dtype} vs {orig.dtype}"
+                )
                 new_tensors[key] = cand
                 grafted += 1
             else:
@@ -884,13 +943,80 @@ def main() -> None:
 
     # 5. Controlled 64E Ablation Sweep (exact router-bias masking)
     ablation_specs = [
-        ("freq_only_64e", SaliencyConfig(target_experts=64, method="freq_only", saliency_variant="frequency", alpha=0.0, vision_floor_ratio=0.0)),
-        ("pooled_reap_mean_64e", SaliencyConfig(target_experts=64, method="pooled_reap", saliency_variant="mean", alpha=0.0, vision_floor_ratio=0.0)),
-        ("pooled_reap_mass_64e", SaliencyConfig(target_experts=64, method="pooled_reap", saliency_variant="total_mass", alpha=0.0, vision_floor_ratio=0.0)),
-        ("la_reap_mean_64e", SaliencyConfig(target_experts=64, method="la_reap", saliency_variant="mean", alpha=0.5, pass_weights=(0.25, 0.35, 0.40), vision_floor_ratio=0.15)),
-        ("la_reap_mass_64e", SaliencyConfig(target_experts=64, method="la_reap", saliency_variant="total_mass", alpha=0.5, pass_weights=(0.25, 0.35, 0.40), vision_floor_ratio=0.15)),
-        ("la_reap_hybrid_64e", SaliencyConfig(target_experts=64, method="la_reap", saliency_variant="hybrid", alpha=0.5, pass_weights=(0.25, 0.35, 0.40), vision_floor_ratio=0.15)),
-        ("la_reap_max_only_64e", SaliencyConfig(target_experts=64, method="la_reap", saliency_variant="hybrid", alpha=1.0, pass_weights=(0.25, 0.35, 0.40), vision_floor_ratio=0.15)),
+        (
+            "freq_only_64e",
+            SaliencyConfig(
+                target_experts=64,
+                method="freq_only",
+                saliency_variant="frequency",
+                alpha=0.0,
+                vision_floor_ratio=0.0,
+            ),
+        ),
+        (
+            "pooled_reap_mean_64e",
+            SaliencyConfig(
+                target_experts=64,
+                method="pooled_reap",
+                saliency_variant="mean",
+                alpha=0.0,
+                vision_floor_ratio=0.0,
+            ),
+        ),
+        (
+            "pooled_reap_mass_64e",
+            SaliencyConfig(
+                target_experts=64,
+                method="pooled_reap",
+                saliency_variant="total_mass",
+                alpha=0.0,
+                vision_floor_ratio=0.0,
+            ),
+        ),
+        (
+            "la_reap_mean_64e",
+            SaliencyConfig(
+                target_experts=64,
+                method="la_reap",
+                saliency_variant="mean",
+                alpha=0.5,
+                pass_weights=(0.25, 0.35, 0.40),
+                vision_floor_ratio=0.15,
+            ),
+        ),
+        (
+            "la_reap_mass_64e",
+            SaliencyConfig(
+                target_experts=64,
+                method="la_reap",
+                saliency_variant="total_mass",
+                alpha=0.5,
+                pass_weights=(0.25, 0.35, 0.40),
+                vision_floor_ratio=0.15,
+            ),
+        ),
+        (
+            "la_reap_hybrid_64e",
+            SaliencyConfig(
+                target_experts=64,
+                method="la_reap",
+                saliency_variant="hybrid",
+                alpha=0.5,
+                pass_weights=(0.25, 0.35, 0.40),
+                vision_floor_ratio=0.15,
+            ),
+        ),
+        (
+            "la_reap_max_only_64e",
+            SaliencyConfig(
+                target_experts=64,
+                method="la_reap",
+                saliency_variant="hybrid",
+                alpha=1.0,
+                pass_weights=(0.25, 0.35, 0.40),
+                vision_floor_ratio=0.15,
+            ),
+        ),
     ]
 
     layers = get_llm_layers(model)
@@ -912,7 +1038,7 @@ def main() -> None:
         ablation_results.append(res)
         log(
             f"  [ABLATION] {name:24s} | KLD={res['mean_kld']:.4f} | "
-            f"Top1={res['top1_agreement']*100:.2f}% | VisTop1={(res['vision_top1_agreement'] or 0)*100:.2f}% | "
+            f"Top1={res['top1_agreement'] * 100:.2f}% | VisTop1={(res['vision_top1_agreement'] or 0) * 100:.2f}% | "
             f"PPL={res['student_perplexity']:.3f} ({res['perplexity_delta']:+.3f})"
         )
 
@@ -928,7 +1054,9 @@ def main() -> None:
     winner_row = min(la_candidates, key=lambda r: r["mean_kld"])
     winner_name = winner_row["variant_name"]
     winner_plan = plans_by_name[winner_name]
-    log(f"Winning LA-REAP 64E variant: {winner_name} (KLD={winner_row['mean_kld']:.4f}, Top1={winner_row['top1_agreement']*100:.2f}%)")
+    log(
+        f"Winning LA-REAP 64E variant: {winner_name} (KLD={winner_row['mean_kld']:.4f}, Top1={winner_row['top1_agreement'] * 100:.2f}%)"
+    )
 
     # 6. Lossless direct NVFP4/MXFP8 surgical slicing
     log(f"Surgically slicing {UPSTREAM_DIR} -> {TIER0_DIR} ({winner_name})...")
@@ -959,23 +1087,27 @@ def main() -> None:
     )
     log(
         f"  [PARITY CHECK] Sliced-on-disk Tier-0 | KLD={tier0_disk_metrics['mean_kld']:.4f} | "
-        f"Top1={tier0_disk_metrics['top1_agreement']*100:.2f}% | PPL={tier0_disk_metrics['student_perplexity']:.3f}"
+        f"Top1={tier0_disk_metrics['top1_agreement'] * 100:.2f}% | PPL={tier0_disk_metrics['student_perplexity']:.3f}"
     )
     sanity_tier0 = run_greedy_text_and_vision_sanity(model_64, processor, img_dir, "tier0_64e")
 
     # 8. Tier-1 Router + Cross-Pass Gate KL-Distillation Healing
-    heal_log = run_tier1_healing_on_hf_model(model_64, heal_cache, steps=240, lr=1.5e-4, grad_accum=4)
+    heal_log = run_tier1_healing_on_hf_model(
+        model_64, heal_cache, steps=240, lr=1.5e-4, grad_accum=4
+    )
     tier1_mem_metrics = evaluate_against_teacher_cache(
         model_64, eval_items, teacher_eval_cache, f"{winner_name}_tier1_healed"
     )
     log(
         f"  [POST-HEAL] Tier-1 Healed 64E | KLD={tier1_mem_metrics['mean_kld']:.4f} | "
-        f"Top1={tier1_mem_metrics['top1_agreement']*100:.2f}% | PPL={tier1_mem_metrics['student_perplexity']:.3f}"
+        f"Top1={tier1_mem_metrics['top1_agreement'] * 100:.2f}% | PPL={tier1_mem_metrics['student_perplexity']:.3f}"
     )
 
     # 9. Graft healed router + cross-pass weights back into native NVFP4/MXFP8 safetensors
     graft_tier1_weights_into_native_safetensors(model_64, TIER0_DIR, HEALED_DIR)
-    val_healed = validate_pruned_checkpoint(HEALED_DIR, expected_experts=64, check_values_finite=True)
+    val_healed = validate_pruned_checkpoint(
+        HEALED_DIR, expected_experts=64, check_values_finite=True
+    )
     assert val_healed.passed, f"Healed checkpoint validation FAILED: {val_healed.errors}"
 
     # Reload post-graft checkpoint to prove bit-exact roundtrip
@@ -994,9 +1126,11 @@ def main() -> None:
     )
     log(
         f"  [POST-GRAFT PARITY] Reloaded Healed NVFP4/MXFP8 | KLD={healed_disk_metrics['mean_kld']:.4f} | "
-        f"Top1={healed_disk_metrics['top1_agreement']*100:.2f}% | PPL={healed_disk_metrics['student_perplexity']:.3f}"
+        f"Top1={healed_disk_metrics['top1_agreement'] * 100:.2f}% | PPL={healed_disk_metrics['student_perplexity']:.3f}"
     )
-    sanity_healed = run_greedy_text_and_vision_sanity(model_healed, processor, img_dir, "tier1_healed_64e")
+    sanity_healed = run_greedy_text_and_vision_sanity(
+        model_healed, processor, img_dir, "tier1_healed_64e"
+    )
 
     # Save all verified JSON logs
     ablation_results.append(tier0_disk_metrics)
@@ -1013,7 +1147,9 @@ def main() -> None:
     write_sha256sums(HEALED_DIR)
 
     # 10. Upload verified healed 64E checkpoint directly to private HF staging repo
-    log(f"Uploading verified healed 64E checkpoint directly from Colab -> {HF_REPO_ST} (private)...")
+    log(
+        f"Uploading verified healed 64E checkpoint directly from Colab -> {HF_REPO_ST} (private)..."
+    )
     url = upload_directory_to_hf(
         HEALED_DIR,
         repo_id=HF_REPO_ST,
