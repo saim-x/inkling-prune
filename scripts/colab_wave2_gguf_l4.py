@@ -95,6 +95,11 @@ def setup_llama_toolchain(work_dir: Path) -> tuple[Path, Path]:
 
     srv = next(bin_dir.rglob("llama-server"))
     exe_dir = srv.parent
+    for so_file in bin_dir.rglob("*.so*"):
+        if so_file.parent != exe_dir and so_file.is_file():
+            dst_so = exe_dir / so_file.name
+            if not dst_so.exists():
+                shutil.copy2(so_file, dst_so)
     for name in ("llama-server", "llama-cli", "llama-quantize", "llama-imatrix"):
         p = exe_dir / name
         if p.exists():
@@ -207,7 +212,9 @@ def run_flagship_generative_evals(
 ) -> dict[str, Any]:
     """Run Vision + DSpark smoke, GSM8K(60), HumanEval(50 or 164), optional MBPP(100) & ToolJSON."""
     env = os.environ.copy()
-    env["LD_LIBRARY_PATH"] = f"{exe_dir}:{env.get('LD_LIBRARY_PATH', '')}"
+    env["LD_LIBRARY_PATH"] = (
+        f"{exe_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{env.get('LD_LIBRARY_PATH', '')}"
+    )
     port = 8093
     base_url = f"http://127.0.0.1:{port}"
     cmd = [
@@ -533,7 +540,9 @@ def main() -> None:
 
     exe_dir, convert_py = setup_llama_toolchain(work_dir)
     env = os.environ.copy()
-    env["LD_LIBRARY_PATH"] = f"{exe_dir}:{env.get('LD_LIBRARY_PATH', '')}"
+    env["LD_LIBRARY_PATH"] = (
+        f"{exe_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{env.get('LD_LIBRARY_PATH', '')}"
+    )
     os.environ["LD_LIBRARY_PATH"] = env["LD_LIBRARY_PATH"]
 
     # 1. Pull native NVFP4/MXFP8 safetensors from our private HF staging repo
