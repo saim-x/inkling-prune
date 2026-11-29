@@ -13,11 +13,13 @@ ARGS=(
   --host 127.0.0.1
   --port "${PORT}"
   -c "${CTX_SIZE}"
+  -np 1
   -ngl 99
   -fa on
   --cache-type-k q8_0
   --cache-type-v q8_0
   --cache-ram 0
+  -lm none
   --jinja
 )
 
