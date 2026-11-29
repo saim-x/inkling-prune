@@ -91,7 +91,7 @@ llama-server \\
 
 - [Technical Report](docs/TECHNICAL_REPORT.md) — Pass-stratified LA-REAP math, Layer 17 specialization discovery, ablations, and honest limitations.
 - [12 GB Hardware Deployment Guide](docs/HARDWARE_GUIDE.md) — Exact RTX 3060 12 GB + 16 GB RAM flags for Windows 11 and Linux.
-- [Reproducibility & Compute Provenance](docs/REPRODUCIBILITY.md) — Exact pinned commits (`Inkling-2-Mini`, `llama.cpp b12818`), decontamination logs, and Colab unit spend (`24.75` units).
+- [Reproducibility & Compute Provenance](docs/REPRODUCIBILITY.md) — Exact pinned commits (`Inkling-2-Mini`, `llama.cpp b12818`), decontamination logs, and Colab unit spend (`24.75` Wave 1 + `10.05` `v1.0.1` = `34.80` units).
 
 ## License & Attribution
 
@@ -139,8 +139,8 @@ def main() -> None:
     )
     files_table: list[list[str]] = []
     hw_notes = {
-        "LA-Q4_Mix": "RTX 3060 12 GB + 16 GB RAM (Recommended 100% VRAM + Vision + DSpark)",
-        "IQ4_XS": "10-12 GB VRAM (Compact, extra 32K-64K KV headroom)",
+        "LA-Q4_Mix": "RTX 3060 12 GB — Loop-Aware 4/5-bit precision mix (100% VRAM + Vision + DSpark)",
+        "IQ4_XS": "Windows 11 RTX 3060 12 GB Recommended (50.9 tok/s DSpark, 1.29 GB RAM, 3.01 s/step SoM)",
         "Q4_K_M": "12-16 GB VRAM (Standard uniform 4-bit K-quant)",
         "Q8_0": "24 GB VRAM (8-bit quality reference)",
     }
@@ -157,6 +157,10 @@ def main() -> None:
         c = gguf_rep["companions"][cname]
         files_table.append([f"`{cname}`", label, f"{c['size_gb']:.3f} GB", "Companion file"])
 
+    card_eval_summary: dict[str, Any] = dict(summary_json)
+    if v101_md:
+        card_eval_summary["v101_markdown"] = v101_md
+
     st_card = render_safetensors_model_card(
         ModelCardSpec(
             repo_id=HF_ST_REPO,
@@ -165,7 +169,7 @@ def main() -> None:
             experts_per_layer=64,
             total_params_b=14.15,
         ),
-        eval_summary=summary_json,
+        eval_summary=card_eval_summary,
     )
     gguf_card = render_gguf_model_card(
         ModelCardSpec(
@@ -175,7 +179,7 @@ def main() -> None:
             experts_per_layer=64,
             total_params_b=14.15,
         ),
-        eval_summary=summary_json,
+        eval_summary=card_eval_summary,
         files_table=files_table,
     )
 
@@ -194,14 +198,14 @@ def main() -> None:
             path_in_repo="README.md",
             repo_id=HF_ST_REPO,
             repo_type="model",
-            commit_message="Publish verified Wave 1 Model Card (LA-REAP-64E)",
+            commit_message="v1.0.1: update LA-REAP-64E Model Card with IQ4_XS headroom & UD-IQ2_XXS head-to-head",
         )
         api.upload_file(
             path_or_fileobj=str(gguf_card_path),
             path_in_repo="README.md",
             repo_id=HF_GGUF_REPO,
             repo_type="model",
-            commit_message="Publish verified Wave 1 GGUF Model Card (LA-Q4_Mix + RTX 3060 12 GB telemetry)",
+            commit_message="v1.0.1: update GGUF Model Card with IQ4_XS Windows 11 headroom & UD-IQ2_XXS head-to-head",
         )
         print("Uploaded both HF Model Cards cleanly.")
 
