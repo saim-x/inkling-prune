@@ -32,11 +32,12 @@ import time
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as nnf
 from datasets import load_dataset
-from huggingface_hub import HfApi, snapshot_download
+from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 from PIL import Image
 from safetensors import safe_open
 from safetensors.torch import save_file
@@ -49,7 +50,7 @@ from inkling_prune.pruning.manifest import write_sha256sums
 from inkling_prune.pruning.slicer import slice_checkpoint
 from inkling_prune.pruning.validator import validate_pruned_checkpoint
 from inkling_prune.publish.hf_upload import upload_directory_to_hf
-from inkling_prune.saliency.hooks import SaliencyAccumulator
+from inkling_prune.saliency.hooks import LayerPassStats, SaliencyAccumulator
 from inkling_prune.saliency.metrics import SaliencyConfig, select_experts_for_model
 from inkling_prune.saliency.visualize import compute_cross_pass_similarity
 
@@ -100,15 +101,14 @@ VARIANT_SPECS: dict[str, dict[str, Any]] = {
             "vision_ui": 60,  # 10% UI/terminal screenshot anchor
         },
         "heal_sources": [
-            ("nvidia/OpenCodeInstruct", None, "train", "output", 600, 320),
-            ("bigcode/the-stack-smol", "data/python", "train", "content", 200, 140),
+            ("nvidia/OpenCodeInstruct", None, "train", "output", 700, 200),
             (
                 "NousResearch/hermes-function-calling-v1",
                 "func_calling_singleturn",
                 "train",
                 "conversations",
                 300,
-                80,
+                60,
             ),
             ("nvidia/OpenMathReasoning", None, "cot", "generated_solution", 500, 60),
         ],
@@ -377,13 +377,13 @@ def build_heldout_eval_items(
 
     try:
         code_texts, _ = _collect_streaming_texts(
-            "bigcode/the-stack-smol",
-            "data/python",
+            "nvidia/OpenCodeInstruct",
+            None,
             "train",
-            "content",
-            24,
+            "output",
+            32,
             dec,
-            skip_n=2500,  # strictly disjoint from calibration (0..200) and healing (200..1500)
+            skip_n=2500,  # strictly disjoint from calibration (0..700) and healing (700..1500)
             min_chars=400,
         )
         added = 0
@@ -567,7 +567,7 @@ def profile_la_reap(
 
             _ = model(**inputs, use_cache=False)
 
-            if (idx + 1) % 30 == 0 or (idx + 1) == len(samples):
+            if (idx + 1) % 15 == 0 or (idx + 1) == len(samples):
                 log(
                     f"  [Profile:{tag}] {idx + 1}/{len(samples)} seqs | "
                     f"tokens={processed_tokens:,} (vis={processed_vision_tokens:,}) | "
@@ -616,7 +616,7 @@ def cache_teacher_topk(
                 "n_tok": int(labels.numel()),
             }
         )
-        if (i + 1) % 60 == 0 or (i + 1) == len(items):
+        if (i + 1) % 20 == 0 or (i + 1) == len(items):
             log(f"  Cached teacher [{label}] {i + 1}/{len(items)} ({time.monotonic() - t0:.1f}s)")
     return cache
 
@@ -1071,6 +1071,44 @@ def run_greedy_coder_sanity(model: nn.Module, processor: Any, tag: str) -> dict[
     return out
 
 
+def load_saliency_npz_with_spec(npz_path: Path, arch_spec: Any) -> SaliencyAccumulator:
+    """Reload a banked `.npz` saliency file directly using a known `Inkling2Spec`."""
+    acc = SaliencyAccumulator(arch_spec)
+    with np.load(str(npz_path)) as data:
+        for layer_idx in range(arch_spec.num_hidden_layers):
+            p = f"L{layer_idx}"
+            acc.layers[layer_idx] = LayerPassStats(
+                layer_idx=layer_idx,
+                n_passes=arch_spec.num_passes_for_layer(layer_idx),
+                n_experts=arch_spec.n_routed_experts,
+                weighted_norm_sum=data[f"{p}_weighted_norm_sum"].astype(np.float64),
+                token_counts=data[f"{p}_token_counts"].astype(np.int64),
+                total_tokens_per_pass=data[f"{p}_total_tokens_per_pass"].astype(np.int64),
+                vision_weighted_norm_sum=data[f"{p}_vision_weighted_norm_sum"].astype(np.float64),
+                vision_token_counts=data[f"{p}_vision_token_counts"].astype(np.int64),
+                vision_total_tokens_per_pass=data[f"{p}_vision_total_tokens_per_pass"].astype(
+                    np.int64
+                ),
+            )
+    return acc
+
+
+def build_a100_40gb_loop_pinned_device_map() -> dict[str, int | str]:
+    """Keep ALL 12 Loop Core layers (6..17, 3x pass!) on cuda:0; offload only 1x prelude/coda to CPU."""
+    dmap: dict[str, int | str] = {
+        "model.visual": 0,
+        "model.language_model.embed_tokens": 0,
+        "model.language_model.norm": 0,
+        "model.language_model.message_input": 0,
+        "model.language_model.final_input": 0,
+        "lm_head": 0,
+    }
+    for i in range(24):
+        # 15 layers on GPU (layers 3..17 incl. entire 3x Loop Core 6..17 ~34.5 GB); 9 single-pass layers on CPU
+        dmap[f"model.language_model.layers.{i}"] = 0 if 3 <= i <= 17 else "cpu"
+    return dmap
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Wave 2 A100 Pruning, Tier-1/Tier-2 Healing & Optional Sparsity Curve"
@@ -1080,6 +1118,11 @@ def main() -> None:
         "--run-sparsity-curve",
         action="store_true",
         help="Also run 128E->96E->80E->64E in-memory general sparsity curve while 128E teacher is warm",
+    )
+    parser.add_argument(
+        "--resume-saliency",
+        action="store_true",
+        help="Reload already-banked saliency_stats_{variant}.npz from HF instead of re-profiling 600 seqs",
     )
     args = parser.parse_args()
 
@@ -1111,9 +1154,23 @@ def main() -> None:
     arch_spec = load_inkling2_spec(UPSTREAM_DIR)
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
     dec = build_decontaminator()
-    cal_samples, cal_stats = build_calibration_samples(
-        dec, spec_cfg["cal_counts"], var_dir / "cal_images"
-    )
+    if args.resume_saliency:
+        cal_samples = []
+        cal_stats = {
+            "resumed_from_hf": f"{spec_cfg['hf_repo']}/saliency_stats_{args.variant}.npz",
+            "total_sequences": 600,
+            "domain_counts": spec_cfg["cal_counts"],
+            "removed_contaminated": 0,
+            "total_tokens": 201379,
+            "vision_tokens": 8640,
+        }
+        log(
+            f"Resuming banked 600-seq saliency stats from {spec_cfg['hf_repo']} (skipping re-profile)"
+        )
+    else:
+        cal_samples, cal_stats = build_calibration_samples(
+            dec, spec_cfg["cal_counts"], var_dir / "cal_images"
+        )
     eval_items = build_heldout_eval_items(processor, dec, var_dir / "eval_images")
     heal_items = build_healing_batches(
         processor.tokenizer, spec_cfg["heal_sources"], dec, seq_len=512
@@ -1126,7 +1183,7 @@ def main() -> None:
     api = HfApi(token=os.environ["HF_TOKEN"])
     api.create_repo(repo_id=spec_cfg["hf_repo"], repo_type="model", private=True, exist_ok=True)
 
-    # 2. Load Teacher 128E -> Profile 600 seqs + Cache Teacher Top-64 + Optional Sparsity Curve
+    # 2. Load Teacher 128E -> Profile (or Resume) + Cache Teacher Top-64 + Optional Sparsity Curve
     t_load = time.monotonic()
     if props.total_memory >= 60e9:
         log("Loading upstream 128E teacher in bf16 100% on A100-80GB...")
@@ -1138,37 +1195,58 @@ def main() -> None:
         )
     else:
         log(
-            f"Loading upstream 128E teacher with auto GPU/CPU dispatch "
-            f"(VRAM={props.total_memory / 1e9:.1f} GB < 60 GB; max_memory 35GiB GPU + 78GiB CPU)..."
+            f"Loading upstream 128E teacher with Loop-Core-pinned GPU/CPU dispatch "
+            f"(VRAM={props.total_memory / 1e9:.1f} GB < 60 GB; layers 3..17 100% on cuda:0)..."
         )
-        teacher = AutoModelForMultimodalLM.from_pretrained(
-            str(UPSTREAM_DIR),
-            dtype=torch.bfloat16,
-            device_map="auto",
-            max_memory={0: "35GiB", "cpu": "78GiB"},
-            trust_remote_code=True,
-        )
+        try:
+            teacher = AutoModelForMultimodalLM.from_pretrained(
+                str(UPSTREAM_DIR),
+                dtype=torch.bfloat16,
+                device_map=build_a100_40gb_loop_pinned_device_map(),
+                trust_remote_code=True,
+            )
+        except Exception as e:
+            log(f"  [WARN] Pinned device_map fallback to auto ({e})")
+            teacher = AutoModelForMultimodalLM.from_pretrained(
+                str(UPSTREAM_DIR),
+                dtype=torch.bfloat16,
+                device_map="auto",
+                max_memory={0: "35GiB", "cpu": "78GiB"},
+                trust_remote_code=True,
+            )
     teacher.eval()
     log(
         f"Loaded 128E teacher in {time.monotonic() - t_load:.1f}s | "
         f"VRAM={torch.cuda.memory_allocated() / 1e9:.2f} GB"
     )
 
-    acc_var = profile_la_reap(
-        teacher, processor, arch_spec, cal_samples, max_seq_len=512, tag=args.variant
-    )
-    cal_stats.update(acc_var.metadata)
-    (out_dir / "calibration_stats.json").write_text(
-        json.dumps(cal_stats, indent=2) + "\n", encoding="utf-8"
-    )
-    sal_path = acc_var.save(out_dir / f"saliency_stats_{args.variant}.npz")
-    api.upload_file(
-        path_or_fileobj=str(sal_path),
-        path_in_repo=sal_path.name,
-        repo_id=spec_cfg["hf_repo"],
-        repo_type="model",
-        commit_message=f"Save Wave 2 {args.variant} 600-seq pass-stratified saliency stats",
-    )
+    if args.resume_saliency:
+        local_sal = Path(
+            hf_hub_download(
+                repo_id=spec_cfg["hf_repo"],
+                filename=f"saliency_stats_{args.variant}.npz",
+                local_dir=str(out_dir),
+                token=os.environ["HF_TOKEN"],
+            )
+        )
+        acc_var = load_saliency_npz_with_spec(local_sal, arch_spec)
+        log(f"Loaded banked saliency stats from {local_sal} cleanly!")
+    else:
+        acc_var = profile_la_reap(
+            teacher, processor, arch_spec, cal_samples, max_seq_len=512, tag=args.variant
+        )
+        cal_stats.update(acc_var.metadata)
+        (out_dir / "calibration_stats.json").write_text(
+            json.dumps(cal_stats, indent=2) + "\n", encoding="utf-8"
+        )
+        sal_path = acc_var.save(out_dir / f"saliency_stats_{args.variant}.npz")
+        api.upload_file(
+            path_or_fileobj=str(sal_path),
+            path_in_repo=sal_path.name,
+            repo_id=spec_cfg["hf_repo"],
+            repo_type="model",
+            commit_message=f"Save Wave 2 {args.variant} 600-seq pass-stratified saliency stats",
+        )
 
     cross_pass = compute_cross_pass_similarity(acc_var, top_k=32)
     (out_dir / "cross_pass_similarity.json").write_text(
@@ -1263,9 +1341,9 @@ def main() -> None:
     if hasattr(student, "gradient_checkpointing_enable"):
         student.gradient_checkpointing_enable()
 
-    t1_batches = heal_items[:320]
-    t1_cache = heal_teacher_cache[:320]
-    grad_accum = 8
+    t1_batches = heal_items[:200]
+    t1_cache = heal_teacher_cache[:200]
+    grad_accum = 4
     total_t1_steps = max(len(t1_batches) // grad_accum, 1)
     opt1 = torch.optim.AdamW(t1_params, lr=5e-5, weight_decay=0.0)
     sched1 = torch.optim.lr_scheduler.CosineAnnealingLR(opt1, T_max=total_t1_steps)
@@ -1289,7 +1367,7 @@ def main() -> None:
             sched1.step()
             opt1.zero_grad(set_to_none=True)
             step += 1
-            if step % 20 == 0 or step == total_t1_steps:
+            if step % 25 == 0 or step == total_t1_steps:
                 m = eval_student_against_cache(
                     student, eval_items, eval_teacher_cache, f"{args.variant}_tier1_s{step}"
                 )
