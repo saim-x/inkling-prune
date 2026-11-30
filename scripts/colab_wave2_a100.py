@@ -509,7 +509,7 @@ def profile_la_reap(
                     layer_stats.token_counts[pass_idx, e_id] += int(token_idx.numel())
 
                     if vmask is not None:
-                        v_hit = vmask[token_idx]
+                        v_hit = vmask.to(token_idx.device)[token_idx]
                         v_cnt = int(v_hit.sum().item())
                         if v_cnt > 0:
                             layer_stats.vision_weighted_norm_sum[pass_idx, e_id] += float(
@@ -605,7 +605,7 @@ def cache_teacher_topk(
         logits = model(**inp, use_cache=False).logits[0, :-1, :].float()
         log_p = nnf.log_softmax(logits, dim=-1)
         top_vals, top_idx = torch.topk(log_p, k=topk, dim=-1)
-        labels = inp["input_ids"][0, 1:]
+        labels = inp["input_ids"][0, 1:].to(logits.device)
         nll = float(nnf.nll_loss(log_p, labels, reduction="sum").item())
         cache.append(
             {
@@ -637,9 +637,10 @@ def eval_student_against_cache(
     for item, tc in zip(eval_items, teacher_cache, strict=True):
         inp = {k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)}
         s_logits = model(**inp, use_cache=False).logits[0, :-1, :].float()
+        dev = s_logits.device
         s_logp = nnf.log_softmax(s_logits, dim=-1)
-        t_idx = tc["top_idx"].to("cuda:0", dtype=torch.long)
-        t_logp = tc["top_logp"].to("cuda:0", dtype=torch.float32)
+        t_idx = tc["top_idx"].to(dev, dtype=torch.long)
+        t_logp = tc["top_logp"].to(dev, dtype=torch.float32)
         t_p = nnf.softmax(t_logp, dim=-1)
         t_renorm_lp = nnf.log_softmax(t_logp, dim=-1)
         s_sel = torch.gather(s_logp, -1, t_idx)
@@ -655,7 +656,7 @@ def eval_student_against_cache(
 
         dom = item["domain"]
         if dom == "wikitext2":
-            labels = inp["input_ids"][0, 1:]
+            labels = inp["input_ids"][0, 1:].to(dev)
             wt_nll += float(nnf.nll_loss(s_logp, labels, reduction="sum").item())
             t_wt_nll += float(tc["teacher_nll"])
             wt_tok += n
@@ -664,7 +665,7 @@ def eval_student_against_cache(
             vis_top1 += t1
             vis_tok += n
         elif dom == "heldout_code":
-            labels = inp["input_ids"][0, 1:]
+            labels = inp["input_ids"][0, 1:].to(dev)
             code_nll += float(nnf.nll_loss(s_logp, labels, reduction="sum").item())
             t_code_nll += float(tc["teacher_nll"])
             code_kld += ks
@@ -705,7 +706,8 @@ def run_mcqa_suite(
     out: dict[str, Any] = {"label": label}
 
     def _score(prompt: str, labels: list[str]) -> str:
-        inp = tokenizer(prompt, return_tensors="pt").to("cuda:0")
+        first_dev = next(model.parameters()).device
+        inp = tokenizer(prompt, return_tensors="pt").to(first_dev)
         lp = nnf.log_softmax(model(**inp, use_cache=False).logits[0, -1, :].float(), dim=-1)
         best_lbl, best_s = labels[0], -1e9
         for lbl in labels:
@@ -993,7 +995,8 @@ def run_inmemory_sparsity_curve(
                 pruned = plan.layers[l_idx].pruned_indices
                 masked_b = orig_biases[l_idx].clone()
                 masked_b[pruned] = -1e9
-                layer.mlp.gate.e_score_correction_bias.copy_(masked_b)
+                b_ref = layer.mlp.gate.e_score_correction_bias
+                b_ref.copy_(masked_b.to(b_ref.device))
 
             dist_m = eval_student_against_cache(
                 teacher, eval_items, eval_teacher_cache, f"general_{n_keep}e_tier0"
@@ -1021,7 +1024,8 @@ def run_inmemory_sparsity_curve(
             )
     finally:
         for l_idx, layer in enumerate(layers):
-            layer.mlp.gate.e_score_correction_bias.copy_(orig_biases[l_idx])
+            b_ref = layer.mlp.gate.e_score_correction_bias
+            b_ref.copy_(orig_biases[l_idx].to(b_ref.device))
 
     result = {
         "calibration": gen_stats,
@@ -1123,14 +1127,27 @@ def main() -> None:
     api.create_repo(repo_id=spec_cfg["hf_repo"], repo_type="model", private=True, exist_ok=True)
 
     # 2. Load Teacher 128E -> Profile 600 seqs + Cache Teacher Top-64 + Optional Sparsity Curve
-    log("Loading upstream 128E teacher in bf16 on A100...")
     t_load = time.monotonic()
-    teacher = AutoModelForMultimodalLM.from_pretrained(
-        str(UPSTREAM_DIR),
-        dtype=torch.bfloat16,
-        device_map={"": "cuda:0"},
-        trust_remote_code=True,
-    )
+    if props.total_memory >= 60e9:
+        log("Loading upstream 128E teacher in bf16 100% on A100-80GB...")
+        teacher = AutoModelForMultimodalLM.from_pretrained(
+            str(UPSTREAM_DIR),
+            dtype=torch.bfloat16,
+            device_map={"": "cuda:0"},
+            trust_remote_code=True,
+        )
+    else:
+        log(
+            f"Loading upstream 128E teacher with auto GPU/CPU dispatch "
+            f"(VRAM={props.total_memory / 1e9:.1f} GB < 60 GB; max_memory 35GiB GPU + 78GiB CPU)..."
+        )
+        teacher = AutoModelForMultimodalLM.from_pretrained(
+            str(UPSTREAM_DIR),
+            dtype=torch.bfloat16,
+            device_map="auto",
+            max_memory={0: "35GiB", "cpu": "78GiB"},
+            trust_remote_code=True,
+        )
     teacher.eval()
     log(
         f"Loaded 128E teacher in {time.monotonic() - t_load:.1f}s | "
