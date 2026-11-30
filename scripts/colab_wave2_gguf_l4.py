@@ -208,11 +208,58 @@ def _post_json(url: str, payload: dict[str, Any], timeout: float = 240.0) -> dic
 
 
 def _extract_python_code(reply: str) -> str:
-    if "```python" in reply:
-        return reply.split("```python", 1)[1].split("```", 1)[0]
-    if "```" in reply:
-        return reply.split("```", 1)[1].split("```", 1)[0]
+    # Split off thinking trace if native <|content_text|> separator is present
+    if "<|content_text|>" in reply:
+        reply = reply.split("<|content_text|>")[-1]
+    reply = reply.replace("<|end_message|>", "").replace("<|content_model_end_sampling|>", "")
+    # Prefer the LAST fenced python block (handles self-correction cleanly)
+    blocks = re.findall(r"```python\s*(.*?)```", reply, flags=re.DOTALL)
+    if blocks:
+        return blocks[-1]
+    generic = re.findall(r"```\s*(.*?)```", reply, flags=re.DOTALL)
+    if generic:
+        return generic[-1]
     return reply
+
+
+def _native_completion(
+    base_url: str,
+    user_msg: str,
+    *,
+    effort: str,
+    n_predict: int,
+) -> tuple[str, bool]:
+    """Call /completion with Inkling 2 Mini's exact chat_template.jinja effort tokens.
+
+    Workaround for llama-server b12818 ignoring per-request `reasoning_effort` (defaulting to 0.9)
+    and `--reasoning-budget 0` triggering an infinite `<|content_thinking|><|end_message|>` loop.
+    """
+    if effort == "none":
+        prompt = (
+            "<|message_system|><|content_text|>Thinking effort level: 0<|end_message|>"
+            f"<|message_user|><|content_text|>{user_msg}<|end_message|>"
+            "<|message_model|><|content_text|>"
+        )
+        stops = ["<|end_message|>", "<|content_model_end_sampling|>"]
+    else:
+        eff_val = "0.2" if effort == "low" else str(effort)
+        prompt = (
+            f"<|message_system|><|content_text|>Thinking effort level: {eff_val}<|end_message|>"
+            f"<|message_user|><|content_text|>{user_msg}<|end_message|>"
+        )
+        stops = ["<|content_model_end_sampling|>"]
+    data = _post_json(
+        f"{base_url}/completion",
+        {
+            "prompt": prompt,
+            "n_predict": n_predict,
+            "temperature": 0.0,
+            "stop": stops,
+        },
+    )
+    content = str(data.get("content") or "")
+    truncated = str(data.get("stop_type") or "") == "limit"
+    return content, truncated
 
 
 def _exec_python_test(prog: str, timeout: float = 5.0) -> bool:
@@ -344,31 +391,20 @@ def eval_humaneval(
 
     def _one(idx: int) -> tuple[bool, bool, bool]:
         row = ds_he[idx]
-        payload: dict[str, Any] = {
-            "model": "inkling2",
-            "temperature": 0.0,
-            "max_tokens": max_tokens,
-            "messages": [
-                {
-                    "role": "user",
-                    "content": "Complete this Python function cleanly inside ```python```.\n\n"
-                    + row["prompt"],
-                }
-            ],
-        }
-        if reasoning_effort is not None:
-            payload["chat_template_kwargs"] = {"reasoning_effort": reasoning_effort}
+        user_msg = "Complete this Python function cleanly inside ```python```.\n\n" + row["prompt"]
+        eff = "none" if reasoning_effort is None else reasoning_effort
         try:
-            data = _post_json(f"{base_url}/v1/chat/completions", payload)
-            choice = data["choices"][0]
-            msg = choice["message"]
-            content = (msg.get("content") or "").strip()
-            finish_reason = str(choice.get("finish_reason") or "")
-            truncated = finish_reason == "length"
-            empty_content = len(content) == 0
-            if empty_content:
+            raw, truncated = _native_completion(
+                base_url, user_msg, effort=eff, n_predict=max_tokens
+            )
+            content = (
+                raw.split("<|content_text|>")[-1].strip()
+                if "<|content_text|>" in raw
+                else raw.strip()
+            )
+            if not content:
                 return False, truncated, True
-            body = _extract_python_code(content)
+            body = _extract_python_code(raw)
             code = body if "def " in body else row["prompt"] + "\n" + body
             prog = (
                 f"{row['prompt']}\npass\n\n{code}\n\n{row['test']}\ncheck({row['entry_point']})\n"
@@ -423,20 +459,13 @@ def eval_mbpp(
             f"Your code must pass these assertions:\n{tests}\n\nTask: {row['prompt']}\n"
             f"Reply with clean Python inside ```python```."
         )
-        payload = {
-            "model": "inkling2",
-            "temperature": 0.0,
-            "max_tokens": max_tokens,
-            "messages": [{"role": "user", "content": prompt}],
-        }
         try:
-            data = _post_json(f"{base_url}/v1/chat/completions", payload)
-            choice = data["choices"][0]
-            content = (choice["message"].get("content") or "").strip()
-            truncated = str(choice.get("finish_reason") or "") == "length"
-            if not content:
+            raw, truncated = _native_completion(
+                base_url, prompt, effort="none", n_predict=max_tokens
+            )
+            if not raw.strip():
                 return False, truncated
-            code = _extract_python_code(content)
+            code = _extract_python_code(raw)
             prog = f"{code}\n\n{tests}\n"
             return _exec_python_test(prog, timeout=5.0), truncated
         except Exception:
@@ -480,22 +509,18 @@ def eval_gsm8k(
     def _one(idx: int) -> bool:
         row = ds_g[idx]
         gold = row["answer"].split("####")[-1].strip().replace(",", "")
-        payload = {
-            "model": "inkling2",
-            "temperature": 0.0,
-            "max_tokens": max_tokens,
-            "chat_template_kwargs": {"reasoning_effort": "low"},
-            "messages": [
-                {
-                    "role": "user",
-                    "content": f"Solve concisely and end with '#### <number>'.\n\n{row['question']}",
-                }
-            ],
-        }
         try:
-            data = _post_json(f"{base_url}/v1/chat/completions", payload)
-            msg = data["choices"][0]["message"]
-            rep = (msg.get("content") or "").strip() or (msg.get("reasoning_content") or "").strip()
+            raw, _ = _native_completion(
+                base_url,
+                f"Solve concisely and end with '#### <number>'.\n\n{row['question']}",
+                effort="low",
+                n_predict=max_tokens,
+            )
+            rep = (
+                raw.split("<|content_text|>")[-1].strip()
+                if "<|content_text|>" in raw
+                else raw.strip()
+            )
             tail = rep.split("####")[-1] if "####" in rep else rep
             nums = re.findall(r"-?\d+(?:\.\d+)?", tail.replace(",", ""))
             return bool(nums and nums[-1] == gold)
@@ -669,50 +694,34 @@ def run_model_coding_suite(
     port = 8093
     base_url = f"http://127.0.0.1:{port}"
 
-    # Pass A: Direct mode (`--reasoning-budget 0`, -np 4, -c 16384)
-    proc_a, fh_a = _start_llama_server(
+    # Single server per model (-np 4, -c 16384): native /completion controls exact effort=0 vs 0.2!
+    proc, fh = _start_llama_server(
         exe_dir,
         model_gguf,
-        work_dir / f"srv_{model_name}_rb0.log",
-        port=port,
-        n_parallel=4,
-        ctx_size=16384,
-        reasoning_budget=0,
-    )
-    try:
-        out["humaneval_164_direct_rb0"] = eval_humaneval(
-            base_url,
-            ds_he,
-            n_items=164,
-            max_tokens=1024,
-            reasoning_effort=None,
-            workers=4,
-            label=f"{model_name}/HE164-rb0",
-        )
-        out["mbpp_100_direct_rb0"] = eval_mbpp(
-            base_url,
-            ds_mb,
-            n_items=100,
-            max_tokens=1024,
-            workers=4,
-            label=f"{model_name}/MBPP100-rb0",
-        )
-        if run_tool100:
-            out["tool_calling_100"] = eval_tool_calling_100(base_url, label=f"{model_name}/Tool100")
-    finally:
-        _stop_llama_server(proc_a, fh_a)
-
-    # Pass B: Reasoning mode (`reasoning_effort=low`, max_tokens=2048, -np 4, -c 16384)
-    proc_b, fh_b = _start_llama_server(
-        exe_dir,
-        model_gguf,
-        work_dir / f"srv_{model_name}_low.log",
+        work_dir / f"srv_{model_name}.log",
         port=port,
         n_parallel=4,
         ctx_size=16384,
         reasoning_budget=None,
     )
     try:
+        out["humaneval_164_direct_effort0"] = eval_humaneval(
+            base_url,
+            ds_he,
+            n_items=164,
+            max_tokens=1024,
+            reasoning_effort=None,
+            workers=4,
+            label=f"{model_name}/HE164-eff0",
+        )
+        out["mbpp_100_direct_effort0"] = eval_mbpp(
+            base_url,
+            ds_mb,
+            n_items=100,
+            max_tokens=1024,
+            workers=4,
+            label=f"{model_name}/MBPP100-eff0",
+        )
         out["humaneval_164_reasoning_low"] = eval_humaneval(
             base_url,
             ds_he,
@@ -731,8 +740,10 @@ def run_model_coding_suite(
                 workers=4,
                 label=f"{model_name}/GSM8K60",
             )
+        if run_tool100:
+            out["tool_calling_100"] = eval_tool_calling_100(base_url, label=f"{model_name}/Tool100")
     finally:
-        _stop_llama_server(proc_b, fh_b)
+        _stop_llama_server(proc, fh)
 
     return out
 
