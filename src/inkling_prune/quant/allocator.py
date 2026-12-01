@@ -36,14 +36,17 @@ EXPERT_GATE_UP_CANDIDATES: tuple[str, ...] = (
     "Q2_K",
 )
 
+# Note: Inkling 2 Mini `ffn_down_exps.weight` has inner dim ne[0]=1152 (= 18*64 = 36*32),
+# which is NOT divisible by 256! Only GGML formats with block_size dividing 1152 (32, 64, 128)
+# are valid for `ffn_down_exps.weight`.
 EXPERT_DOWN_CANDIDATES: tuple[str, ...] = (
     "Q2_0",
-    "IQ2_XXS",
-    "IQ2_XS",
-    "IQ2_S",
-    "IQ3_XXS",
+    "MXFP4",
     "NVFP4",
-    "IQ4_XS",
+    "IQ4_NL",
+    "Q4_0",
+    "Q5_0",
+    "Q8_0",
 )
 
 ORA_GATE_UP_CANDIDATES: tuple[str, ...] = (
@@ -62,6 +65,7 @@ ORA_DOWN_CANDIDATES: tuple[str, ...] = (
 # Calibrated effective distortion scale factors per GGML format (used only for fast
 # synthetic/CPU error simulation when real GGML block quantization is not invoked).
 _ANALYTIC_EFFECTIVE_BITS: dict[str, float] = {
+    "Q1_0": 1.1250,
     "IQ1_S": 1.5625,
     "IQ1_M": 1.7500,
     "IQ2_XXS": 2.0625,
@@ -72,9 +76,13 @@ _ANALYTIC_EFFECTIVE_BITS: dict[str, float] = {
     "IQ3_XXS": 3.0625,
     "IQ3_S": 3.4375,
     "Q3_K": 3.4375,
+    "MXFP4": 4.1500,
     "IQ4_XS": 4.2500,
     "NVFP4": 4.3500,
+    "Q4_0": 4.3000,
+    "IQ4_NL": 4.4000,
     "Q4_K": 4.5000,
+    "Q5_0": 5.3000,
     "Q5_K": 5.5000,
     "Q6_K": 6.5625,
     "Q8_0": 8.5000,
@@ -167,12 +175,26 @@ class AllocationResult:
         return out
 
 
-def tensor_quant_bytes(n_elements: int, type_name: str) -> tuple[int, int, float]:
-    """Return `(type_id, n_bytes, bpw)` for a tensor with `n_elements` in `type_name`."""
+def tensor_quant_bytes(
+    n_elements: int,
+    type_name: str,
+    *,
+    row_size: int | None = None,
+) -> tuple[int, int, float]:
+    """Return `(type_id, n_bytes, bpw)` for a tensor with `n_elements` in `type_name`.
+
+    When `row_size` (`ne[0]`, innermost contiguous dimension) is provided, also validates that
+    `row_size % block_size == 0` as required by `llama.cpp` GGML quantization kernels.
+    """
     if type_name not in NAME_TO_TYPE_ID:
         raise ValueError(f"Unknown GGML type name: {type_name!r}")
     type_id = NAME_TO_TYPE_ID[type_name]
     _, block_size, type_size = GGML_TYPE_INFO[type_id]
+    if row_size is not None and row_size % block_size != 0:
+        raise ValueError(
+            f"Inner dimension row_size={row_size} is not divisible by {type_name} "
+            f"block_size={block_size}"
+        )
     if n_elements % block_size != 0:
         raise ValueError(
             f"n_elements={n_elements} is not divisible by {type_name} block_size={block_size}"
