@@ -1,0 +1,85 @@
+{
+  "variant": "64e_coder",
+  "llama_cpp_sha": "8e23278c7c36f4429fb237467d50e2935a91e655",
+  "llama_cpp_tag": "b12818",
+  "gpu": "NVIDIA L4",
+  "quants": {
+    "IQ4_XS": {
+      "file": "Inkling-2-Mini-LA-REAP-64E-Coder-IQ4_XS.gguf",
+      "size_bytes": 7739421024,
+      "size_gb": 7.739,
+      "sanity_passed": true,
+      "sanity_check": {
+        "passed": true,
+        "char_entropy": 4.753150782084453,
+        "max_ngram_repeat_ratio": 0.014341590612777053,
+        "contains_nan_or_replacement": false,
+        "missing_anchors": [],
+        "reasons": [],
+        "sample_output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b \b\n\n\u2584\u2584 \u2584\u2584\n\u2588\u2588 \u2588\u2588\n\u2588\u2588 \u2588\u2588  \u2580\u2580\u2588\u2584 \u2588\u2588\u2588\u2584\u2588\u2588\u2588\u2584  \u2580\u2580\u2588\u2584    \u2584\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2584 \u2588\u2588\u2588\u2588\u2584\n\u2588\u2588 \u2588\u2588 \u2584\u2588\u2580\u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2584\u2588\u2580\u2588\u2588    \u2588\u2588    \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588\n\u2588\u2588 \u2588\u2588 \u2580\u2588\u2584\u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2580\u2588\u2584\u2588\u2588 \u2588\u2588 \u2580\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2580 \u2588\u2588\u2588\u2588\u2580\n                                    \u2588\u2588    \u2588\u2588\n                                    \u2580\u2580    \u2580\u2580\n\nbuild      : b12818-a38695013\nmodel      : /content/wave2_gguf_64e_coder/release_gguf/Inkling-2-Mini-LA-REAP-64E-Coder-IQ4_XS.gg"
+      }
+    },
+    "LA-Q4_Mix": {
+      "file": "Inkling-2-Mini-LA-REAP-64E-Coder-LA-Q4_Mix.gguf",
+      "size_bytes": 8859622368,
+      "size_gb": 8.86,
+      "sanity_passed": true,
+      "sanity_check": {
+        "passed": true,
+        "char_entropy": 4.804109580239397,
+        "max_ngram_repeat_ratio": 0.012345679012345678,
+        "contains_nan_or_replacement": false,
+        "missing_anchors": [],
+        "reasons": [],
+        "sample_output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-"
+      }
+    },
+    "Q4_K_M": {
+      "file": "Inkling-2-Mini-LA-REAP-64E-Coder-Q4_K_M.gguf",
+      "size_bytes": 9310205280,
+      "size_gb": 9.31,
+      "sanity_passed": true,
+      "sanity_check": {
+        "passed": true,
+        "char_entropy": 4.84177841671033,
+        "max_ngram_repeat_ratio": 0.01006036217303823,
+        "contains_nan_or_replacement": false,
+        "missing_anchors": [],
+        "reasons": [],
+        "sample_output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-"
+      }
+    },
+    "Q8_0": {
+      "file": "Inkling-2-Mini-LA-REAP-64E-Coder-Q8_0.gguf",
+      "size_bytes": 14810934784,
+      "size_gb": 14.811,
+      "sanity_passed": true,
+      "sanity_check": {
+        "passed": true,
+        "char_entropy": 4.815922594923397,
+        "max_ngram_repeat_ratio": 0.01272264631043257,
+        "contains_nan_or_replacement": false,
+        "missing_anchors": [],
+        "reasons": [],
+        "sample_output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-"
+      }
+    }
+  },
+  "companions": {
+    "mmproj-F16.gguf": {
+      "file": "mmproj-F16.gguf",
+      "size_bytes": 639348160,
+      "size_gb": 0.639
+    },
+    "dspark-Inkling-2-Mini-Q8_0.gguf": {
+      "file": "dspark-Inkling-2-Mini-Q8_0.gguf",
+      "size_bytes": 503889952,
+      "size_gb": 0.504
+    },
+    "imatrix.gguf": {
+      "file": "imatrix.gguf",
+      "size_bytes": 48272416,
+      "size_gb": 0.048
+    }
+  }
+}
