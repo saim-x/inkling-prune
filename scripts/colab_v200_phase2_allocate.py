@@ -30,6 +30,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -283,6 +284,34 @@ def build_eval_teacher_cache(
     return cached
 
 
+def _load_inkling2_model(model_dir: Path) -> nn.Module:
+    """Load Inkling-2-Mini cleanly on either A100 80 GB (all GPU) or A100 40 GB (auto GPU/CPU)."""
+    assert torch.cuda.is_available(), "CUDA NOT AVAILABLE!"
+    props = torch.cuda.get_device_properties(0)
+    if props.total_memory >= 60e9:
+        log(f"Loading Inkling-2-Mini 100% on {props.name} ({props.total_memory / 1e9:.1f} GB)...")
+        m = AutoModelForMultimodalLM.from_pretrained(
+            str(model_dir),
+            dtype=torch.bfloat16,
+            device_map={"": "cuda:0"},
+            trust_remote_code=True,
+        )
+    else:
+        log(
+            f"Loading Inkling-2-Mini with auto GPU/CPU dispatch on {props.name} "
+            f"({props.total_memory / 1e9:.1f} GB; max_memory 30GiB GPU + 78GiB CPU)..."
+        )
+        m = AutoModelForMultimodalLM.from_pretrained(
+            str(model_dir),
+            dtype=torch.bfloat16,
+            device_map="auto",
+            max_memory={0: "30GiB", "cpu": "78GiB"},
+            trust_remote_code=True,
+        )
+    m.eval()
+    return m
+
+
 @torch.no_grad()
 def evaluate_model_on_teacher_cache(
     model: nn.Module,
@@ -301,8 +330,9 @@ def evaluate_model_on_teacher_cache(
         logits = model(**dev_in, use_cache=False).logits[0].float()
         start = int(rec["score_start"])
         s_lp_full = nnf.log_softmax(logits[start:], dim=-1)
-        t_idx = rec["topk_indices"].to("cuda:0", dtype=torch.long)
-        t_lp = rec["topk_logprobs"].to("cuda:0", dtype=torch.float32)
+        out_dev = s_lp_full.device
+        t_idx = rec["topk_indices"].to(out_dev, dtype=torch.long)
+        t_lp = rec["topk_logprobs"].to(out_dev, dtype=torch.float32)
 
         s_topk_lp = torch.gather(s_lp_full, dim=-1, index=t_idx)
         t_p = nnf.softmax(t_lp, dim=-1)
@@ -403,11 +433,11 @@ def profile_real_inkling2_sensitivity(
         )
         samples.append({"id": f"vis_{i}", "modality": "vision", "text": prompt, "image_path": str(img_p)})
 
-    # Accumulate diagonal Hessians H = E[x^2] separately for text & vision tokens across passes
-    h_in_text = [torch.zeros(spec.hidden_size, dtype=torch.float64, device="cuda:0") for _ in range(24)]
-    h_in_vis = [torch.zeros(spec.hidden_size, dtype=torch.float64, device="cuda:0") for _ in range(24)]
-    h_mid_text = [torch.zeros(spec.intermediate_size, dtype=torch.float64, device="cuda:0") for _ in range(24)]
-    h_mid_vis = [torch.zeros(spec.intermediate_size, dtype=torch.float64, device="cuda:0") for _ in range(24)]
+    # Accumulate diagonal Hessians H = E[x^2] on CPU so both GPU & CPU-offloaded layers work cleanly
+    h_in_text = [torch.zeros(spec.hidden_size, dtype=torch.float64) for _ in range(24)]
+    h_in_vis = [torch.zeros(spec.hidden_size, dtype=torch.float64) for _ in range(24)]
+    h_mid_text = [torch.zeros(spec.intermediate_size, dtype=torch.float64) for _ in range(24)]
+    h_mid_vis = [torch.zeros(spec.intermediate_size, dtype=torch.float64) for _ in range(24)]
     cnt_text = [0] * 24
     cnt_vis = [0] * 24
     pass_e_text: list[dict[int, float]] = [{} for _ in range(24)]
@@ -428,18 +458,19 @@ def profile_real_inkling2_sensitivity(
                 top_k_weights: torch.Tensor,
             ) -> torch.Tensor:
                 p_idx = tracker.next_pass(layer_id)
-                vmask = state["vmask"]
+                raw_vmask = state["vmask"]
+                vmask = raw_vmask.to(hidden_states.device) if raw_vmask is not None else None
                 x_f = hidden_states.detach().float()
                 if vmask is not None and bool(vmask.any()):
                     xv = x_f[vmask]
                     xt = x_f[~vmask]
-                    h_in_vis[layer_id] += (xv * xv).sum(dim=0).double()
+                    h_in_vis[layer_id] += (xv * xv).sum(dim=0).double().cpu()
                     cnt_vis[layer_id] += int(xv.shape[0])
                     if xt.numel() > 0:
-                        h_in_text[layer_id] += (xt * xt).sum(dim=0).double()
+                        h_in_text[layer_id] += (xt * xt).sum(dim=0).double().cpu()
                         cnt_text[layer_id] += int(xt.shape[0])
                 else:
-                    h_in_text[layer_id] += (x_f * x_f).sum(dim=0).double()
+                    h_in_text[layer_id] += (x_f * x_f).sum(dim=0).double().cpu()
                     cnt_text[layer_id] += int(x_f.shape[0])
 
                 # Run original expert forward while capturing down-proj input Hessian H_mid
@@ -456,11 +487,11 @@ def profile_real_inkling2_sensitivity(
                     if vmask is not None:
                         vh = vmask[token_idx]
                         if bool(vh.any()):
-                            h_mid_vis[layer_id] += (h_f[vh] * h_f[vh]).sum(dim=0).double()
+                            h_mid_vis[layer_id] += (h_f[vh] * h_f[vh]).sum(dim=0).double().cpu()
                         if bool((~vh).any()):
-                            h_mid_text[layer_id] += (h_f[~vh] * h_f[~vh]).sum(dim=0).double()
+                            h_mid_text[layer_id] += (h_f[~vh] * h_f[~vh]).sum(dim=0).double().cpu()
                     else:
-                        h_mid_text[layer_id] += (h_f * h_f).sum(dim=0).double()
+                        h_mid_text[layer_id] += (h_f * h_f).sum(dim=0).double().cpu()
                     y_e = nnf.linear(h_act, mod.down_proj[e_id])
                     final_hidden.index_add_(
                         0, token_idx, (y_e * top_k_weights[token_idx, top_k_pos, None]).float()
@@ -504,10 +535,10 @@ def profile_real_inkling2_sensitivity(
     for l_idx in range(24):
         experts = layers[l_idx].mlp.experts
         role = spec.layer_role(l_idx).value
-        ht13 = (h_in_text[l_idx] / max(1, cnt_text[l_idx])).float()
-        hv13 = (h_in_vis[l_idx] / max(1, cnt_vis[l_idx])).float()
-        ht2 = (h_mid_text[l_idx] / max(1, cnt_text[l_idx])).float()
-        hv2 = (h_mid_vis[l_idx] / max(1, cnt_vis[l_idx])).float()
+        ht13 = (h_in_text[l_idx] / max(1, cnt_text[l_idx])).float().to(experts.gate_up_proj.device)
+        hv13 = (h_in_vis[l_idx] / max(1, cnt_vis[l_idx])).float().to(experts.gate_up_proj.device)
+        ht2 = (h_mid_text[l_idx] / max(1, cnt_text[l_idx])).float().to(experts.down_proj.device)
+        hv2 = (h_mid_vis[l_idx] / max(1, cnt_vis[l_idx])).float().to(experts.down_proj.device)
 
         merged_pe: dict[int, float] = {}
         for p in range(spec.num_passes_for_layer(l_idx)):
@@ -595,7 +626,7 @@ def build_non_moe_tensor_rules_from_reference(ref_gguf: Path) -> list[str]:
             continue
         if info.type_name in ("F32", "BF16", "F16"):
             continue
-        rules.append(f"^{re.escape(name)}$={info.type_name}")
+        rules.append(f"^{re.escape(name)}$={info.type_name.lower()}")
     log(f"Extracted {len(rules)} non-MoE quantization rules from {ref_gguf.name}")
     return rules
 
@@ -630,9 +661,8 @@ def quantize_allocation_to_gguf(
     """Run mainline `llama-quantize --allow-requantize --imatrix --tensor-type-file`."""
     all_rules = list(non_moe_rules)
     for tname, qtype in sorted(alloc.assignments.items()):
-        # Preserve native lossless NVFP4 on blk.0..19 via COPY
-        mapped_type = "COPY" if qtype == "NVFP4" else qtype
-        all_rules.append(f"^{re.escape(tname)}$={mapped_type}")
+        # llama-quantize b12818 accepts lowercase GGML type names directly (including nvfp4, q2_0, iq2_s)
+        all_rules.append(f"^{re.escape(tname)}$={qtype.lower()}")
 
     rules_file.parent.mkdir(parents=True, exist_ok=True)
     rules_file.write_text("\n".join(all_rules) + "\n", encoding="utf-8")
@@ -669,16 +699,17 @@ def quantize_allocation_to_gguf(
         f"{out_gguf.name} size {sz / 1e9:.3f} GB exceeded budget {alloc.budget_bytes / 1e9:.3f} GB"
     )
 
-    sanity = run_llama_cli_sanity(
+    san = run_llama_cli_sanity(
         llama_bin_dir / "llama-cli",
         out_gguf,
-        prompts=DEFAULT_GREEDY_PROMPTS[:2],
+        prompt=DEFAULT_GREEDY_PROMPTS[0][0],
+        expected_anchors=DEFAULT_GREEDY_PROMPTS[0][1],
+        n_predict=512,
         n_gpu_layers=99,
-        max_tokens=48,
     )
     log(
         f"  Built {out_gguf.name}: {sz / 1e9:.3f} GB ({elapsed:.1f}s) | "
-        f"sanity_passed={sanity['all_passed']}"
+        f"sanity_passed={san.passed}"
     )
     return {
         "file": out_gguf.name,
@@ -686,7 +717,8 @@ def quantize_allocation_to_gguf(
         "size_gb": round(sz / 1e9, 4),
         "elapsed_s": round(elapsed, 1),
         "matched_expert_tensors": matched,
-        "sanity": sanity,
+        "sanity_passed": san.passed,
+        "sanity": san.to_dict(),
     }
 
 
@@ -698,10 +730,16 @@ def main() -> None:
     args = parser.parse_args()
 
     WORK_ROOT.mkdir(parents=True, exist_ok=True)
+    if not os.environ.get("HF_TOKEN") and Path("/content/.hf_token").exists():
+        os.environ["HF_TOKEN"] = Path("/content/.hf_token").read_text(encoding="utf-8").strip()
+    assert torch.cuda.is_available(), "CUDA NOT AVAILABLE!"
     t_start = time.monotonic()
 
     # 1. Toolchain + Upstream 128E + Reference GGUFs (Unsloth & Ora)
     llama_bin_dir, convert_py = setup_llama_toolchain(WORK_ROOT / "toolchain")
+    os.environ["LD_LIBRARY_PATH"] = (
+        f"{llama_bin_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{os.environ.get('LD_LIBRARY_PATH', '')}"
+    )
     log(f"Downloading upstream {UPSTREAM_REPO}@{UPSTREAM_SHA[:10]}...")
     snapshot_download(
         repo_id=UPSTREAM_REPO,
@@ -727,16 +765,9 @@ def main() -> None:
     ood_prompts = sample_ood_perfectblend_prompts(n=args.n_ood, seed=2026)
     dec = build_v200_decontaminator([x["prompt"] for x in ood_prompts])
 
-    # 3. Load original 128E teacher on A100 80 GB
-    log("Loading original 128E Inkling-2-Mini on A100 80 GB...")
+    # 3. Load original 128E teacher (handles both A100 80 GB and A100 40 GB cleanly)
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
-    model = AutoModelForMultimodalLM.from_pretrained(
-        str(UPSTREAM_DIR),
-        torch_dtype=torch.bfloat16,
-        device_map="cuda:0",
-        trust_remote_code=True,
-    )
-    model.eval()
+    model = _load_inkling2_model(UPSTREAM_DIR)
 
     # 4. Generate original teacher OOD replies & cache top-256 teacher logprobs
     ood_replies = generate_teacher_ood_replies(model, processor, ood_prompts, max_new_tokens=256)
@@ -830,7 +861,7 @@ def main() -> None:
     if not base_auto_gguf.exists():
         log("Converting upstream Inkling-2-Mini -> base_auto.gguf (--outtype auto)...")
         subprocess.run(
-            ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+            [sys.executable, str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
             check=True,
         )
 
@@ -882,13 +913,7 @@ def main() -> None:
 
     # 7. Exact paired held-out OOD KLD & Vision KLD evaluation across all 6 GGUF models
     log("Reloading HF Inkling-2-Mini skeleton for exact paired OOD KLD evaluation across 6 GGUFs...")
-    eval_model = AutoModelForMultimodalLM.from_pretrained(
-        str(UPSTREAM_DIR),
-        torch_dtype=torch.bfloat16,
-        device_map="cuda:0",
-        trust_remote_code=True,
-    )
-    eval_model.eval()
+    eval_model = _load_inkling2_model(UPSTREAM_DIR)
 
     eval_candidates = [
         ("unsloth_ud_iq2_xxs", ref_files["unsloth_ud_iq2_xxs"], True),
