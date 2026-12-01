@@ -1,0 +1,130 @@
+{
+  "calibration": {
+    "resumed_from_hf": "saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder/saliency_stats_general_180.npz",
+    "total_sequences": 180
+  },
+  "ud_iq2_xxs_reference": {
+    "size_gb": 8.49,
+    "arc_challenge_accuracy": 0.944,
+    "mmlu_pro_accuracy": 0.335
+  },
+  "curve": [
+    {
+      "experts": 128,
+      "sparsity_pct": 0.0,
+      "distributional": {
+        "variant_name": "general_128e",
+        "num_tokens": 21806,
+        "mean_kld": 0.049587,
+        "top1_agreement": 0.984729,
+        "vision_mean_kld": 0.173311,
+        "vision_top1_agreement": 1.0,
+        "code_mean_kld": 0.003355,
+        "code_top1_agreement": 0.995108,
+        "code_teacher_perplexity": 1.2921,
+        "code_student_perplexity": 1.2931,
+        "teacher_perplexity": 9.0897,
+        "student_perplexity": 9.0917,
+        "perplexity_delta": 0.0021
+      },
+      "arc_challenge": {
+        "n": 250,
+        "correct": 238,
+        "accuracy": 0.952
+      },
+      "mmlu_pro": {
+        "n": 200,
+        "correct": 73,
+        "accuracy": 0.365
+      },
+      "notes": "Unpruned 128E BF16 reference (ARC-C/MMLU-Pro from results/m4/capabilities_comparison.json)"
+    },
+    {
+      "experts": 96,
+      "sparsity_pct": 25.0,
+      "distributional": {
+        "variant_name": "general_96e_tier0",
+        "num_tokens": 21806,
+        "mean_kld": 0.439713,
+        "top1_agreement": 0.831193,
+        "vision_mean_kld": 3.959344,
+        "vision_top1_agreement": 0.297218,
+        "code_mean_kld": 0.075976,
+        "code_top1_agreement": 0.953767,
+        "code_teacher_perplexity": 1.2921,
+        "code_student_perplexity": 1.3559,
+        "teacher_perplexity": 9.0897,
+        "student_perplexity": 10.9449,
+        "perplexity_delta": 1.8552
+      },
+      "arc_challenge": {
+        "n": 250,
+        "correct": 234,
+        "accuracy": 0.936
+      },
+      "mmlu_pro": {
+        "n": 200,
+        "correct": 30,
+        "accuracy": 0.15
+      }
+    },
+    {
+      "experts": 80,
+      "sparsity_pct": 37.5,
+      "distributional": {
+        "variant_name": "general_80e_tier0",
+        "num_tokens": 21806,
+        "mean_kld": 0.65027,
+        "top1_agreement": 0.788315,
+        "vision_mean_kld": 5.239985,
+        "vision_top1_agreement": 0.312592,
+        "code_mean_kld": 0.168196,
+        "code_top1_agreement": 0.923924,
+        "code_teacher_perplexity": 1.2921,
+        "code_student_perplexity": 1.4802,
+        "teacher_perplexity": 9.0897,
+        "student_perplexity": 12.7258,
+        "perplexity_delta": 3.6361
+      },
+      "arc_challenge": {
+        "n": 250,
+        "correct": 230,
+        "accuracy": 0.92
+      },
+      "mmlu_pro": {
+        "n": 200,
+        "correct": 23,
+        "accuracy": 0.115
+      }
+    },
+    {
+      "experts": 64,
+      "sparsity_pct": 50.0,
+      "distributional": {
+        "variant_name": "general_64e_tier0",
+        "num_tokens": 21806,
+        "mean_kld": 0.845137,
+        "top1_agreement": 0.740393,
+        "vision_mean_kld": 5.450346,
+        "vision_top1_agreement": 0.318448,
+        "code_mean_kld": 0.318906,
+        "code_top1_agreement": 0.883929,
+        "code_teacher_perplexity": 1.2921,
+        "code_student_perplexity": 1.7081,
+        "teacher_perplexity": 9.0897,
+        "student_perplexity": 15.7237,
+        "perplexity_delta": 6.634
+      },
+      "arc_challenge": {
+        "n": 250,
+        "correct": 179,
+        "accuracy": 0.716
+      },
+      "mmlu_pro": {
+        "n": 200,
+        "correct": 25,
+        "accuracy": 0.125
+      }
+    }
+  ]
+}
