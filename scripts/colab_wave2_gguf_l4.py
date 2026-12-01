@@ -41,7 +41,7 @@ from eval.run_coding_eval import generate_tool_call_prompts, validate_tool_call_
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 
 from inkling_prune.calibration.loader import generate_synthetic_ui_image
-from inkling_prune.gguf.convert import build_quantize_cmd, load_quant_recipes
+from inkling_prune.gguf.convert import build_quantize_cmd, load_gguf_recipes
 from inkling_prune.gguf.sanity import DEFAULT_GREEDY_PROMPTS, run_llama_cli_sanity
 from inkling_prune.pruning.manifest import write_sha256sums
 from inkling_prune.publish.hf_upload import upload_directory_to_hf
@@ -843,7 +843,7 @@ def main() -> None:
         log(f"imatrix.gguf ready: {imatrix_gguf.stat().st_size / 1e6:.2f} MB")
 
         # 4. Quantize full GGUF ladder & verify greedy sanity
-        recipes = load_quant_recipes(
+        recipes = load_gguf_recipes(
             Path("/content/inkling-prune/configs/quant/la_gguf_recipes.yaml")
         )
         for r_name in spec["recipes"]:
