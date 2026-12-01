@@ -80,7 +80,12 @@ def quantize_tensor_to_q8_0_blocks(weight: torch.Tensor) -> np.ndarray:
 
 
 class QuantizedLinearScale(nn.Module):
-    """Differentiable GGUF linear layer with frozen integer payload and trainable FP32 scales."""
+    """Differentiable GGUF linear layer with frozen integer payload and multiplicative FP32 scales.
+
+    Parameterizes `d_eff = init_d * d_mult` (and `dmin_eff = init_dmin * dmin_mult`) with
+    `d_mult` initialized to `1.0`, making AdamW step sizes scale-invariant across all 16 GGML
+    formats (from `Q8_0` at ~1e-3 to `NVFP4` at ~10.0).
+    """
 
     raw_blocks: torch.Tensor
     init_d: torch.Tensor
@@ -109,13 +114,15 @@ class QuantizedLinearScale(nn.Module):
 
         self.register_buffer("raw_blocks", torch.from_numpy(blocks.copy()), persistent=True)
         d_init, dmin_init = extract_scales(blocks, type_id)
-        self.d = nn.Parameter(d_init.clone().float())
         self.register_buffer("init_d", d_init.clone().float(), persistent=False)
+        self.d_mult = nn.Parameter(torch.ones_like(d_init, dtype=torch.float32))
         if dmin_init is not None:
-            self.dmin: nn.Parameter | None = nn.Parameter(dmin_init.clone().float())
             self.register_buffer("init_dmin", dmin_init.clone().float(), persistent=False)
+            self.dmin_mult: nn.Parameter | None = nn.Parameter(
+                torch.ones_like(dmin_init, dtype=torch.float32)
+            )
         else:
-            self.register_parameter("dmin", None)
+            self.register_parameter("dmin_mult", None)
             self.init_dmin = None
 
         if bias is not None:
@@ -124,6 +131,18 @@ class QuantizedLinearScale(nn.Module):
             )
         else:
             self.register_parameter("bias", None)
+
+    @property
+    def d(self) -> torch.Tensor:
+        """Effective super-block scale `init_d * d_mult`."""
+        return self.init_d * self.d_mult
+
+    @property
+    def dmin(self) -> torch.Tensor | None:
+        """Effective dual super-block min scale `init_dmin * dmin_mult`."""
+        if self.dmin_mult is None or self.init_dmin is None:
+            return None
+        return self.init_dmin * self.dmin_mult
 
     def dequantized_weight(self) -> torch.Tensor:
         """Dequantize weight matrix `(out_features, in_features)` with exact scale gradients."""
@@ -139,25 +158,23 @@ class QuantizedLinearScale(nn.Module):
     def export_scales(self) -> tuple[np.ndarray, np.ndarray | None]:
         """Return `(d, dmin)` numpy arrays formatted for `patch_gguf_scales`."""
         d_np = self.d.detach().cpu().numpy().astype(np.float32)
-        dmin_np = (
-            self.dmin.detach().cpu().numpy().astype(np.float32) if self.dmin is not None else None
-        )
+        dmin_t = self.dmin
+        dmin_np = dmin_t.detach().cpu().numpy().astype(np.float32) if dmin_t is not None else None
         return d_np, dmin_np
 
     @torch.no_grad()
     def clamp_scales_(self, max_ratio: float) -> None:
-        """Clamp trainable scales to remain within `max_ratio` of their initial magnitude."""
+        """Clamp scale multipliers to `[-max_ratio, max_ratio]` (non-negative for NVFP4)."""
         if max_ratio <= 0.0:
             return
-        lim = torch.clamp(self.init_d.abs() * max_ratio, min=1e-4)
-        self.d.data.clamp_(-lim, lim)
-        if self.dmin is not None and self.init_dmin is not None:
-            lim_m = torch.clamp(self.init_dmin.abs() * max_ratio, min=1e-4)
-            self.dmin.data.clamp_(-lim_m, lim_m)
+        lo = 0.0 if self.type_id == 40 else -max_ratio
+        self.d_mult.data.clamp_(lo, max_ratio)
+        if self.dmin_mult is not None:
+            self.dmin_mult.data.clamp_(-max_ratio, max_ratio)
 
 
 class QuantizedMoEWeightScale(nn.Module):
-    """Differentiable 3D stacked MoE expert weight with per-expert on-demand dequantization."""
+    """Differentiable 3D stacked MoE expert weight with scale-invariant multiplicative tuning."""
 
     raw_blocks: torch.Tensor
     init_d: torch.Tensor
@@ -197,51 +214,72 @@ class QuantizedMoEWeightScale(nn.Module):
         d_init, dmin_init = extract_scales(flat_blocks, type_id)
         d_shape = (n_experts, blocks_per_expert, *d_init.shape[1:])
         d_reshaped = d_init.reshape(d_shape).clone().float()
-        self.d = nn.Parameter(d_reshaped)
-        self.register_buffer("init_d", d_reshaped.clone(), persistent=False)
+        self.register_buffer("init_d", d_reshaped, persistent=False)
+        self.d_mult = nn.Parameter(torch.ones_like(d_reshaped, dtype=torch.float32))
         if dmin_init is not None:
             dmin_reshaped = dmin_init.reshape(n_experts, blocks_per_expert).clone().float()
-            self.dmin: nn.Parameter | None = nn.Parameter(dmin_reshaped)
-            self.register_buffer("init_dmin", dmin_reshaped.clone(), persistent=False)
+            self.register_buffer("init_dmin", dmin_reshaped, persistent=False)
+            self.dmin_mult: nn.Parameter | None = nn.Parameter(
+                torch.ones_like(dmin_reshaped, dtype=torch.float32)
+            )
         else:
-            self.register_parameter("dmin", None)
+            self.register_parameter("dmin_mult", None)
             self.init_dmin = None
+
+    @property
+    def d(self) -> torch.Tensor:
+        """Effective super-block scale `init_d * d_mult`."""
+        return self.init_d * self.d_mult
+
+    @property
+    def dmin(self) -> torch.Tensor | None:
+        """Effective dual super-block min scale `init_dmin * dmin_mult`."""
+        if self.dmin_mult is None or self.init_dmin is None:
+            return None
+        return self.init_dmin * self.dmin_mult
 
     def dequantize_expert(self, expert_idx: int) -> torch.Tensor:
         """Dequantize a single routed expert `(out_features, in_features)` with exact gradients."""
-        d_e = self.d[expert_idx]
-        dmin_e = self.dmin[expert_idx] if self.dmin is not None else None
+        d_e = self.init_d[expert_idx] * self.d_mult[expert_idx]
+        dmin_e = (
+            self.init_dmin[expert_idx] * self.dmin_mult[expert_idx]
+            if (self.dmin_mult is not None and self.init_dmin is not None)
+            else None
+        )
         w = dequantize_blocks_torch(self.raw_blocks[expert_idx], self.type_id, d=d_e, dmin=dmin_e)
         return w.reshape(self.out_features, self.in_features)
 
     def dequantize_all(self) -> torch.Tensor:
         """Dequantize all experts `(n_experts, out_features, in_features)`."""
         flat_b = self.raw_blocks.reshape(-1, self.raw_blocks.shape[-1])
-        flat_d = self.d.reshape(-1, *self.d.shape[2:])
-        flat_dm = self.dmin.reshape(-1) if self.dmin is not None else None
+        d_eff = self.d
+        dmin_eff = self.dmin
+        flat_d = d_eff.reshape(-1, *d_eff.shape[2:])
+        flat_dm = dmin_eff.reshape(-1) if dmin_eff is not None else None
         w = dequantize_blocks_torch(flat_b, self.type_id, d=flat_d, dmin=flat_dm)
         return w.reshape(self.n_experts, self.out_features, self.in_features)
 
     def export_scales(self) -> tuple[np.ndarray, np.ndarray | None]:
         """Return flattened `(d, dmin)` numpy arrays matching GGUF block ordering."""
-        d_np = self.d.detach().cpu().numpy().reshape(-1, *self.d.shape[2:]).astype(np.float32)
+        d_eff = self.d
+        dmin_eff = self.dmin
+        d_np = d_eff.detach().cpu().numpy().reshape(-1, *d_eff.shape[2:]).astype(np.float32)
         dmin_np = (
-            self.dmin.detach().cpu().numpy().reshape(-1).astype(np.float32)
-            if self.dmin is not None
+            dmin_eff.detach().cpu().numpy().reshape(-1).astype(np.float32)
+            if dmin_eff is not None
             else None
         )
         return d_np, dmin_np
 
     @torch.no_grad()
     def clamp_scales_(self, max_ratio: float) -> None:
-        """Clamp trainable scales to remain within `max_ratio` of their initial magnitude."""
+        """Clamp scale multipliers to `[-max_ratio, max_ratio]` (non-negative for NVFP4)."""
         if max_ratio <= 0.0:
             return
-        lim = torch.clamp(self.init_d.abs() * max_ratio, min=1e-4)
-        self.d.data.clamp_(-lim, lim)
-        if self.dmin is not None and self.init_dmin is not None:
-            lim_m = torch.clamp(self.init_dmin.abs() * max_ratio, min=1e-4)
-            self.dmin.data.clamp_(-lim_m, lim_m)
+        lo = 0.0 if self.type_id == 40 else -max_ratio
+        self.d_mult.data.clamp_(lo, max_ratio)
+        if self.dmin_mult is not None:
+            self.dmin_mult.data.clamp_(-max_ratio, max_ratio)
 
 
 class QuantizedSyntheticMoE(nn.Module):
@@ -453,8 +491,8 @@ def evaluate_cached_kld(
 def _snapshot_scale_state(scale_modules: dict[str, ScaleModule]) -> dict[str, tuple[torch.Tensor, torch.Tensor | None]]:
     snap: dict[str, tuple[torch.Tensor, torch.Tensor | None]] = {}
     for name, mod in scale_modules.items():
-        d_copy = mod.d.detach().cpu().clone()
-        dm_copy = mod.dmin.detach().cpu().clone() if mod.dmin is not None else None
+        d_copy = mod.d_mult.detach().cpu().clone()
+        dm_copy = mod.dmin_mult.detach().cpu().clone() if mod.dmin_mult is not None else None
         snap[name] = (d_copy, dm_copy)
     return snap
 
@@ -466,9 +504,9 @@ def _restore_scale_state(
 ) -> None:
     for name, (d_val, dm_val) in snap.items():
         mod = scale_modules[name]
-        mod.d.data.copy_(d_val.to(mod.d.device, dtype=mod.d.dtype))
-        if mod.dmin is not None and dm_val is not None:
-            mod.dmin.data.copy_(dm_val.to(mod.dmin.device, dtype=mod.dmin.dtype))
+        mod.d_mult.data.copy_(d_val.to(mod.d_mult.device, dtype=mod.d_mult.dtype))
+        if mod.dmin_mult is not None and dm_val is not None:
+            mod.dmin_mult.data.copy_(dm_val.to(mod.dmin_mult.device, dtype=mod.dmin_mult.dtype))
 
 
 def run_block_scale_distillation(
@@ -580,11 +618,11 @@ def run_block_scale_distillation(
             step_loss_val += float(loss.detach().item()) / cfg.grad_accum_steps
 
         for name, mod in scale_modules.items():
-            has_d_grad = mod.d.grad is not None and float(mod.d.grad.abs().max().item()) > 0.0
+            has_d_grad = mod.d_mult.grad is not None and float(mod.d_mult.grad.abs().max().item()) > 0.0
             has_dm_grad = (
-                mod.dmin is not None
-                and mod.dmin.grad is not None
-                and float(mod.dmin.grad.abs().max().item()) > 0.0
+                mod.dmin_mult is not None
+                and mod.dmin_mult.grad is not None
+                and float(mod.dmin_mult.grad.abs().max().item()) > 0.0
             )
             if has_d_grad or has_dm_grad:
                 nonzero_grad_tensors.add(name)
@@ -595,9 +633,9 @@ def run_block_scale_distillation(
 
         for mod in scale_modules.values():
             mod.clamp_scales_(cfg.max_scale_ratio)
-            if not torch.isfinite(mod.d).all():
+            if not torch.isfinite(mod.d_mult).all():
                 raise FloatingPointError(f"Non-finite scale in {mod.gguf_tensor_name} at step {step}")
-            if mod.dmin is not None and not torch.isfinite(mod.dmin).all():
+            if mod.dmin_mult is not None and not torch.isfinite(mod.dmin_mult).all():
                 raise FloatingPointError(f"Non-finite dmin in {mod.gguf_tensor_name} at step {step}")
 
         train_kld_history.append(step_loss_val)
