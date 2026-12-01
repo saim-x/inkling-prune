@@ -1,0 +1,44 @@
+{
+  "models": [
+    {
+      "label": "UD-IQ2_XXS",
+      "short_label": "128E UD-IQ2_XXS\n(8.49 GB)",
+      "size_gb": 8.486,
+      "humaneval_direct_pct": 88.4,
+      "rtx3060_dspark_tok_s": 50.37,
+      "rtx3060_vram_16k_mib": 10601.59,
+      "dx": 10,
+      "dy": -12
+    },
+    {
+      "label": "LA-REAP-64E-Coder (LA-Q4_Mix)",
+      "short_label": "64E-Coder LA-Q4_Mix\n(8.86 GB)",
+      "size_gb": 8.86,
+      "humaneval_direct_pct": 57.3,
+      "rtx3060_dspark_tok_s": null,
+      "rtx3060_vram_16k_mib": null,
+      "dx": 10,
+      "dy": -18
+    },
+    {
+      "label": "LA-REAP-64E-Coder (IQ4_XS)",
+      "short_label": "64E-Coder IQ4_XS\n(7.74 GB)",
+      "size_gb": 7.739,
+      "humaneval_direct_pct": 61.6,
+      "rtx3060_dspark_tok_s": 54.03,
+      "rtx3060_vram_16k_mib": 9599.46,
+      "dx": 10,
+      "dy": 8
+    },
+    {
+      "label": "LA-REAP-64E (General)",
+      "short_label": "64E-General IQ4_XS\n(7.74 GB)",
+      "size_gb": 7.739,
+      "humaneval_direct_pct": 18.9,
+      "rtx3060_dspark_tok_s": 50.94,
+      "rtx3060_vram_16k_mib": 9931.16,
+      "dx": 10,
+      "dy": 6
+    }
+  ]
+}
