@@ -191,17 +191,18 @@ def load_gguf_weights_into_hf_inkling2(
         _copy_tensor("token_embd.weight", embed_mod.weight)
 
     lm_head = getattr(model, "lm_head", None)
-    if lm_head is not None and "output.weight" in idx.tensors:
+    if isinstance(lm_head, nn.Linear) and "output.weight" in idx.tensors:
         _copy_tensor("output.weight", lm_head.weight)
 
     # Per-layer MoE experts + quantized attention projections
     for l_idx, layer in enumerate(layers):
         mlp_mod: Any = layer.mlp
         experts: Any = mlp_mod.experts
-        gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
-        dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
-        _copy_tensor(gu_name, experts.gate_up_proj)
-        _copy_tensor(dn_name, experts.down_proj)
+        if hasattr(experts, "gate_up_proj") and hasattr(experts, "down_proj"):
+            gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
+            dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
+            _copy_tensor(gu_name, experts.gate_up_proj)
+            _copy_tensor(dn_name, experts.down_proj)
 
         attn_mod = getattr(layer, "self_attn", None) or getattr(layer, "attn", None)
         if attn_mod is not None:
@@ -378,7 +379,7 @@ def attach_gguf_scales_to_hf_inkling2(
         tname = "output.weight"
         assert tname in idx.tensors, f"Missing {tname!r} in {gguf_path}"
         lm_head = model.lm_head
-        assert isinstance(lm_head, nn.Linear)
+        assert isinstance(lm_head, (nn.Linear, QuantizedLinearScale))
         blocks, info = read_tensor_blocks(idx, tname)
         q_head = QuantizedLinearScale(
             gguf_tensor_name=tname,
