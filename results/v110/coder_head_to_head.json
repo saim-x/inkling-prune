@@ -1,0 +1,44 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3060 12 GB (local) + Colab L4/A100 for 17.63 GB UD-Q4_K_XL",
+  "llama_cpp_tag": "b12818",
+  "models": {
+    "unpruned_128e_UD_IQ2_XXS": {
+      "model_name": "unpruned_128e_UD_IQ2_XXS",
+      "file": "Inkling-2-Mini-UD-IQ2_XXS.gguf",
+      "size_gb": 8.486,
+      "hardware": "NVIDIA GeForce RTX 3060 12 GB",
+      "humaneval_164_direct_effort0": {
+        "n": 164,
+        "passed": 145,
+        "pass_at_1": 0.8841,
+        "n_truncated": 0,
+        "n_empty_content": 0,
+        "max_tokens": 1024,
+        "elapsed_s": 521.2
+      },
+      "mbpp_100_direct_effort0": {
+        "n": 100,
+        "passed": 82,
+        "pass_at_1": 0.82,
+        "n_truncated": 0,
+        "elapsed_s": 149.5
+      },
+      "tool_calling_100": {
+        "n": 100,
+        "unconstrained_valid_json_rate": 1.0,
+        "unconstrained_schema_adherence": 1.0,
+        "grammar_valid_json_rate": 1.0,
+        "grammar_schema_adherence": 1.0
+      },
+      "humaneval_164_reasoning_low": {
+        "n": 164,
+        "passed": 99,
+        "pass_at_1": 0.6037,
+        "n_truncated": 5,
+        "n_empty_content": 0,
+        "max_tokens": 2048,
+        "elapsed_s": 1551.5
+      }
+    }
+  }
+}
