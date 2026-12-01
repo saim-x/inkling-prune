@@ -595,29 +595,72 @@ def cache_teacher_topk(
     *,
     topk: int = 64,
     label: str = "eval",
+    batch_size: int = 4,
 ) -> list[dict[str, Any]]:
-    """Cache top-K teacher logits + indices on CPU for fast KL evaluation & distillation."""
+    """Cache top-K teacher logits + indices on CPU (batched for same-length text sequences)."""
     cache: list[dict[str, Any]] = []
     model.eval()
     t0 = time.monotonic()
-    for i, item in enumerate(items):
-        inp = {k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)}
-        logits = model(**inp, use_cache=False).logits[0, :-1, :].float()
-        log_p = nnf.log_softmax(logits, dim=-1)
-        top_vals, top_idx = torch.topk(log_p, k=topk, dim=-1)
-        labels = inp["input_ids"][0, 1:].to(logits.device)
-        nll = float(nnf.nll_loss(log_p, labels, reduction="sum").item())
-        cache.append(
-            {
-                "domain": item.get("domain", "text"),
-                "top_logp": top_vals.to(torch.float16).cpu(),
-                "top_idx": top_idx.to(torch.int32).cpu(),
-                "teacher_nll": nll,
-                "n_tok": int(labels.numel()),
+    i = 0
+    n_total = len(items)
+    while i < n_total:
+        item = items[i]
+        # Batch homogeneous pure-text fixed-length chunks to amortize CPU-offload PCIe transfers 4x!
+        if (
+            batch_size > 1
+            and set(item["inputs"].keys()) == {"input_ids"}
+            and item["inputs"]["input_ids"].shape[0] == 1
+        ):
+            seq_len = item["inputs"]["input_ids"].shape[1]
+            grp = [item]
+            j = i + 1
+            while (
+                j < n_total
+                and len(grp) < batch_size
+                and set(items[j]["inputs"].keys()) == {"input_ids"}
+                and items[j]["inputs"]["input_ids"].shape == (1, seq_len)
+            ):
+                grp.append(items[j])
+                j += 1
+            ids_b = torch.cat([g["inputs"]["input_ids"] for g in grp], dim=0).to("cuda:0")
+            logits_b = model(input_ids=ids_b, use_cache=False).logits[:, :-1, :].float()
+            dev = logits_b.device
+            log_p_b = nnf.log_softmax(logits_b, dim=-1)
+            top_vals_b, top_idx_b = torch.topk(log_p_b, k=topk, dim=-1)
+            labels_b = ids_b[:, 1:].to(dev)
+            for bi, g in enumerate(grp):
+                nll = float(nnf.nll_loss(log_p_b[bi], labels_b[bi], reduction="sum").item())
+                cache.append(
+                    {
+                        "domain": g.get("domain", "text"),
+                        "top_logp": top_vals_b[bi].to(torch.float16).cpu(),
+                        "top_idx": top_idx_b[bi].to(torch.int32).cpu(),
+                        "teacher_nll": nll,
+                        "n_tok": int(labels_b[bi].numel()),
+                    }
+                )
+            i = j
+        else:
+            inp = {
+                k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)
             }
-        )
-        if (i + 1) % 20 == 0 or (i + 1) == len(items):
-            log(f"  Cached teacher [{label}] {i + 1}/{len(items)} ({time.monotonic() - t0:.1f}s)")
+            logits = model(**inp, use_cache=False).logits[0, :-1, :].float()
+            log_p = nnf.log_softmax(logits, dim=-1)
+            top_vals, top_idx = torch.topk(log_p, k=topk, dim=-1)
+            labels = inp["input_ids"][0, 1:].to(logits.device)
+            nll = float(nnf.nll_loss(log_p, labels, reduction="sum").item())
+            cache.append(
+                {
+                    "domain": item.get("domain", "text"),
+                    "top_logp": top_vals.to(torch.float16).cpu(),
+                    "top_idx": top_idx.to(torch.int32).cpu(),
+                    "teacher_nll": nll,
+                    "n_tok": int(labels.numel()),
+                }
+            )
+            i += 1
+        if i % 20 == 0 or i == n_total:
+            log(f"  Cached teacher [{label}] {i}/{n_total} ({time.monotonic() - t0:.1f}s)")
     return cache
 
 
@@ -700,69 +743,99 @@ def run_mcqa_suite(
     label: str,
     *,
     include_hellaswag: bool = True,
+    batch_size: int = 8,
 ) -> dict[str, Any]:
-    """Run Pillar 2 zero-shot MCQA (ARC-C 250, optional HellaSwag 200, MMLU-Pro 200)."""
+    """Run Pillar 2 zero-shot MCQA with left-padded batching (~8x faster under CPU offload)."""
     model.eval()
     out: dict[str, Any] = {"label": label}
+    orig_side = getattr(tokenizer, "padding_side", "right")
+    tokenizer.padding_side = "left"
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    first_dev = next(model.parameters()).device
 
-    def _score(prompt: str, labels: list[str]) -> str:
-        first_dev = next(model.parameters()).device
-        inp = tokenizer(prompt, return_tensors="pt").to(first_dev)
-        lp = nnf.log_softmax(model(**inp, use_cache=False).logits[0, -1, :].float(), dim=-1)
-        best_lbl, best_s = labels[0], -1e9
-        for lbl in labels:
-            ids = tokenizer.encode(" " + lbl, add_special_tokens=False) or tokenizer.encode(
-                lbl, add_special_tokens=False
+    def _score_batch(prompts: list[str], label_lists: list[list[str]]) -> list[str]:
+        enc = tokenizer(
+            prompts, return_tensors="pt", padding=True, truncation=True, max_length=1024
+        )
+        enc = {k: v.to(first_dev) for k, v in enc.items()}
+        logits = model(**enc, use_cache=False).logits[:, -1, :].float()
+        lps = nnf.log_softmax(logits, dim=-1)
+        preds: list[str] = []
+        for bi, labels in enumerate(label_lists):
+            lp = lps[bi]
+            best_lbl, best_s = labels[0], -1e9
+            for lbl in labels:
+                ids = tokenizer.encode(" " + lbl, add_special_tokens=False) or tokenizer.encode(
+                    lbl, add_special_tokens=False
+                )
+                s = float(lp[ids[-1]].item())
+                if s > best_s:
+                    best_s = s
+                    best_lbl = lbl
+            preds.append(best_lbl)
+        return preds
+
+    try:
+        ds_arc = load_dataset("allenai/ai2_arc", "ARC-Challenge", split="test")
+        arc_prompts, arc_lbls, arc_gold = [], [], []
+        for i in range(250):
+            r = ds_arc[i]
+            lbls = [str(x) for x in r["choices"]["label"]]
+            opts = "\n".join(
+                f"{lbl}. {t}" for lbl, t in zip(lbls, r["choices"]["text"], strict=True)
             )
-            s = float(lp[ids[-1]].item())
-            if s > best_s:
-                best_s = s
-                best_lbl = lbl
-        return best_lbl
+            arc_prompts.append(f"Question: {r['question']}\n{opts}\nAnswer:")
+            arc_lbls.append(lbls)
+            arc_gold.append(str(r["answerKey"]))
+        c_arc = 0
+        for s in range(0, len(arc_prompts), batch_size):
+            preds = _score_batch(arc_prompts[s : s + batch_size], arc_lbls[s : s + batch_size])
+            for p, g in zip(preds, arc_gold[s : s + batch_size], strict=True):
+                c_arc += int(p == g)
+        log(f"  [{label}/ARC-C] 250/250 = {c_arc / 250 * 100:.1f}%")
+        out["arc_challenge"] = {"n": 250, "correct": c_arc, "accuracy": round(c_arc / 250, 4)}
 
-    ds_arc = load_dataset("allenai/ai2_arc", "ARC-Challenge", split="test")
-    c_arc = 0
-    for i in range(250):
-        r = ds_arc[i]
-        lbls = [str(x) for x in r["choices"]["label"]]
-        opts = "\n".join(f"{lbl}. {t}" for lbl, t in zip(lbls, r["choices"]["text"], strict=True))
-        if _score(f"Question: {r['question']}\n{opts}\nAnswer:", lbls) == str(r["answerKey"]):
-            c_arc += 1
-        if (i + 1) % 50 == 0:
-            log(f"  [{label}/ARC-C] {i + 1}/250 = {c_arc / (i + 1) * 100:.1f}%")
-    out["arc_challenge"] = {"n": 250, "correct": c_arc, "accuracy": round(c_arc / 250, 4)}
+        if include_hellaswag:
+            ds_hs = load_dataset("Rowan/hellaswag", split="validation")
+            hs_prompts, hs_lbls, hs_gold = [], [], []
+            for i in range(200):
+                r = ds_hs[i]
+                endings = r["endings"]
+                lbls = ["A", "B", "C", "D"][: len(endings)]
+                opts = "\n".join(f"{lbl}. {e}" for lbl, e in zip(lbls, endings, strict=True))
+                hs_prompts.append(
+                    f"Context: {r['ctx']}\nChoose the best continuation:\n{opts}\nAnswer:"
+                )
+                hs_lbls.append(lbls)
+                hs_gold.append(lbls[int(r["label"])])
+            c_hs = 0
+            for s in range(0, len(hs_prompts), batch_size):
+                preds = _score_batch(hs_prompts[s : s + batch_size], hs_lbls[s : s + batch_size])
+                for p, g in zip(preds, hs_gold[s : s + batch_size], strict=True):
+                    c_hs += int(p == g)
+            log(f"  [{label}/HellaSwag] 200/200 = {c_hs / 200 * 100:.1f}%")
+            out["hellaswag"] = {"n": 200, "correct": c_hs, "accuracy": round(c_hs / 200, 4)}
 
-    if include_hellaswag:
-        ds_hs = load_dataset("Rowan/hellaswag", split="validation")
-        c_hs = 0
+        ds_mp = load_dataset("TIGER-Lab/MMLU-Pro", split="test")
+        letters = list("ABCDEFGHIJ")
+        mp_prompts, mp_lbls, mp_gold = [], [], []
         for i in range(200):
-            r = ds_hs[i]
-            endings = r["endings"]
-            lbls = ["A", "B", "C", "D"][: len(endings)]
-            opts = "\n".join(f"{lbl}. {e}" for lbl, e in zip(lbls, endings, strict=True))
-            if (
-                _score(f"Context: {r['ctx']}\nChoose the best continuation:\n{opts}\nAnswer:", lbls)
-                == lbls[int(r["label"])]
-            ):
-                c_hs += 1
-            if (i + 1) % 50 == 0:
-                log(f"  [{label}/HellaSwag] {i + 1}/200 = {c_hs / (i + 1) * 100:.1f}%")
-        out["hellaswag"] = {"n": 200, "correct": c_hs, "accuracy": round(c_hs / 200, 4)}
-
-    ds_mp = load_dataset("TIGER-Lab/MMLU-Pro", split="test")
-    letters = list("ABCDEFGHIJ")
-    c_mp = 0
-    for i in range(200):
-        r = ds_mp[i]
-        lbls = letters[: len(r["options"])]
-        opts = "\n".join(f"{lbl}. {t}" for lbl, t in zip(lbls, r["options"], strict=True))
-        if _score(f"Question: {r['question']}\n{opts}\nThe correct answer letter is:", lbls) == str(
-            r["answer"]
-        ):
-            c_mp += 1
-        if (i + 1) % 50 == 0:
-            log(f"  [{label}/MMLU-Pro] {i + 1}/200 = {c_mp / (i + 1) * 100:.1f}%")
-    out["mmlu_pro"] = {"n": 200, "correct": c_mp, "accuracy": round(c_mp / 200, 4)}
+            r = ds_mp[i]
+            lbls = letters[: len(r["options"])]
+            opts = "\n".join(f"{lbl}. {t}" for lbl, t in zip(lbls, r["options"], strict=True))
+            mp_prompts.append(f"Question: {r['question']}\n{opts}\nThe correct answer letter is:")
+            mp_lbls.append(lbls)
+            mp_gold.append(str(r["answer"]))
+        c_mp = 0
+        for s in range(0, len(mp_prompts), batch_size):
+            preds = _score_batch(mp_prompts[s : s + batch_size], mp_lbls[s : s + batch_size])
+            for p, g in zip(preds, mp_gold[s : s + batch_size], strict=True):
+                c_mp += int(p == g)
+        log(f"  [{label}/MMLU-Pro] 200/200 = {c_mp / 200 * 100:.1f}%")
+        out["mmlu_pro"] = {"n": 200, "correct": c_mp, "accuracy": round(c_mp / 200, 4)}
+    finally:
+        tokenizer.padding_side = orig_side
     return out
 
 
@@ -941,28 +1014,44 @@ def run_inmemory_sparsity_curve(
 ) -> dict[str, Any]:
     """Bonus (~3-5 min on warm A100): 128E -> 96E -> 80E -> 64E general Tier-0 sparsity cliff curve."""
     log("=== Bonus In-Memory Sparsity Curve (128E -> 96E -> 80E -> 64E) ===")
-    gen_counts = {
-        "web_stem": 63,
-        "code_swe": 45,
-        "code_multilang": 0,
-        "reasoning_math": 36,
-        "tool_calling": 18,
-        "vision_ui": 18,
-    }
-    gen_samples, gen_stats = build_calibration_samples(
-        dec, gen_counts, out_dir / "gen_curve_images", seed_offset=77000
-    )
-    acc_gen = profile_la_reap(
-        teacher, processor, spec, gen_samples, max_seq_len=512, tag="general_curve"
-    )
-    gen_sal_path = acc_gen.save(out_dir / "saliency_stats_general_180.npz")
-    api.upload_file(
-        path_or_fileobj=str(gen_sal_path),
-        path_in_repo=gen_sal_path.name,
-        repo_id=hf_repo,
-        repo_type="model",
-        commit_message="Save general 180-seq saliency stats used for 96E/80E/64E sparsity curve",
-    )
+    try:
+        local_gen_sal = Path(
+            hf_hub_download(
+                repo_id=hf_repo,
+                filename="saliency_stats_general_180.npz",
+                local_dir=str(out_dir),
+                token=os.environ["HF_TOKEN"],
+            )
+        )
+        acc_gen = load_saliency_npz_with_spec(local_gen_sal, spec)
+        gen_stats = {
+            "resumed_from_hf": f"{hf_repo}/saliency_stats_general_180.npz",
+            "total_sequences": 180,
+        }
+        log(f"Reused already-banked {local_gen_sal.name} from HF (skipping 180-seq re-profile!)")
+    except Exception:
+        gen_counts = {
+            "web_stem": 63,
+            "code_swe": 45,
+            "code_multilang": 0,
+            "reasoning_math": 36,
+            "tool_calling": 18,
+            "vision_ui": 18,
+        }
+        gen_samples, gen_stats = build_calibration_samples(
+            dec, gen_counts, out_dir / "gen_curve_images", seed_offset=77000
+        )
+        acc_gen = profile_la_reap(
+            teacher, processor, spec, gen_samples, max_seq_len=512, tag="general_curve"
+        )
+        gen_sal_path = acc_gen.save(out_dir / "saliency_stats_general_180.npz")
+        api.upload_file(
+            path_or_fileobj=str(gen_sal_path),
+            path_in_repo=gen_sal_path.name,
+            repo_id=hf_repo,
+            repo_type="model",
+            commit_message="Save general 180-seq saliency stats used for 96E/80E/64E sparsity curve",
+        )
 
     layers = get_llm_layers(teacher)
     orig_biases = [layer.mlp.gate.e_score_correction_bias.detach().clone() for layer in layers]
