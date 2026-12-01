@@ -4958,13 +4958,13 @@
       }
     },
     "ora_2.4bpw": {
-      "file": "ora_2.4bpw.hdr",
-      "path": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\ora_2.4bpw.hdr",
-      "file_size_bytes": 13631488,
-      "file_size_gb": 0.0136,
+      "file": "Inkling-2-Mini-Ora-2.4bpw.gguf",
+      "path": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.4bpw.gguf",
+      "file_size_bytes": 7764270688,
+      "file_size_gb": 7.7643,
       "tensor_data_bytes": 7752293120,
       "total_params": 26070385280,
-      "file_bpw": 0.0042,
+      "file_bpw": 2.3826,
       "tensor_bpw": 2.3789,
       "n_tensors": 705,
       "metadata_subset": {
