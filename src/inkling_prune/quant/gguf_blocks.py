@@ -1,0 +1,849 @@
+"""Exact differentiable GGML block dequantizer and binary GGUF scale patcher.
+
+Supports all GGML quantization formats used by `LA-Quant` (`Q2_0`, `NVFP4`, `IQ1_S`,
+`IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ3_XXS`, `IQ3_S`, `IQ4_XS`, `Q2_K`, `Q3_K`,
+`Q4_K`, `Q5_K`, `Q6_K`, `Q8_0`) with exact gradients flowing into super-block FP16
+scales `d` (and `dmin` where applicable) while keeping integer payloads frozen.
+"""
+
+from __future__ import annotations
+
+import math
+import shutil
+import struct
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import gguf
+import gguf.quants as gq
+import numpy as np
+import torch
+
+# Ground-truth GGML type table matching llama.cpp b12818 (`ggml-base.dll`):
+# type_id -> (name, block_size, type_size_bytes)
+GGML_TYPE_INFO: dict[int, tuple[str, int, int]] = {
+    0: ("F32", 1, 4),
+    1: ("F16", 1, 2),
+    2: ("Q4_0", 32, 18),
+    3: ("Q4_1", 32, 20),
+    6: ("Q5_0", 32, 22),
+    7: ("Q5_1", 32, 24),
+    8: ("Q8_0", 32, 34),
+    9: ("Q8_1", 32, 36),
+    10: ("Q2_K", 256, 84),
+    11: ("Q3_K", 256, 110),
+    12: ("Q4_K", 256, 144),
+    13: ("Q5_K", 256, 176),
+    14: ("Q6_K", 256, 210),
+    15: ("Q8_K", 256, 292),
+    16: ("IQ2_XXS", 256, 66),
+    17: ("IQ2_XS", 256, 74),
+    18: ("IQ3_XXS", 256, 98),
+    19: ("IQ1_S", 256, 50),
+    20: ("IQ4_NL", 32, 18),
+    21: ("IQ3_S", 256, 110),
+    22: ("IQ2_S", 256, 82),
+    23: ("IQ4_XS", 256, 136),
+    24: ("I8", 1, 1),
+    25: ("I16", 1, 2),
+    26: ("I32", 1, 4),
+    27: ("I64", 1, 8),
+    28: ("F64", 1, 8),
+    29: ("IQ1_M", 256, 56),
+    30: ("BF16", 1, 2),
+    34: ("TQ1_0", 256, 54),
+    35: ("TQ2_0", 256, 66),
+    39: ("MXFP4", 32, 17),
+    40: ("NVFP4", 64, 36),
+    41: ("Q1_0", 128, 18),
+    42: ("Q2_0", 64, 18),
+    43: ("F8_E4M3", 1, 1),
+}
+
+NAME_TO_TYPE_ID: dict[str, int] = {name: tid for tid, (name, _, _) in GGML_TYPE_INFO.items()}
+
+SUPPORTED_QUANT_TYPES: frozenset[int] = frozenset(
+    {
+        8,   # Q8_0
+        10,  # Q2_K
+        11,  # Q3_K
+        12,  # Q4_K
+        13,  # Q5_K
+        14,  # Q6_K
+        16,  # IQ2_XXS
+        17,  # IQ2_XS
+        18,  # IQ3_XXS
+        19,  # IQ1_S
+        21,  # IQ3_S
+        22,  # IQ2_S
+        23,  # IQ4_XS
+        29,  # IQ1_M
+        40,  # NVFP4
+        42,  # Q2_0
+    }
+)
+
+DUAL_SCALE_TYPES: frozenset[int] = frozenset({10, 12, 13})  # Q2_K, Q4_K, Q5_K
+
+_GGUF_SCALAR_SIZES: dict[int, int] = {
+    0: 1,
+    1: 1,
+    2: 2,
+    3: 2,
+    4: 4,
+    5: 4,
+    6: 4,
+    7: 1,
+    10: 8,
+    11: 8,
+    12: 8,
+}
+
+# Per-device lookup table cache for IQ/NVFP4 grids
+_LUT_CACHE: dict[tuple[str, torch.device], torch.Tensor] = {}
+
+
+@dataclass(frozen=True)
+class GGUFTensorInfo:
+    """Header descriptor for a single tensor stored inside a GGUF file."""
+
+    name: str
+    dims: tuple[int, ...]
+    type_id: int
+    type_name: str
+    n_elements: int
+    n_bytes: int
+    data_offset: int
+    abs_offset: int
+
+
+@dataclass(frozen=True)
+class GGUFFileIndex:
+    """Fast parsed tensor index for a GGUF v2/v3 file (handles Q2_0=42 & NVFP4=40)."""
+
+    path: Path
+    file_size: int
+    version: int
+    alignment: int
+    data_start: int
+    tensors: dict[str, GGUFTensorInfo]
+
+
+def _read_u64(buf: memoryview, pos: int) -> tuple[int, int]:
+    return int(struct.unpack_from("<Q", buf, pos)[0]), pos + 8
+
+
+def _read_u32(buf: memoryview, pos: int) -> tuple[int, int]:
+    return int(struct.unpack_from("<I", buf, pos)[0]), pos + 4
+
+
+def _read_str(buf: memoryview, pos: int) -> tuple[str, int]:
+    n, pos = _read_u64(buf, pos)
+    return bytes(buf[pos : pos + n]).decode("utf-8", errors="replace"), pos + n
+
+
+def _skip_kv_value(buf: memoryview, pos: int, vtype: int, *, read_int: bool = False) -> tuple[Any, int]:
+    if vtype == 8:
+        n, pos = _read_u64(buf, pos)
+        return None, pos + n
+    if vtype == 9:
+        et, pos = _read_u32(buf, pos)
+        n, pos = _read_u64(buf, pos)
+        if et in _GGUF_SCALAR_SIZES:
+            return None, pos + _GGUF_SCALAR_SIZES[et] * n
+        for _ in range(n):
+            _, pos = _skip_kv_value(buf, pos, et)
+        return None, pos
+    size = _GGUF_SCALAR_SIZES[vtype]
+    if read_int and vtype in (4, 5, 10, 11):
+        fmt = {4: "<I", 5: "<i", 10: "<Q", 11: "<q"}[vtype]
+        return int(struct.unpack_from(fmt, buf, pos)[0]), pos + size
+    return None, pos + size
+
+
+def index_gguf_file(path: Path | str) -> GGUFFileIndex:
+    """Parse a GGUF file header into a `GGUFFileIndex` without loading tensor payloads."""
+    p = Path(path)
+    file_size = p.stat().st_size
+    chunk_size = min(file_size, 32 * 1024 * 1024)
+    with p.open("rb") as f:
+        raw = f.read(chunk_size)
+
+    buf = memoryview(raw)
+    if bytes(buf[:4]) != b"GGUF":
+        raise ValueError(f"{p} is not a valid GGUF file")
+    version, n_tensors, n_kv = struct.unpack_from("<IQQ", buf, 4)
+    pos = 24
+    alignment = int(gguf.GGUF_DEFAULT_ALIGNMENT)
+
+    for _ in range(n_kv):
+        if pos + 64 > len(buf) and len(buf) < file_size:
+            with p.open("rb") as f:
+                raw = f.read(min(file_size, len(raw) * 2))
+            buf = memoryview(raw)
+        key, pos = _read_str(buf, pos)
+        vtype, pos = _read_u32(buf, pos)
+        val, pos = _skip_kv_value(buf, pos, vtype, read_int=(key == "general.alignment"))
+        if key == "general.alignment" and val is not None:
+            alignment = int(val)
+
+    raw_entries: list[tuple[str, tuple[int, ...], int, int]] = []
+    for _ in range(n_tensors):
+        if pos + 256 > len(buf) and len(buf) < file_size:
+            with p.open("rb") as f:
+                raw = f.read(min(file_size, len(raw) * 2))
+            buf = memoryview(raw)
+        name, pos = _read_str(buf, pos)
+        n_dims, pos = _read_u32(buf, pos)
+        dims = tuple(int(d) for d in struct.unpack_from(f"<{n_dims}Q", buf, pos))
+        pos += 8 * n_dims
+        ttype, offset = struct.unpack_from("<IQ", buf, pos)
+        pos += 12
+        raw_entries.append((name, dims, int(ttype), int(offset)))
+
+    data_start = ((pos + alignment - 1) // alignment) * alignment
+    tensors: dict[str, GGUFTensorInfo] = {}
+    for name, dims, ttype, offset in raw_entries:
+        n_elem = math.prod(dims) if dims else 0
+        if ttype not in GGML_TYPE_INFO:
+            raise ValueError(f"Unknown GGML tensor type id {ttype} for tensor {name}")
+        tname, blck, tsize = GGML_TYPE_INFO[ttype]
+        if n_elem % blck != 0:
+            raise ValueError(
+                f"Tensor {name} has {n_elem} elements, not divisible by {tname} block size {blck}"
+            )
+        n_bytes = (n_elem // blck) * tsize
+        tensors[name] = GGUFTensorInfo(
+            name=name,
+            dims=dims,
+            type_id=ttype,
+            type_name=tname,
+            n_elements=n_elem,
+            n_bytes=n_bytes,
+            data_offset=offset,
+            abs_offset=data_start + offset,
+        )
+
+    return GGUFFileIndex(
+        path=p,
+        file_size=file_size,
+        version=int(version),
+        alignment=alignment,
+        data_start=data_start,
+        tensors=tensors,
+    )
+
+
+def read_tensor_blocks(
+    index: GGUFFileIndex,
+    tensor_name: str,
+    *,
+    max_blocks: int | None = None,
+) -> tuple[np.ndarray, GGUFTensorInfo]:
+    """Read raw quantized blocks `(n_blocks, type_size)` uint8 from a GGUF file."""
+    info = index.tensors[tensor_name]
+    _, _, type_size = GGML_TYPE_INFO[info.type_id]
+    total_blocks = info.n_bytes // type_size
+    n_blocks = total_blocks if max_blocks is None else min(total_blocks, max_blocks)
+    n_read = n_blocks * type_size
+    with index.path.open("rb") as f:
+        f.seek(info.abs_offset)
+        raw = f.read(n_read)
+    if len(raw) != n_read:
+        raise OSError(f"Short read for {tensor_name}: got {len(raw)} != {n_read}")
+    arr = np.frombuffer(raw, dtype=np.uint8).copy().reshape(n_blocks, type_size)
+    return arr, info
+
+
+def _get_lut(name: str, device: torch.device) -> torch.Tensor:
+    key = (name, device)
+    cached = _LUT_CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    if name == "ksigns":
+        arr = np.frombuffer(gq.IQ2_XXS.ksigns, dtype=np.uint8).copy()
+        t = torch.from_numpy(arr).to(device=device, dtype=torch.int32)
+    elif name == "iq4nl_kvalues":
+        t = torch.tensor(gq.IQ4_NL.kvalues, dtype=torch.float32, device=device)
+    elif name == "nvfp4_kvalues":
+        t = torch.tensor(gq.NVFP4.kvalues, dtype=torch.float32, device=device)
+    elif name == "iq2xxs_grid":
+        gq.IQ2_XXS.init_grid()
+        assert gq.IQ2_XXS.grid is not None
+        t = torch.from_numpy(gq.IQ2_XXS.grid.reshape(256, 8).copy()).to(device=device, dtype=torch.float32)
+    elif name == "iq2xs_grid":
+        gq.IQ2_XS.init_grid()
+        assert gq.IQ2_XS.grid is not None
+        t = torch.from_numpy(gq.IQ2_XS.grid.reshape(512, 8).copy()).to(device=device, dtype=torch.float32)
+    elif name == "iq2s_grid":
+        gq.IQ2_S.init_grid()
+        assert gq.IQ2_S.grid is not None
+        t = torch.from_numpy(gq.IQ2_S.grid.reshape(1024, 8).copy()).to(device=device, dtype=torch.float32)
+    elif name == "iq3xxs_grid":
+        gq.IQ3_XXS.init_grid()
+        assert gq.IQ3_XXS.grid is not None
+        t = torch.from_numpy(gq.IQ3_XXS.grid.reshape(256, 4).copy()).to(device=device, dtype=torch.float32)
+    elif name == "iq3s_grid":
+        gq.IQ3_S.init_grid()
+        assert gq.IQ3_S.grid is not None
+        t = torch.from_numpy(gq.IQ3_S.grid.reshape(512, 4).copy()).to(device=device, dtype=torch.float32)
+    elif name == "iq1s_grid":
+        gq.IQ1_S.init_grid()
+        assert gq.IQ1_S.grid is not None
+        t = torch.from_numpy(gq.IQ1_S.grid.reshape(2048, 8).copy()).to(device=device, dtype=torch.float32)
+    else:
+        raise ValueError(f"Unknown LUT: {name}")
+
+    _LUT_CACHE[key] = t
+    return t
+
+
+def _u8_to_fp16_fp32(pair: torch.Tensor) -> torch.Tensor:
+    """View contiguous `(..., 2)` uint8 little-endian bytes as float32 via float16."""
+    return pair.contiguous().view(torch.float16).squeeze(-1).float()
+
+
+def _u8_to_u16_i32(raw: torch.Tensor) -> torch.Tensor:
+    """Decode little-endian uint16 pairs `(..., 2*k)` uint8 into int32 `(..., k)`."""
+    lo = raw[..., 0::2].to(torch.int32)
+    hi = raw[..., 1::2].to(torch.int32)
+    return lo | (hi << 8)
+
+
+def _u8_to_u32_i64(raw: torch.Tensor) -> torch.Tensor:
+    """Decode little-endian uint32 quads `(..., 4*k)` uint8 into int64 `(..., k)`."""
+    b0 = raw[..., 0::4].to(torch.int64)
+    b1 = raw[..., 1::4].to(torch.int64)
+    b2 = raw[..., 2::4].to(torch.int64)
+    b3 = raw[..., 3::4].to(torch.int64)
+    return b0 | (b1 << 8) | (b2 << 16) | (b3 << 24)
+
+
+def _fp32_to_ue4m3_np(x: np.ndarray) -> np.ndarray:
+    """Exact float32 -> unsigned E4M3 (FP8 E4M3fn positive range `0x00..0x7E`, max 448.0).
+
+    Unlike `gguf.quants.NVFP4.fp32_to_ue4m3` (which mistakenly clamps all `exp == 15`
+    values `256..448` to `0x7E`), this preserves `0x78..0x7E` exactly.
+    """
+    arr = np.clip(np.asarray(x, dtype=np.float32), 0.0, 448.0)
+    bits = arr.view(np.uint32)
+    fp32_exp = ((bits >> 23) & 0xFF).astype(np.int32) - 127
+    fp32_man = ((bits >> 20) & 0x7).astype(np.int32)
+    ue4m3_exp = fp32_exp + 7
+
+    sub_man = np.clip((arr * 512.0 + 0.5).astype(np.int32), 0, 7)
+    sub_result = np.where(sub_man >= 1, sub_man, 0).astype(np.uint8)
+
+    round_bit = ((bits >> 19) & 1).astype(np.int32)
+    man = fp32_man + round_bit
+    exp = ue4m3_exp.copy()
+    overflow = man > 7
+    man = np.where(overflow, 0, man)
+    exp = np.where(overflow, exp + 1, exp)
+    saturated = (exp > 15) | ((exp == 15) & (man >= 7))
+    normal_result = np.where(saturated, np.uint8(0x7E), ((exp << 3) | man).astype(np.uint8))
+
+    return np.where(
+        arr <= 0.0,
+        np.uint8(0),
+        np.where(ue4m3_exp <= 0, sub_result, normal_result),
+    ).astype(np.uint8)
+
+
+def _ue4m3_to_fp32_torch(x_u8: torch.Tensor) -> torch.Tensor:
+    """Exact PyTorch decode of NVFP4 unsigned E4M3 (with 0.5 factor for doubled kvalues)."""
+    x = x_u8.to(torch.int32)
+    exp = (x >> 3) & 0xF
+    man = (x & 0x7).float()
+    raw = torch.where(
+        exp == 0,
+        man * (2.0 ** -9),
+        (1.0 + man / 8.0) * torch.pow(2.0, exp.float() - 7.0),
+    )
+    zero_mask = (x == 0) | (x == 0x7F)
+    return torch.where(zero_mask, torch.zeros_like(raw), raw * 0.5)
+
+
+def extract_scales(
+    raw_blocks: np.ndarray,
+    type_id: int,
+) -> tuple[torch.Tensor, torch.Tensor | None]:
+    """Extract FP32 shadow copies of super-block scales `(d, dmin)` from packed blocks.
+
+    Args:
+        raw_blocks: uint8 array of shape `(n_blocks, type_size)`.
+        type_id: GGML type id in `SUPPORTED_QUANT_TYPES`.
+
+    Returns:
+        `(d, dmin)` where `d` has shape `(n_blocks,)` (or `(n_blocks, 4)` for `NVFP4`)
+        and `dmin` has shape `(n_blocks,)` for `Q2_K`/`Q4_K`/`Q5_K` or `None` otherwise.
+    """
+    if type_id not in SUPPORTED_QUANT_TYPES:
+        raise ValueError(f"Unsupported GGML type id {type_id} for scale extraction")
+    _, _, type_size = GGML_TYPE_INFO[type_id]
+    blocks = np.ascontiguousarray(raw_blocks, dtype=np.uint8).reshape(-1, type_size)
+    n_blocks = blocks.shape[0]
+
+    if type_id in (8, 16, 17, 18, 19, 21, 22, 23, 42):
+        # d is FP16 at bytes [0:2]
+        d = blocks[:, 0:2].copy().view(np.float16).astype(np.float32).reshape(n_blocks)
+        return torch.from_numpy(d), None
+    if type_id == 11:  # Q3_K: d at [108:110]
+        d = blocks[:, 108:110].copy().view(np.float16).astype(np.float32).reshape(n_blocks)
+        return torch.from_numpy(d), None
+    if type_id == 14:  # Q6_K: d at [208:210]
+        d = blocks[:, 208:210].copy().view(np.float16).astype(np.float32).reshape(n_blocks)
+        return torch.from_numpy(d), None
+    if type_id == 10:  # Q2_K: d at [80:82], dmin at [82:84]
+        d = blocks[:, 80:82].copy().view(np.float16).astype(np.float32).reshape(n_blocks)
+        dmin = blocks[:, 82:84].copy().view(np.float16).astype(np.float32).reshape(n_blocks)
+        return torch.from_numpy(d), torch.from_numpy(dmin)
+    if type_id in (12, 13):  # Q4_K, Q5_K: d at [0:2], dmin at [2:4]
+        d = blocks[:, 0:2].copy().view(np.float16).astype(np.float32).reshape(n_blocks)
+        dmin = blocks[:, 2:4].copy().view(np.float16).astype(np.float32).reshape(n_blocks)
+        return torch.from_numpy(d), torch.from_numpy(dmin)
+    if type_id == 29:  # IQ1_M: d packed across top 4 bits of 4 uint16s at [48:56]
+        scales_u16 = blocks[:, 48:56].copy().view(np.uint16).reshape(n_blocks, 4)
+        shifts = np.array([12, 8, 4, 0], dtype=np.uint16).reshape(1, 4)
+        nibbles = (scales_u16 & np.uint16(0xF000)) >> shifts
+        d_u16 = nibbles[:, 0] | nibbles[:, 1] | nibbles[:, 2] | nibbles[:, 3]
+        d = d_u16.view(np.float16).astype(np.float32).reshape(n_blocks)
+        return torch.from_numpy(d), None
+    if type_id == 40:  # NVFP4: 4 ue4m3 scales at [0:4] (returned in doubled-kvalues units * 2 = raw ue4m3 float)
+        d_raw = gq.NVFP4.ue4m3_to_fp32(blocks[:, 0:4]) * 2.0
+        return torch.from_numpy(d_raw.astype(np.float32)), None
+
+    raise AssertionError(f"Unhandled supported type id: {type_id}")
+
+
+def write_scales_to_blocks(
+    raw_blocks: np.ndarray,
+    type_id: int,
+    d: np.ndarray,
+    dmin: np.ndarray | None = None,
+) -> np.ndarray:
+    """Return a copy of `raw_blocks` with ONLY the scale fields updated, leaving payloads untouched."""
+    if type_id not in SUPPORTED_QUANT_TYPES:
+        raise ValueError(f"Unsupported GGML type id {type_id} for scale write-back")
+    _, _, type_size = GGML_TYPE_INFO[type_id]
+    out = np.ascontiguousarray(raw_blocks, dtype=np.uint8).copy().reshape(-1, type_size)
+    n_blocks = out.shape[0]
+
+    if type_id in (8, 16, 17, 18, 19, 21, 22, 23, 42):
+        d_u8 = np.asarray(d, dtype=np.float16).reshape(n_blocks, 1).view(np.uint8)
+        out[:, 0:2] = d_u8
+        return out
+    if type_id == 11:  # Q3_K
+        d_u8 = np.asarray(d, dtype=np.float16).reshape(n_blocks, 1).view(np.uint8)
+        out[:, 108:110] = d_u8
+        return out
+    if type_id == 14:  # Q6_K
+        d_u8 = np.asarray(d, dtype=np.float16).reshape(n_blocks, 1).view(np.uint8)
+        out[:, 208:210] = d_u8
+        return out
+    if type_id == 10:  # Q2_K
+        if dmin is None:
+            raise ValueError("Q2_K requires both `d` and `dmin`")
+        out[:, 80:82] = np.asarray(d, dtype=np.float16).reshape(n_blocks, 1).view(np.uint8)
+        out[:, 82:84] = np.asarray(dmin, dtype=np.float16).reshape(n_blocks, 1).view(np.uint8)
+        return out
+    if type_id in (12, 13):  # Q4_K, Q5_K
+        if dmin is None:
+            raise ValueError(f"{GGML_TYPE_INFO[type_id][0]} requires both `d` and `dmin`")
+        out[:, 0:2] = np.asarray(d, dtype=np.float16).reshape(n_blocks, 1).view(np.uint8)
+        out[:, 2:4] = np.asarray(dmin, dtype=np.float16).reshape(n_blocks, 1).view(np.uint8)
+        return out
+    if type_id == 29:  # IQ1_M
+        d_u16 = np.asarray(d, dtype=np.float16).reshape(n_blocks).view(np.uint16)
+        scales_u16 = out[:, 48:56].copy().view(np.uint16).reshape(n_blocks, 4)
+        scales_low = scales_u16 & np.uint16(0x0FFF)
+        n0 = (d_u16 & np.uint16(0x000F)) << np.uint16(12)
+        n1 = (d_u16 & np.uint16(0x00F0)) << np.uint16(8)
+        n2 = (d_u16 & np.uint16(0x0F00)) << np.uint16(4)
+        n3 = d_u16 & np.uint16(0xF000)
+        packed = scales_low | np.stack([n0, n1, n2, n3], axis=-1)
+        out[:, 48:56] = packed.view(np.uint8).reshape(n_blocks, 8)
+        return out
+    if type_id == 40:  # NVFP4: 4 ue4m3 bytes at [0:4]
+        d_arr = np.asarray(d, dtype=np.float32).reshape(n_blocks, 4)
+        out[:, 0:4] = _fp32_to_ue4m3_np(d_arr)
+        return out
+
+    raise AssertionError(f"Unhandled supported type id: {type_id}")
+
+
+def _q4k_scale_min_torch(scales_u8: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """Unpack 8 6-bit scales and 8 6-bit mins from Q4_K/Q5_K 12-byte scale field."""
+    n_blocks = scales_u8.shape[0]
+    s = scales_u8.to(torch.int32).reshape(n_blocks, 3, 4)
+    d_lo = s[:, 0, :]
+    m_lo = s[:, 1, :]
+    m_d = s[:, 2, :]
+    sc = torch.cat([d_lo & 0x3F, (m_d & 0x0F) | ((d_lo >> 2) & 0x30)], dim=-1)
+    mn = torch.cat([m_lo & 0x3F, (m_d >> 4) | ((m_lo >> 2) & 0x30)], dim=-1)
+    return sc.float(), mn.float()
+
+
+def _unpack_ksigns_torch(sign_idx: torch.Tensor, device: torch.device) -> torch.Tensor:
+    """Map 7-bit sign indices `(..., 4)` through `ksigns` table into `(..., 4, 8)` in {+1, -1}."""
+    ksigns = _get_lut("ksigns", device)
+    bits = ksigns[sign_idx.long()]  # (..., 4)
+    shifts = torch.arange(8, device=device, dtype=torch.int32)
+    b = (bits.unsqueeze(-1) >> shifts) & 1
+    return torch.where(b == 0, 1.0, -1.0)
+
+
+def dequantize_blocks_torch(
+    raw_blocks: torch.Tensor,
+    type_id: int,
+    *,
+    d: torch.Tensor | None = None,
+    dmin: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Exact differentiable PyTorch dequantization from packed GGML `uint8` blocks.
+
+    When `d` (and `dmin` for `Q2_K`/`Q4_K`/`Q5_K`) are provided as PyTorch tensors with
+    `requires_grad=True`, gradients flow cleanly and exactly into the scales with zero STE
+    approximation on the super-block scale path.
+
+    Args:
+        raw_blocks: `uint8` tensor of shape `(n_blocks, type_size)` on CPU or CUDA.
+        type_id: GGML type id in `SUPPORTED_QUANT_TYPES`.
+        d: Optional override super-block scale tensor `(n_blocks,)` (or `(n_blocks, 4)` for NVFP4).
+        dmin: Optional override super-block min scale tensor `(n_blocks,)` for `Q2_K`/`Q4_K`/`Q5_K`.
+
+    Returns:
+        `float32` tensor of shape `(n_blocks, block_size)`.
+    """
+    if type_id not in SUPPORTED_QUANT_TYPES:
+        raise ValueError(f"Unsupported GGML type id {type_id}")
+    block_size, type_size = GGML_TYPE_INFO[type_id][1], GGML_TYPE_INFO[type_id][2]
+    if raw_blocks.dtype != torch.uint8:
+        raise TypeError(f"raw_blocks must be uint8, got {raw_blocks.dtype}")
+    blocks = raw_blocks.reshape(-1, type_size)
+    n_blocks = blocks.shape[0]
+    dev = blocks.device
+
+    if type_id == 42:  # Q2_0: bs=64, ts=18 (d[2], qs[16])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs = blocks[:, 2:18].to(torch.int32)
+        shifts = torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32)
+        q = (((qs.unsqueeze(-1) >> shifts) & 3) - 1).reshape(n_blocks, 64).float()
+        return scale.unsqueeze(-1) * q
+
+    if type_id == 8:  # Q8_0: bs=32, ts=34 (d[2], qs[32] int8)
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs = blocks[:, 2:34].contiguous().view(torch.int8).float()
+        return scale.unsqueeze(-1) * qs
+
+    if type_id == 40:  # NVFP4: bs=64, ts=36 (d_ue4m3[4], qs[32])
+        if d is None:
+            scale = _ue4m3_to_fp32_torch(blocks[:, 0:4]).reshape(n_blocks, 4, 1)
+        else:
+            # `d` follows extract_scales convention (raw ue4m3 value, so * 0.5 for doubled kvalues)
+            scale = (d.reshape(n_blocks, 4, 1) * 0.5)
+        qs = blocks[:, 4:36].reshape(n_blocks, 4, 8).to(torch.int32)
+        lo = qs & 0x0F
+        hi = (qs >> 4) & 0x0F
+        idx = torch.cat([lo, hi], dim=-1)  # (n_blocks, 4, 16)
+        kvals = _get_lut("nvfp4_kvalues", dev)
+        vals = kvals[idx.long()]
+        return (scale * vals).reshape(n_blocks, 64)
+
+    if type_id == 10:  # Q2_K: bs=256, ts=84 (scales[16], qs[64], d[2], dmin[2])
+        scales = blocks[:, 0:16].to(torch.int32)
+        qs = blocks[:, 16:80].to(torch.int32)
+        scale = _u8_to_fp16_fp32(blocks[:, 80:82]) if d is None else d.reshape(n_blocks)
+        smin = _u8_to_fp16_fp32(blocks[:, 82:84]) if dmin is None else dmin.reshape(n_blocks)
+
+        dl = (scale.unsqueeze(-1) * (scales & 0x0F).float()).unsqueeze(-1)
+        ml = (smin.unsqueeze(-1) * (scales >> 4).float()).unsqueeze(-1)
+        shifts = torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 1, 4, 1)
+        q = ((qs.reshape(n_blocks, 2, 1, 32) >> shifts) & 3).reshape(n_blocks, 16, 16).float()
+        return (dl * q - ml).reshape(n_blocks, 256)
+
+    if type_id == 11:  # Q3_K: bs=256, ts=110 (hmask[32], qs[64], scales[12], d[2])
+        hmask = blocks[:, 0:32].to(torch.int32)
+        qs = blocks[:, 32:96].to(torch.int32)
+        sc_raw = blocks[:, 96:108].to(torch.int32)
+        scale = _u8_to_fp16_fp32(blocks[:, 108:110]) if d is None else d.reshape(n_blocks)
+
+        lsc = (sc_raw[:, :8].reshape(n_blocks, 1, 8) >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 2, 1)).reshape(n_blocks, 16)
+        hsc = (sc_raw[:, 8:12].reshape(n_blocks, 1, 4) >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 4, 1)).reshape(n_blocks, 16)
+        sc = (((lsc & 0x0F) | ((hsc & 0x03) << 4)) - 32).float()
+        dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)
+
+        ql = ((qs.reshape(n_blocks, 2, 1, 32) >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 1, 4, 1)) & 3).reshape(n_blocks, 16, 16)
+        qh = ((hmask.reshape(n_blocks, 1, 1, 32) >> torch.arange(8, device=dev, dtype=torch.int32).reshape(1, 1, 8, 1)) & 1).reshape(n_blocks, 16, 16)
+        q = (ql - ((qh ^ 1) << 2)).float()
+        return (dl * q).reshape(n_blocks, 256)
+
+    if type_id == 12:  # Q4_K: bs=256, ts=144 (d[2], dmin[2], scales[12], qs[128])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        smin = _u8_to_fp16_fp32(blocks[:, 2:4]) if dmin is None else dmin.reshape(n_blocks)
+        sc, mn = _q4k_scale_min_torch(blocks[:, 4:16])
+        qs = blocks[:, 16:144].to(torch.int32)
+
+        dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)
+        dm = (smin.unsqueeze(-1) * mn).unsqueeze(-1)
+        shifts = torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 1, 2, 1)
+        q = ((qs.reshape(n_blocks, 4, 1, 32) >> shifts) & 0x0F).reshape(n_blocks, 8, 32).float()
+        return (dl * q - dm).reshape(n_blocks, 256)
+
+    if type_id == 13:  # Q5_K: bs=256, ts=176 (d[2], dmin[2], scales[12], qh[32], qs[128])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        smin = _u8_to_fp16_fp32(blocks[:, 2:4]) if dmin is None else dmin.reshape(n_blocks)
+        sc, mn = _q4k_scale_min_torch(blocks[:, 4:16])
+        qh = blocks[:, 16:48].to(torch.int32)
+        qs = blocks[:, 48:176].to(torch.int32)
+
+        dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)
+        dm = (smin.unsqueeze(-1) * mn).unsqueeze(-1)
+        ql = ((qs.reshape(n_blocks, 4, 1, 32) >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 1, 2, 1)) & 0x0F).reshape(n_blocks, 8, 32)
+        qhi = ((qh.reshape(n_blocks, 1, 1, 32) >> torch.arange(8, device=dev, dtype=torch.int32).reshape(1, 1, 8, 1)) & 1).reshape(n_blocks, 8, 32)
+        q = (ql | (qhi << 4)).float()
+        return (dl * q - dm).reshape(n_blocks, 256)
+
+    if type_id == 14:  # Q6_K: bs=256, ts=210 (ql[128], qh[64], scales[16] int8, d[2])
+        ql_b = blocks[:, 0:128].to(torch.int32)
+        qh_b = blocks[:, 128:192].to(torch.int32)
+        sc = blocks[:, 192:208].contiguous().view(torch.int8).float()
+        scale = _u8_to_fp16_fp32(blocks[:, 208:210]) if d is None else d.reshape(n_blocks)
+        dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)
+
+        ql = (
+            (ql_b.reshape(n_blocks, 2, 1, 64) >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 1, 2, 1))
+            & 0x0F
+        ).reshape(n_blocks, 8, 32)
+        qh = (
+            (qh_b.reshape(n_blocks, 2, 1, 32) >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 1, 4, 1))
+            & 0x03
+        ).reshape(n_blocks, 8, 32)
+        q = ((ql | (qh << 4)) - 32).reshape(n_blocks, 16, 16).float()
+        return (dl * q).reshape(n_blocks, 256)
+
+    if type_id == 23:  # IQ4_XS: bs=256, ts=136 (d[2], scales_h[2], scales_l[4], qs[128])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        scales_h = _u8_to_u16_i32(blocks[:, 2:4]).reshape(n_blocks, 1)
+        scales_l = blocks[:, 4:8].to(torch.int32)
+        qs = blocks[:, 8:136].to(torch.int32)
+
+        sl = ((scales_l.unsqueeze(-1) >> torch.tensor([0, 4], device=dev, dtype=torch.int32)) & 0x0F).reshape(n_blocks, 8)
+        sh = ((scales_h >> torch.tensor([2 * i for i in range(8)], device=dev, dtype=torch.int32)) & 0x03).reshape(n_blocks, 8)
+        sc = ((sl | (sh << 4)) - 32).float()
+        dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)  # (n_blocks, 8, 1)
+
+        q_idx = ((qs.reshape(n_blocks, 8, 1, 16) >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 1, 2, 1)) & 0x0F).reshape(n_blocks, 8, 32)
+        kvals = _get_lut("iq4nl_kvalues", dev)
+        vals = kvals[q_idx.long()]
+        return (dl * vals).reshape(n_blocks, 256)
+
+    if type_id == 16:  # IQ2_XXS: bs=256, ts=66 (d[2], qs[64])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs_u32 = _u8_to_u32_i64(blocks[:, 2:66]).reshape(n_blocks, 8, 2)
+        db = (scale.unsqueeze(-1) * (0.5 + ((qs_u32[..., 1] >> 28) & 0x0F).float()) * 0.25).reshape(n_blocks, 8, 1, 1)
+
+        sign_shifts = torch.tensor([0, 7, 14, 21], device=dev, dtype=torch.int64)
+        sign_idx = ((qs_u32[..., 1].unsqueeze(-1) >> sign_shifts) & 0x7F)  # (n_blocks, 8, 4)
+        signs = _unpack_ksigns_torch(sign_idx, dev)  # (n_blocks, 8, 4, 8)
+
+        grid_idx = blocks[:, 2:66].reshape(n_blocks, 8, 8)[:, :, :4].long()  # lower 4 bytes of each 8-byte group
+        grid = _get_lut("iq2xxs_grid", dev)[grid_idx]  # (n_blocks, 8, 4, 8)
+        return (db * grid * signs).reshape(n_blocks, 256)
+
+    if type_id == 17:  # IQ2_XS: bs=256, ts=74 (d[2], qs[64], scales[8])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs_u16 = _u8_to_u16_i32(blocks[:, 2:66])  # (n_blocks, 32)
+        sc_u8 = blocks[:, 66:74].to(torch.int32)
+        sc = ((sc_u8.unsqueeze(-1) >> torch.tensor([0, 4], device=dev, dtype=torch.int32)) & 0x0F).reshape(n_blocks, 16)
+        db = (scale.unsqueeze(-1) * (0.5 + sc.float()) * 0.25).reshape(n_blocks, 16, 1, 1)
+
+        signs = _unpack_ksigns_torch((qs_u16 >> 9) & 0x7F, dev).reshape(n_blocks, 16, 2, 8)
+        grid = _get_lut("iq2xs_grid", dev)[(qs_u16 & 511).long()].reshape(n_blocks, 16, 2, 8)
+        return (db * grid * signs).reshape(n_blocks, 256)
+
+    if type_id == 22:  # IQ2_S: bs=256, ts=82 (d[2], qs[32], signs[32], qh[8], scales[8])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs_b = blocks[:, 2:34].to(torch.int32)
+        signs_b = blocks[:, 34:66].to(torch.int32)
+        qh_b = blocks[:, 66:74].to(torch.int32)
+        sc_b = blocks[:, 74:82].to(torch.int32)
+
+        sc = ((sc_b.unsqueeze(-1) >> torch.tensor([0, 4], device=dev, dtype=torch.int32)) & 0x0F).reshape(n_blocks, 16)
+        db = (scale.unsqueeze(-1) * (0.5 + sc.float()) * 0.25).reshape(n_blocks, 16, 1, 1)
+
+        bit_shifts = torch.arange(8, device=dev, dtype=torch.int32)
+        sb = (signs_b.unsqueeze(-1) >> bit_shifts) & 1
+        signs = torch.where(sb == 0, 1.0, -1.0).reshape(n_blocks, 16, 2, 8)
+
+        qh_s = ((qh_b.unsqueeze(-1) >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32)) & 3).reshape(n_blocks, 32)
+        grid_idx = (qs_b | (qh_s << 8)).long()
+        grid = _get_lut("iq2s_grid", dev)[grid_idx].reshape(n_blocks, 16, 2, 8)
+        return (db * grid * signs).reshape(n_blocks, 256)
+
+    if type_id == 18:  # IQ3_XXS: bs=256, ts=98 (d[2], qs[64], scales[32])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs_b = blocks[:, 2:66].long()
+        sc_u32 = _u8_to_u32_i64(blocks[:, 66:98])  # (n_blocks, 8)
+        db = (scale.unsqueeze(-1) * (0.5 + ((sc_u32 >> 28) & 0x0F).float()) * 0.5).reshape(n_blocks, 8, 1, 1)
+
+        sign_shifts = torch.tensor([0, 7, 14, 21], device=dev, dtype=torch.int64)
+        sign_idx = (sc_u32.unsqueeze(-1) >> sign_shifts) & 0x7F  # (n_blocks, 8, 4)
+        signs = _unpack_ksigns_torch(sign_idx, dev)  # (n_blocks, 8, 4, 8)
+
+        grid = _get_lut("iq3xxs_grid", dev)[qs_b].reshape(n_blocks, 8, 4, 8)
+        return (db * grid * signs).reshape(n_blocks, 256)
+
+    if type_id == 21:  # IQ3_S: bs=256, ts=110 (d[2], qs[64], qh[8], signs[32], scales[4])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs_b = blocks[:, 2:66].to(torch.int32)
+        qh_b = blocks[:, 66:74].to(torch.int32)
+        signs_b = blocks[:, 74:106].to(torch.int32)
+        sc_b = blocks[:, 106:110].to(torch.int32)
+
+        sc = ((sc_b.unsqueeze(-1) >> torch.tensor([0, 4], device=dev, dtype=torch.int32)) & 0x0F).reshape(n_blocks, 8)
+        db = (scale.unsqueeze(-1) * (1.0 + 2.0 * sc.float())).reshape(n_blocks, 8, 1, 1)
+
+        bit_shifts = torch.arange(8, device=dev, dtype=torch.int32)
+        sb = (signs_b.unsqueeze(-1) >> bit_shifts) & 1
+        signs = torch.where(sb == 0, 1.0, -1.0).reshape(n_blocks, 8, 4, 8)
+
+        qh_bits = ((qh_b.unsqueeze(-1) >> bit_shifts) & 1).reshape(n_blocks, 64)
+        grid_idx = (qs_b | (qh_bits << 8)).long()
+        grid = _get_lut("iq3s_grid", dev)[grid_idx].reshape(n_blocks, 8, 4, 8)
+        return (db * grid * signs).reshape(n_blocks, 256)
+
+    if type_id == 19:  # IQ1_S: bs=256, ts=50 (d[2], qs[32], qh[16])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs_b = blocks[:, 2:34].to(torch.int32)
+        qh_u16 = _u8_to_u16_i32(blocks[:, 34:50])  # (n_blocks, 8)
+
+        dl = (scale.unsqueeze(-1) * (2.0 * ((qh_u16 >> 12) & 7).float() + 1.0)).reshape(n_blocks, 8, 1, 1)
+        delta = torch.where((qh_u16 & 0x8000) == 0, 0.125, -0.125).reshape(n_blocks, 8, 1, 1)
+
+        qh_s = ((qh_u16.unsqueeze(-1) >> torch.tensor([0, 3, 6, 9], device=dev, dtype=torch.int32)) & 7).reshape(n_blocks, 32)
+        grid_idx = (qs_b | (qh_s << 8)).long()
+        grid = _get_lut("iq1s_grid", dev)[grid_idx].reshape(n_blocks, 8, 4, 8)
+        return (dl * (grid + delta)).reshape(n_blocks, 256)
+
+    if type_id == 29:  # IQ1_M: bs=256, ts=56 (qs[32], qh[16], scales[8])
+        qs_b = blocks[:, 0:32].to(torch.int32)
+        qh_b = blocks[:, 32:48].to(torch.int32)
+        sc_u16 = _u8_to_u16_i32(blocks[:, 48:56])  # (n_blocks, 4)
+
+        if d is None:
+            shifts = torch.tensor([12, 8, 4, 0], device=dev, dtype=torch.int32)
+            nib = (sc_u16 & 0xF000) >> shifts
+            d_u16 = (nib[:, 0] | nib[:, 1] | nib[:, 2] | nib[:, 3]).to(torch.int16)
+            scale = d_u16.contiguous().view(torch.float16).float()
+        else:
+            scale = d.reshape(n_blocks)
+
+        sc_3bit = ((sc_u16.unsqueeze(-1) >> torch.tensor([0, 3, 6, 9], device=dev, dtype=torch.int32)) & 7).reshape(n_blocks, 16)
+        dl = (scale.unsqueeze(-1) * (2.0 * sc_3bit.float() + 1.0)).reshape(n_blocks, 8, 2, 1, 1)
+
+        qh_nib = (qh_b.unsqueeze(-1) >> torch.tensor([0, 4], device=dev, dtype=torch.int32))  # (n_blocks, 16, 2)
+        grid_idx = (qs_b | ((qh_nib & 7).reshape(n_blocks, 32) << 8)).long()
+        delta = torch.where((qh_nib & 8) == 0, 0.125, -0.125).reshape(n_blocks, 8, 2, 2, 1)
+        grid = _get_lut("iq1s_grid", dev)[grid_idx].reshape(n_blocks, 8, 2, 2, 8)
+        return (dl * (grid + delta)).reshape(n_blocks, 256)
+
+    raise AssertionError(f"Unhandled GGML type id {type_id} (block_size={block_size})")
+
+
+def patch_gguf_scales(
+    src_gguf: Path | str,
+    dst_gguf: Path | str,
+    updated_scales: dict[str, tuple[np.ndarray, np.ndarray | None]],
+    *,
+    updated_f32_tensors: dict[str, np.ndarray] | None = None,
+    expected_match_count: int | None = None,
+) -> dict[str, Any]:
+    """Patch only the scale fields (and optional F32 tensors) inside a GGUF file.
+
+    Copies `src_gguf -> dst_gguf` (unless identical), then seeks directly to each target
+    tensor's byte offset and writes updated scale bytes while leaving headers, metadata,
+    alignment, and integer payload codes 100% untouched.
+
+    Raises `AssertionError` / `KeyError` if any requested tensor is missing or if
+    `expected_match_count` is violated (never silently skips a mismatched tensor name).
+    """
+    src = Path(src_gguf)
+    dst = Path(dst_gguf)
+    idx = index_gguf_file(src)
+
+    # Validate ALL requested tensor names BEFORE touching disk
+    missing_q = [name for name in updated_scales if name not in idx.tensors]
+    missing_f32 = [name for name in (updated_f32_tensors or {}) if name not in idx.tensors]
+    if missing_q or missing_f32:
+        raise KeyError(
+            f"Requested tensor(s) not found in {src.name}: quant={missing_q}, f32={missing_f32}"
+        )
+
+    matched_count = len(updated_scales) + len(updated_f32_tensors or {})
+    if expected_match_count is not None:
+        assert matched_count == expected_match_count, (
+            f"Scale patch matched {matched_count} tensors != expected {expected_match_count}"
+        )
+
+    if src.resolve() != dst.resolve():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+
+    patched_summary: dict[str, Any] = {}
+    with dst.open("r+b") as f:
+        for name, (d_new, dmin_new) in updated_scales.items():
+            info = idx.tensors[name]
+            _, _, type_size = GGML_TYPE_INFO[info.type_id]
+            f.seek(info.abs_offset)
+            raw = f.read(info.n_bytes)
+            if len(raw) != info.n_bytes:
+                raise OSError(f"Short read on {name}: {len(raw)} != {info.n_bytes}")
+            blocks = np.frombuffer(raw, dtype=np.uint8).reshape(-1, type_size)
+            old_d, old_dmin = extract_scales(blocks, info.type_id)
+            patched = write_scales_to_blocks(blocks, info.type_id, d_new, dmin_new)
+            patched_bytes = patched.tobytes()
+            assert len(patched_bytes) == info.n_bytes
+            f.seek(info.abs_offset)
+            f.write(patched_bytes)
+
+            new_d_np = np.asarray(d_new, dtype=np.float32).reshape(-1)
+            old_d_np = old_d.numpy().reshape(-1)
+            rel_delta = float(
+                np.mean(np.abs(new_d_np - old_d_np) / (np.abs(old_d_np) + 1e-8))
+            )
+            patched_summary[name] = {
+                "type": info.type_name,
+                "n_blocks": int(blocks.shape[0]),
+                "mean_rel_d_delta": round(rel_delta, 6),
+                "has_dmin": old_dmin is not None,
+            }
+
+        for name, arr in (updated_f32_tensors or {}).items():
+            info = idx.tensors[name]
+            if info.type_id != 0:
+                raise ValueError(
+                    f"Expected F32 tensor for {name}, found {info.type_name} (id={info.type_id})"
+                )
+            arr_f32 = np.ascontiguousarray(arr, dtype=np.float32)
+            raw_bytes = arr_f32.tobytes()
+            if len(raw_bytes) != info.n_bytes:
+                raise ValueError(
+                    f"Byte size mismatch for F32 tensor {name}: {len(raw_bytes)} != {info.n_bytes}"
+                )
+            f.seek(info.abs_offset)
+            f.write(raw_bytes)
+            patched_summary[name] = {
+                "type": "F32",
+                "n_elements": info.n_elements,
+                "n_bytes": info.n_bytes,
+            }
+
+    return {
+        "src": str(src),
+        "dst": str(dst),
+        "matched_count": matched_count,
+        "tensors": patched_summary,
+    }
