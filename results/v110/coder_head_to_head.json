@@ -39,6 +39,49 @@
         "max_tokens": 2048,
         "elapsed_s": 1551.5
       }
+    },
+    "la_reap_64e_coder_LA_Q4_Mix": {
+      "model_name": "la_reap_64e_coder_LA_Q4_Mix",
+      "file": "Inkling-2-Mini-LA-REAP-64E-Coder-LA-Q4_Mix.gguf",
+      "size_gb": 8.86,
+      "humaneval_164_direct_effort0": {
+        "n": 164,
+        "passed": 94,
+        "pass_at_1": 0.5732,
+        "n_truncated": 35,
+        "n_empty_content": 0,
+        "max_tokens": 1024,
+        "elapsed_s": 711.1
+      },
+      "mbpp_100_direct_effort0": {
+        "n": 100,
+        "passed": 38,
+        "pass_at_1": 0.38,
+        "n_truncated": 33,
+        "elapsed_s": 474.8
+      },
+      "tool_calling_100": {
+        "n": 100,
+        "unconstrained_valid_json_rate": 0.71,
+        "unconstrained_schema_adherence": 0.71,
+        "grammar_valid_json_rate": 1.0,
+        "grammar_schema_adherence": 1.0
+      },
+      "humaneval_164_reasoning_low": {
+        "n": 164,
+        "passed": 96,
+        "pass_at_1": 0.5854,
+        "n_truncated": 60,
+        "n_empty_content": 0,
+        "max_tokens": 2048,
+        "elapsed_s": 1894.2
+      },
+      "gsm8k_60_reasoning_low": {
+        "n": 60,
+        "correct": 20,
+        "accuracy": 0.3333,
+        "elapsed_s": 645.5
+      }
     }
   }
 }
