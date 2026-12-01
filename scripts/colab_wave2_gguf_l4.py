@@ -544,7 +544,9 @@ def eval_gsm8k(
     }
 
 
-def eval_tool_calling_100(base_url: str, *, label: str = "tool100") -> dict[str, Any]:
+def eval_tool_calling_100(
+    base_url: str, *, workers: int = 8, label: str = "tool100"
+) -> dict[str, Any]:
     """Test Tool-Calling JSON Schema Adherence (n=100): unconstrained vs native json_schema grammar."""
     prompts = generate_tool_call_prompts(100)
     tool_schema: dict[str, Any] = {
@@ -556,8 +558,9 @@ def eval_tool_calling_100(base_url: str, *, label: str = "tool100") -> dict[str,
         "required": ["tool", "arguments"],
         "additionalProperties": False,
     }
-    u_json = u_schema = g_json = g_schema = 0
-    for idx, item in enumerate(prompts):
+
+    def _one(item: dict[str, Any]) -> tuple[int, int, int, int]:
+        uj = us = gj = gs = 0
         for constrained in (False, True):
             try:
                 raw, _ = _native_completion(
@@ -567,23 +570,32 @@ def eval_tool_calling_100(base_url: str, *, label: str = "tool100") -> dict[str,
                     n_predict=256,
                     json_schema=tool_schema if constrained else None,
                 )
-                rep = raw.strip()
                 oj, os_ok = validate_tool_call_response(
-                    rep, item["expected_tool"], item["required_args"]
+                    raw.strip(), item["expected_tool"], item["required_args"]
                 )
                 if constrained:
-                    g_json += int(oj)
-                    g_schema += int(os_ok)
+                    gj, gs = int(oj), int(os_ok)
                 else:
-                    u_json += int(oj)
-                    u_schema += int(os_ok)
+                    uj, us = int(oj), int(os_ok)
             except Exception:
                 pass
-        if (idx + 1) % 25 == 0:
-            log(
-                f"    [{label}] {idx + 1}/100 | unconstrained={u_schema}/{idx + 1} | "
-                f"json_schema_grammar={g_schema}/{idx + 1}"
-            )
+        return uj, us, gj, gs
+
+    u_json = u_schema = g_json = g_schema = done = 0
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = [ex.submit(_one, item) for item in prompts]
+        for fut in as_completed(futs):
+            uj, us, gj, gs = fut.result()
+            u_json += uj
+            u_schema += us
+            g_json += gj
+            g_schema += gs
+            done += 1
+            if done % 25 == 0 or done == len(prompts):
+                log(
+                    f"    [{label}] {done}/100 | unconstrained={u_schema}/{done} | "
+                    f"json_schema_grammar={g_schema}/{done}"
+                )
     return {
         "n": 100,
         "unconstrained_valid_json_rate": round(u_json / 100, 4),
@@ -686,14 +698,17 @@ def run_model_coding_suite(
     port = 8093
     base_url = f"http://127.0.0.1:{port}"
 
-    # Single server per model (-np 4, -c 16384): native /completion controls exact effort=0 vs 0.2!
+    # Use -np 8 on <11 GB models (24 GB L4 has >12 GB free) for ~1.7x speedup; -np 4 on 17.6 GB UD-Q4_K_XL
+    size_bytes = model_gguf.stat().st_size
+    n_par = 8 if size_bytes < 11_000_000_000 else 4
+    ctx_sz = 24576 if n_par == 8 else 16384
     proc, fh = _start_llama_server(
         exe_dir,
         model_gguf,
         work_dir / f"srv_{model_name}.log",
         port=port,
-        n_parallel=4,
-        ctx_size=16384,
+        n_parallel=n_par,
+        ctx_size=ctx_sz,
         reasoning_budget=None,
     )
     try:
@@ -703,7 +718,7 @@ def run_model_coding_suite(
             n_items=164,
             max_tokens=1024,
             reasoning_effort=None,
-            workers=4,
+            workers=n_par,
             label=f"{model_name}/HE164-eff0",
         )
         out["mbpp_100_direct_effort0"] = eval_mbpp(
@@ -711,16 +726,20 @@ def run_model_coding_suite(
             ds_mb,
             n_items=100,
             max_tokens=1024,
-            workers=4,
+            workers=n_par,
             label=f"{model_name}/MBPP100-eff0",
         )
+        if run_tool100:
+            out["tool_calling_100"] = eval_tool_calling_100(
+                base_url, workers=n_par, label=f"{model_name}/Tool100"
+            )
         out["humaneval_164_reasoning_low"] = eval_humaneval(
             base_url,
             ds_he,
             n_items=164,
             max_tokens=2048,
             reasoning_effort="low",
-            workers=4,
+            workers=n_par,
             label=f"{model_name}/HE164-low",
         )
         if run_gsm8k:
@@ -729,11 +748,9 @@ def run_model_coding_suite(
                 ds_g,
                 n_items=60,
                 max_tokens=1536,
-                workers=4,
+                workers=n_par,
                 label=f"{model_name}/GSM8K60",
             )
-        if run_tool100:
-            out["tool_calling_100"] = eval_tool_calling_100(base_url, label=f"{model_name}/Tool100")
     finally:
         _stop_llama_server(proc, fh)
 
@@ -933,63 +950,102 @@ def main() -> None:
             commit_message=f"Upload verified Wave 2 {spec['prefix']} GGUF + Vision + DSpark suite",
         )
         log("GGUF suite banked on HF cleanly!")
+    else:
+        log(f"--skip-quant active: pulling existing GGUFs & metadata from {spec['gguf_repo']} ...")
+        for dl_name in (
+            "gguf_quant_report.json",
+            "mmproj-F16.gguf",
+            "dspark-Inkling-2-Mini-Q8_0.gguf",
+            f"{spec['prefix']}-IQ4_XS.gguf",
+            f"{spec['prefix']}-LA-Q4_Mix.gguf",
+        ):
+            hf_hub_download(
+                repo_id=spec["gguf_repo"],
+                filename=dl_name,
+                local_dir=str(rel_dir),
+                token=os.environ["HF_TOKEN"],
+            )
+        qr_path = rel_dir / "gguf_quant_report.json"
+        if qr_path.exists():
+            quant_report = json.loads(qr_path.read_text(encoding="utf-8"))
 
     # 6. Vision + DSpark smoke on flagship quant
     flagship_gguf = rel_dir / f"{spec['prefix']}-{spec['flagship_quant']}.gguf"
-    quant_report["vision_dspark_smoke"] = eval_vision_dspark_smoke(
-        exe_dir,
-        flagship_gguf,
-        rel_dir / "mmproj-F16.gguf",
-        rel_dir / "dspark-Inkling-2-Mini-Q8_0.gguf",
-        work_dir,
-    )
+    if not quant_report.get("vision_dspark_smoke"):
+        quant_report["vision_dspark_smoke"] = eval_vision_dspark_smoke(
+            exe_dir,
+            flagship_gguf,
+            rel_dir / "mmproj-F16.gguf",
+            rel_dir / "dspark-Inkling-2-Mini-Q8_0.gguf",
+            work_dir,
+        )
 
     # 7. Apples-to-apples FULL Coding Suite (HumanEval 164 direct + low, MBPP 100, Tool-100, GSM8K 60)
     ds_he = load_dataset("openai/openai_humaneval", split="test")
     ds_mb = load_dataset("google-research-datasets/mbpp", "sanitized", split="test")
     ds_g = load_dataset("openai/gsm8k", "main", split="test")
 
+    api = HfApi(token=os.environ["HF_TOKEN"])
+    h2h_path = rel_dir / "coder_head_to_head.json"
     h2h: dict[str, Any] = {
         "gpu": props.name,
         "llama_cpp_tag": LLAMA_TAG,
         "models": {},
     }
+    with contextlib.suppress(Exception):
+        existing_h2h = Path(
+            hf_hub_download(
+                repo_id=spec["gguf_repo"],
+                filename="coder_head_to_head.json",
+                local_dir=str(rel_dir),
+                token=os.environ["HF_TOKEN"],
+            )
+        )
+        if existing_h2h.exists():
+            loaded = json.loads(existing_h2h.read_text(encoding="utf-8"))
+            if isinstance(loaded.get("models"), dict):
+                h2h["models"].update(loaded["models"])
+                log(f"Resumed existing coder_head_to_head.json models: {list(h2h['models'])}")
 
-    # Evaluate our 64E-Coder IQ4_XS (flagship) & LA-Q4_Mix
-    iq4_path = rel_dir / f"{spec['prefix']}-IQ4_XS.gguf"
+    def _checkpoint_h2h(tag: str) -> None:
+        h2h_path.write_text(json.dumps(h2h, indent=2) + "\n", encoding="utf-8")
+        api.upload_file(
+            path_or_fileobj=str(h2h_path),
+            path_in_repo="coder_head_to_head.json",
+            repo_id=spec["gguf_repo"],
+            repo_type="model",
+            commit_message=f"Checkpoint coder_head_to_head.json after {tag}",
+        )
+        log(f"Checkpointed coder_head_to_head.json to HF after {tag}")
+
+    # Evaluate LA-Q4_Mix first, then IQ4_XS (both with GSM8K-60 and Tool-100)
     mix_path = rel_dir / f"{spec['prefix']}-LA-Q4_Mix.gguf"
-    h2h["models"]["la_reap_64e_coder_IQ4_XS"] = run_model_coding_suite(
-        exe_dir,
-        "la_reap_64e_coder_IQ4_XS",
-        iq4_path,
-        work_dir,
-        ds_he,
-        ds_mb,
-        ds_g,
-        run_gsm8k=True,
-        run_tool100=True,
-    )
-    h2h["models"]["la_reap_64e_coder_LA_Q4_Mix"] = run_model_coding_suite(
-        exe_dir,
-        "la_reap_64e_coder_LA_Q4_Mix",
-        mix_path,
-        work_dir,
-        ds_he,
-        ds_mb,
-        ds_g,
-        run_gsm8k=True,
-        run_tool100=False,
-    )
-
-    # Save & upload partial h2h immediately before pulling Unsloth baselines
-    h2h_path = rel_dir / "coder_head_to_head.json"
-    h2h_path.write_text(json.dumps(h2h, indent=2) + "\n", encoding="utf-8")
+    iq4_path = rel_dir / f"{spec['prefix']}-IQ4_XS.gguf"
+    for mkey, mpath in (
+        ("la_reap_64e_coder_LA_Q4_Mix", mix_path),
+        ("la_reap_64e_coder_IQ4_XS", iq4_path),
+    ):
+        if mkey not in h2h["models"]:
+            h2h["models"][mkey] = run_model_coding_suite(
+                exe_dir,
+                mkey,
+                mpath,
+                work_dir,
+                ds_he,
+                ds_mb,
+                ds_g,
+                run_gsm8k=True,
+                run_tool100=True,
+            )
+            _checkpoint_h2h(mkey)
 
     # Download Unpruned 128E UD-IQ2_XXS (8.49 GB) and UD-Q4_K_XL (17.63 GB) for identical harness eval
     for mkey, fname in (
         ("unpruned_128e_UD_IQ2_XXS", "Inkling-2-Mini-UD-IQ2_XXS.gguf"),
         ("unpruned_128e_UD_Q4_K_XL", "Inkling-2-Mini-UD-Q4_K_XL.gguf"),
     ):
+        if mkey in h2h["models"]:
+            continue
         log(f"Downloading unpruned baseline unsloth/Inkling-2-Mini-GGUF/{fname} ...")
         b_path = Path(
             hf_hub_download(
@@ -1007,20 +1063,25 @@ def main() -> None:
             ds_mb,
             ds_g,
             run_gsm8k=False,
-            run_tool100=False,
+            run_tool100=True,
         )
         b_path.unlink(missing_ok=True)  # keep Colab disk clean
-        h2h_path.write_text(json.dumps(h2h, indent=2) + "\n", encoding="utf-8")
+        _checkpoint_h2h(mkey)
 
     quant_report["coder_head_to_head"] = h2h
     (rel_dir / "gguf_quant_report.json").write_text(
         json.dumps(quant_report, indent=2) + "\n", encoding="utf-8"
     )
-    write_sha256sums(rel_dir)
+    if not args.skip_quant:
+        write_sha256sums(rel_dir)
 
-    # Upload final updated JSON reports + SHA256SUMS to HF repo
-    api = HfApi(token=os.environ["HF_TOKEN"])
-    for up_name in ("gguf_quant_report.json", "coder_head_to_head.json", "SHA256SUMS"):
+    # Upload final updated JSON reports to HF repo
+    up_files = (
+        ("gguf_quant_report.json", "coder_head_to_head.json")
+        if args.skip_quant
+        else ("gguf_quant_report.json", "coder_head_to_head.json", "SHA256SUMS")
+    )
+    for up_name in up_files:
         api.upload_file(
             path_or_fileobj=str(rel_dir / up_name),
             path_in_repo=up_name,
