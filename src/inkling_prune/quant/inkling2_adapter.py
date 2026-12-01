@@ -36,15 +36,25 @@ from inkling_prune.quant.scale_tuner import (
     collect_scale_modules,
 )
 
-# Canonical mapping from GGUF attention suffixes to candidate HF attribute names
-_ATTN_SUFFIX_TO_HF_ATTRS: dict[str, tuple[str, ...]] = {
-    "attn_q.weight": ("q_proj", "wq_du"),
-    "attn_k.weight": ("k_proj", "wk_dv"),
-    "attn_v.weight": ("v_proj", "wv_dv"),
-    "attn_output.weight": ("o_proj", "wo_ud"),
-    "attn_gate.weight": ("gate_proj", "g_proj", "wg_du", "attn_gate"),
-    "attn_rel.weight": ("rel_proj", "r_proj", "w_rel", "rel_pos_proj"),
+# Exact verified mapping from GGUF attention suffixes to HF Inkling2LoopAttention dotted paths
+# (verified against transformers 5.26.0.dev0 `Inkling2LoopFullAttention` / `Inkling2LoopSlidingAttention`)
+_ATTN_SUFFIX_TO_HF_PATHS: dict[str, tuple[str, ...]] = {
+    "attn_q.weight": ("q_proj.linear", "q_proj", "wq_du"),
+    "attn_k.weight": ("k_proj.linear", "k_proj", "wk_dv"),
+    "attn_v.weight": ("v_proj.linear", "v_proj", "wv_dv"),
+    "attn_output.weight": ("o_proj.linear", "o_proj", "wo_ud"),
+    "attn_gate.weight": ("o_proj.gate_proj", "gate_proj", "g_proj"),
+    "attn_rel.weight": ("relative_position_bias.linear", "rel_proj", "r_proj"),
 }
+
+
+def _resolve_dotted_attr(obj: Any, dotted_path: str) -> Any | None:
+    cur = obj
+    for part in dotted_path.split("."):
+        cur = getattr(cur, part, None)
+        if cur is None:
+            return None
+    return cur
 
 
 def get_hf_llm_core(model: nn.Module) -> nn.Module:
@@ -123,20 +133,14 @@ def dequantize_gguf_tensor_to_torch(
     return deq.to(dtype=dtype)
 
 
-def _find_attn_linear(attn_mod: nn.Module, gguf_suffix: str, expected_shape: tuple[int, ...]) -> tuple[str, nn.Linear] | None:
-    """Find the matching `nn.Linear` submodule on `attn_mod` by canonical name + exact shape."""
-    for attr in _ATTN_SUFFIX_TO_HF_ATTRS.get(gguf_suffix, ()):
-        sub = getattr(attn_mod, attr, None)
+def _find_attn_linear(
+    attn_mod: nn.Module, gguf_suffix: str, expected_shape: tuple[int, ...]
+) -> tuple[str, nn.Linear] | None:
+    """Find the matching `nn.Linear` submodule on `attn_mod` by exact dotted path + shape."""
+    for path in _ATTN_SUFFIX_TO_HF_PATHS.get(gguf_suffix, ()):
+        sub = _resolve_dotted_attr(attn_mod, path)
         if isinstance(sub, nn.Linear) and tuple(sub.weight.shape) == expected_shape:
-            return attr, sub
-    # Fallback: match unique nn.Linear with exact shape if canonical name differs
-    cands = [
-        (name, mod)
-        for name, mod in attn_mod.named_children()
-        if isinstance(mod, nn.Linear) and tuple(mod.weight.shape) == expected_shape
-    ]
-    if len(cands) == 1:
-        return cands[0]
+            return path, sub
     return None
 
 
@@ -206,7 +210,7 @@ def load_gguf_weights_into_hf_inkling2(
 
         attn_mod = getattr(layer, "self_attn", None) or getattr(layer, "attn", None)
         if attn_mod is not None:
-            for suffix in _ATTN_SUFFIX_TO_HF_ATTRS:
+            for suffix in _ATTN_SUFFIX_TO_HF_PATHS:
                 gname = f"blk.{l_idx}.{suffix}"
                 if gname not in idx.tensors:
                     continue
