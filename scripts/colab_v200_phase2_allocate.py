@@ -150,6 +150,16 @@ def _wait_for_llama_server(base_url: str, timeout_s: float = 240.0) -> None:
     raise TimeoutError(f"llama-server did not become healthy at {base_url} within {timeout_s}s")
 
 
+def _auto_ngl_for_gguf(gguf_path: Path) -> int:
+    """Choose `-ngl` safely so 22.9 GB `base_auto.gguf` fits cleanly on L4 24 GB without CUDA OOM."""
+    vram_bytes = torch.cuda.get_device_properties(0).total_memory
+    file_bytes = gguf_path.stat().st_size
+    if file_bytes + 3_000_000_000 <= vram_bytes:
+        return 99
+    # On L4 24 GB, blk.0..19 are compact NVFP4 (~16 GB) while blk.20..23 are BF16 (~6.8 GB)
+    return 18
+
+
 def generate_teacher_ood_replies_via_llama(
     llama_bin_dir: Path,
     base_auto_gguf: Path,
@@ -158,11 +168,12 @@ def generate_teacher_ood_replies_via_llama(
     *,
     max_new_tokens: int = 256,
 ) -> list[dict[str, Any]]:
-    """Generate greedy OOD replies 100% on GPU via `llama-server` on lossless `base_auto.gguf`."""
+    """Generate greedy OOD replies via `llama-server` on lossless `base_auto.gguf`."""
     tok = processor.tokenizer
     port = 8096
     base_url = f"http://127.0.0.1:{port}"
     log_p = WORK_ROOT / "llama_teacher_ood.log"
+    ngl = _auto_ngl_for_gguf(base_auto_gguf)
     cmd = [
         str(llama_bin_dir / "llama-server"),
         "-m",
@@ -172,7 +183,7 @@ def generate_teacher_ood_replies_via_llama(
         "--port",
         str(port),
         "-ngl",
-        "99",
+        str(ngl),
         "-c",
         "4096",
         "-np",
@@ -182,7 +193,7 @@ def generate_teacher_ood_replies_via_llama(
         "-ctv",
         "q8_0",
     ]
-    log(f"Starting llama-server on lossless {base_auto_gguf.name} for fast GPU OOD reply generation...")
+    log(f"Starting llama-server (-ngl {ngl}) on lossless {base_auto_gguf.name} for OOD reply generation...")
     replies: list[dict[str, Any]] = []
     t0 = time.monotonic()
     with log_p.open("w", encoding="utf-8") as fh:
@@ -996,7 +1007,8 @@ def main() -> None:
     imatrix_txt = build_multimodal_imatrix_corpus(WORK_ROOT / "imatrix_corpus_v200.txt", dec)
     imatrix_gguf = out_dir / "imatrix_multimodal_v200.gguf"
     if not imatrix_gguf.exists():
-        log("Computing multimodal imatrix via llama-imatrix on GPU...")
+        imatrix_ngl = _auto_ngl_for_gguf(base_auto_gguf)
+        log(f"Computing multimodal imatrix via llama-imatrix (-ngl {imatrix_ngl})...")
         subprocess.run(
             [
                 str(llama_bin_dir / "llama-imatrix"),
@@ -1007,7 +1019,7 @@ def main() -> None:
                 "-o",
                 str(imatrix_gguf),
                 "-ngl",
-                "99",
+                str(imatrix_ngl),
                 "--chunks",
                 "120",
                 "-c",
