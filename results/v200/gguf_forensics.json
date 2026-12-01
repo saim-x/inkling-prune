@@ -1,0 +1,7469 @@
+{
+  "models": {
+    "unsloth_ud_iq2_xxs": {
+      "file": "Inkling-2-Mini-UD-IQ2_XXS.gguf",
+      "path": "D:\\projects\\inkling-prune\\.cache\\models\\unsloth-Inkling-2-Mini-GGUF\\Inkling-2-Mini-UD-IQ2_XXS.gguf",
+      "file_size_bytes": 8486237632,
+      "file_size_gb": 8.4862,
+      "tensor_data_bytes": 8474257664,
+      "total_params": 26070390272,
+      "file_bpw": 2.6041,
+      "tensor_bpw": 2.6004,
+      "n_tensors": 744,
+      "metadata_subset": {
+        "general.architecture": "inkling2_loop",
+        "general.file_type": 19,
+        "general.name": "Inkling-2-Mini",
+        "general.quantization_version": 2
+      },
+      "by_category": {
+        "experts.ffn_down_exps": {
+          "count": 24,
+          "n_elements": 8153726976,
+          "n_bytes": 2962096128,
+          "size_mb": 2962.1,
+          "bpw": 2.9062,
+          "types": {
+            "NVFP4": 7,
+            "Q2_0": 17
+          }
+        },
+        "experts.ffn_gate_up_exps": {
+          "count": 24,
+          "n_elements": 16307453952,
+          "n_bytes": 4289200128,
+          "size_mb": 4289.2,
+          "bpw": 2.1042,
+          "types": {
+            "IQ1_S": 6,
+            "IQ2_S": 5,
+            "IQ2_XS": 6,
+            "IQ2_XXS": 7
+          }
+        },
+        "non_moe.attention": {
+          "count": 332,
+          "n_elements": 646926336,
+          "n_bytes": 586996992,
+          "size_mb": 587.0,
+          "bpw": 7.2589,
+          "types": {
+            "BF16": 32,
+            "F32": 156,
+            "IQ3_XXS": 3,
+            "Q4_K": 14,
+            "Q5_K": 16,
+            "Q6_K": 26,
+            "Q8_0": 85
+          }
+        },
+        "non_moe.loop_controls": {
+          "count": 156,
+          "n_elements": 28422144,
+          "n_bytes": 113688576,
+          "size_mb": 113.69,
+          "bpw": 32.0,
+          "types": {
+            "F32": 156
+          }
+        },
+        "non_moe.norms_and_res": {
+          "count": 3,
+          "n_elements": 6912,
+          "n_bytes": 27648,
+          "size_mb": 0.03,
+          "bpw": 32.0,
+          "types": {
+            "F32": 3
+          }
+        },
+        "non_moe.norms_scales_res": {
+          "count": 155,
+          "n_elements": 454400,
+          "n_bytes": 1817600,
+          "size_mb": 1.82,
+          "bpw": 32.0,
+          "types": {
+            "F32": 155
+          }
+        },
+        "non_moe.output": {
+          "count": 1,
+          "n_elements": 463159296,
+          "n_bytes": 246053376,
+          "size_mb": 246.05,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 1
+          }
+        },
+        "non_moe.routers": {
+          "count": 48,
+          "n_elements": 7080960,
+          "n_bytes": 28323840,
+          "size_mb": 28.32,
+          "bpw": 32.0,
+          "types": {
+            "F32": 48
+          }
+        },
+        "non_moe.token_embd": {
+          "count": 1,
+          "n_elements": 463159296,
+          "n_bytes": 246053376,
+          "size_mb": 246.05,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 1
+          }
+        }
+      },
+      "by_region_experts": {
+        "coda.all_experts": {
+          "count": 12,
+          "n_elements": 6115295232,
+          "n_bytes": 2006581248,
+          "size_mb": 2006.58,
+          "bpw": 2.625,
+          "types": {
+            "IQ2_S": 4,
+            "IQ2_XS": 1,
+            "IQ2_XXS": 1,
+            "NVFP4": 2,
+            "Q2_0": 4
+          }
+        },
+        "coda.ffn_down_exps": {
+          "count": 6,
+          "n_elements": 2038431744,
+          "n_bytes": 764411904,
+          "size_mb": 764.41,
+          "bpw": 3.0,
+          "types": {
+            "NVFP4": 2,
+            "Q2_0": 4
+          }
+        },
+        "coda.ffn_gate_up_exps": {
+          "count": 6,
+          "n_elements": 4076863488,
+          "n_bytes": 1242169344,
+          "size_mb": 1242.17,
+          "bpw": 2.4375,
+          "types": {
+            "IQ2_S": 4,
+            "IQ2_XS": 1,
+            "IQ2_XXS": 1
+          }
+        },
+        "loop_core.all_experts": {
+          "count": 24,
+          "n_elements": 12230590464,
+          "n_bytes": 3737124864,
+          "size_mb": 3737.12,
+          "bpw": 2.4444,
+          "types": {
+            "IQ1_S": 1,
+            "IQ2_S": 1,
+            "IQ2_XS": 5,
+            "IQ2_XXS": 5,
+            "NVFP4": 4,
+            "Q2_0": 8
+          }
+        },
+        "loop_core.ffn_down_exps": {
+          "count": 12,
+          "n_elements": 4076863488,
+          "n_bytes": 1528823808,
+          "size_mb": 1528.82,
+          "bpw": 3.0,
+          "types": {
+            "NVFP4": 4,
+            "Q2_0": 8
+          }
+        },
+        "loop_core.ffn_gate_up_exps": {
+          "count": 12,
+          "n_elements": 8153726976,
+          "n_bytes": 2208301056,
+          "size_mb": 2208.3,
+          "bpw": 2.1667,
+          "types": {
+            "IQ1_S": 1,
+            "IQ2_S": 1,
+            "IQ2_XS": 5,
+            "IQ2_XXS": 5
+          }
+        },
+        "prelude.all_experts": {
+          "count": 12,
+          "n_elements": 6115295232,
+          "n_bytes": 1507590144,
+          "size_mb": 1507.59,
+          "bpw": 1.9722,
+          "types": {
+            "IQ1_S": 5,
+            "IQ2_XXS": 1,
+            "NVFP4": 1,
+            "Q2_0": 5
+          }
+        },
+        "prelude.ffn_down_exps": {
+          "count": 6,
+          "n_elements": 2038431744,
+          "n_bytes": 668860416,
+          "size_mb": 668.86,
+          "bpw": 2.625,
+          "types": {
+            "NVFP4": 1,
+            "Q2_0": 5
+          }
+        },
+        "prelude.ffn_gate_up_exps": {
+          "count": 6,
+          "n_elements": 4076863488,
+          "n_bytes": 838729728,
+          "size_mb": 838.73,
+          "bpw": 1.6458,
+          "types": {
+            "IQ1_S": 5,
+            "IQ2_XXS": 1
+          }
+        }
+      },
+      "by_quant_type": {
+        "BF16": {
+          "count": 32,
+          "n_elements": 1916928,
+          "n_bytes": 3833856,
+          "size_mb": 3.83,
+          "bpw": 16.0,
+          "types": {
+            "BF16": 32
+          }
+        },
+        "F32": {
+          "count": 518,
+          "n_elements": 36886016,
+          "n_bytes": 147544064,
+          "size_mb": 147.54,
+          "bpw": 32.0,
+          "types": {
+            "F32": 518
+          }
+        },
+        "IQ1_S": {
+          "count": 6,
+          "n_elements": 4076863488,
+          "n_bytes": 796262400,
+          "size_mb": 796.26,
+          "bpw": 1.5625,
+          "types": {
+            "IQ1_S": 6
+          }
+        },
+        "IQ2_S": {
+          "count": 5,
+          "n_elements": 3397386240,
+          "n_bytes": 1088225280,
+          "size_mb": 1088.23,
+          "bpw": 2.5625,
+          "types": {
+            "IQ2_S": 5
+          }
+        },
+        "IQ2_XS": {
+          "count": 6,
+          "n_elements": 4076863488,
+          "n_bytes": 1178468352,
+          "size_mb": 1178.47,
+          "bpw": 2.3125,
+          "types": {
+            "IQ2_XS": 6
+          }
+        },
+        "IQ2_XXS": {
+          "count": 7,
+          "n_elements": 4756340736,
+          "n_bytes": 1226244096,
+          "size_mb": 1226.24,
+          "bpw": 2.0625,
+          "types": {
+            "IQ2_XXS": 7
+          }
+        },
+        "IQ3_XXS": {
+          "count": 3,
+          "n_elements": 21233664,
+          "n_bytes": 8128512,
+          "size_mb": 8.13,
+          "bpw": 3.0625,
+          "types": {
+            "IQ3_XXS": 3
+          }
+        },
+        "IQ4_XS": {
+          "count": 2,
+          "n_elements": 926318592,
+          "n_bytes": 492106752,
+          "size_mb": 492.11,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 2
+          }
+        },
+        "NVFP4": {
+          "count": 7,
+          "n_elements": 2378170368,
+          "n_bytes": 1337720832,
+          "size_mb": 1337.72,
+          "bpw": 4.5,
+          "types": {
+            "NVFP4": 7
+          }
+        },
+        "Q2_0": {
+          "count": 17,
+          "n_elements": 5775556608,
+          "n_bytes": 1624375296,
+          "size_mb": 1624.38,
+          "bpw": 2.25,
+          "types": {
+            "Q2_0": 17
+          }
+        },
+        "Q4_K": {
+          "count": 14,
+          "n_elements": 66355200,
+          "n_bytes": 37324800,
+          "size_mb": 37.32,
+          "bpw": 4.5,
+          "types": {
+            "Q4_K": 14
+          }
+        },
+        "Q5_K": {
+          "count": 16,
+          "n_elements": 74022912,
+          "n_bytes": 50890752,
+          "size_mb": 50.89,
+          "bpw": 5.5,
+          "types": {
+            "Q5_K": 16
+          }
+        },
+        "Q6_K": {
+          "count": 26,
+          "n_elements": 121798656,
+          "n_bytes": 99912960,
+          "size_mb": 99.91,
+          "bpw": 6.5625,
+          "types": {
+            "Q6_K": 26
+          }
+        },
+        "Q8_0": {
+          "count": 85,
+          "n_elements": 360677376,
+          "n_bytes": 383219712,
+          "size_mb": 383.22,
+          "bpw": 8.5,
+          "types": {
+            "Q8_0": 85
+          }
+        }
+      },
+      "per_layer": {
+        "0": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            }
+          }
+        },
+        "1": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            }
+          }
+        },
+        "2": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            }
+          }
+        },
+        "3": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            }
+          }
+        },
+        "4": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            }
+          }
+        },
+        "5": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            }
+          }
+        },
+        "6": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            }
+          }
+        },
+        "7": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            }
+          }
+        },
+        "8": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            }
+          }
+        },
+        "9": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            }
+          }
+        },
+        "10": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            }
+          }
+        },
+        "11": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            }
+          }
+        },
+        "12": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            }
+          }
+        },
+        "13": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            }
+          }
+        },
+        "14": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            }
+          }
+        },
+        "15": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            }
+          }
+        },
+        "16": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 217645056,
+              "bpw": 2.5625
+            }
+          }
+        },
+        "17": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            }
+          }
+        },
+        "18": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q6_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            }
+          }
+        },
+        "19": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 217645056,
+              "bpw": 2.5625
+            }
+          }
+        },
+        "20": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 608256,
+              "bpw": 5.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 217645056,
+              "bpw": 2.5625
+            }
+          }
+        },
+        "21": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 217645056,
+              "bpw": 2.5625
+            }
+          }
+        },
+        "22": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            }
+          }
+        },
+        "23": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 217645056,
+              "bpw": 2.5625
+            }
+          }
+        }
+      }
+    },
+    "ora_2.6bpw": {
+      "file": "Inkling-2-Mini-Ora-2.6bpw.gguf",
+      "path": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+      "file_size_bytes": 8449059776,
+      "file_size_gb": 8.4491,
+      "tensor_data_bytes": 8437081856,
+      "total_params": 26070386048,
+      "file_bpw": 2.5927,
+      "tensor_bpw": 2.589,
+      "n_tensors": 711,
+      "metadata_subset": {
+        "general.architecture": "inkling2_loop",
+        "general.file_type": 19,
+        "general.name": "Inkling 2 Mini",
+        "general.quantization_version": 2
+      },
+      "by_category": {
+        "experts.ffn_down_exps": {
+          "count": 24,
+          "n_elements": 8153726976,
+          "n_bytes": 2962096128,
+          "size_mb": 2962.1,
+          "bpw": 2.9062,
+          "types": {
+            "NVFP4": 7,
+            "Q2_0": 17
+          }
+        },
+        "experts.ffn_gate_up_exps": {
+          "count": 24,
+          "n_elements": 16307453952,
+          "n_bytes": 4252041216,
+          "size_mb": 4252.04,
+          "bpw": 2.0859,
+          "types": {
+            "IQ1_M": 3,
+            "IQ2_S": 3,
+            "IQ2_XXS": 18
+          }
+        },
+        "non_moe.attention": {
+          "count": 332,
+          "n_elements": 646926336,
+          "n_bytes": 586996992,
+          "size_mb": 587.0,
+          "bpw": 7.2589,
+          "types": {
+            "BF16": 32,
+            "F32": 156,
+            "IQ3_XXS": 3,
+            "Q4_K": 14,
+            "Q5_K": 16,
+            "Q6_K": 26,
+            "Q8_0": 85
+          }
+        },
+        "non_moe.loop_controls": {
+          "count": 156,
+          "n_elements": 28422144,
+          "n_bytes": 113688576,
+          "size_mb": 113.69,
+          "bpw": 32.0,
+          "types": {
+            "F32": 156
+          }
+        },
+        "non_moe.norms_and_res": {
+          "count": 3,
+          "n_elements": 6912,
+          "n_bytes": 27648,
+          "size_mb": 0.03,
+          "bpw": 32.0,
+          "types": {
+            "F32": 3
+          }
+        },
+        "non_moe.norms_scales_res": {
+          "count": 122,
+          "n_elements": 450176,
+          "n_bytes": 1800704,
+          "size_mb": 1.8,
+          "bpw": 32.0,
+          "types": {
+            "F32": 122
+          }
+        },
+        "non_moe.output": {
+          "count": 1,
+          "n_elements": 463159296,
+          "n_bytes": 246053376,
+          "size_mb": 246.05,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 1
+          }
+        },
+        "non_moe.routers": {
+          "count": 48,
+          "n_elements": 7080960,
+          "n_bytes": 28323840,
+          "size_mb": 28.32,
+          "bpw": 32.0,
+          "types": {
+            "F32": 48
+          }
+        },
+        "non_moe.token_embd": {
+          "count": 1,
+          "n_elements": 463159296,
+          "n_bytes": 246053376,
+          "size_mb": 246.05,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 1
+          }
+        }
+      },
+      "by_region_experts": {
+        "coda.all_experts": {
+          "count": 12,
+          "n_elements": 6115295232,
+          "n_bytes": 1815478272,
+          "size_mb": 1815.48,
+          "bpw": 2.375,
+          "types": {
+            "IQ2_XXS": 6,
+            "NVFP4": 2,
+            "Q2_0": 4
+          }
+        },
+        "coda.ffn_down_exps": {
+          "count": 6,
+          "n_elements": 2038431744,
+          "n_bytes": 764411904,
+          "size_mb": 764.41,
+          "bpw": 3.0,
+          "types": {
+            "NVFP4": 2,
+            "Q2_0": 4
+          }
+        },
+        "coda.ffn_gate_up_exps": {
+          "count": 6,
+          "n_elements": 4076863488,
+          "n_bytes": 1051066368,
+          "size_mb": 1051.07,
+          "bpw": 2.0625,
+          "types": {
+            "IQ2_XXS": 6
+          }
+        },
+        "loop_core.all_experts": {
+          "count": 24,
+          "n_elements": 12230590464,
+          "n_bytes": 3758358528,
+          "size_mb": 3758.36,
+          "bpw": 2.4583,
+          "types": {
+            "IQ2_S": 3,
+            "IQ2_XXS": 9,
+            "NVFP4": 4,
+            "Q2_0": 8
+          }
+        },
+        "loop_core.ffn_down_exps": {
+          "count": 12,
+          "n_elements": 4076863488,
+          "n_bytes": 1528823808,
+          "size_mb": 1528.82,
+          "bpw": 3.0,
+          "types": {
+            "NVFP4": 4,
+            "Q2_0": 8
+          }
+        },
+        "loop_core.ffn_gate_up_exps": {
+          "count": 12,
+          "n_elements": 8153726976,
+          "n_bytes": 2229534720,
+          "size_mb": 2229.53,
+          "bpw": 2.1875,
+          "types": {
+            "IQ2_S": 3,
+            "IQ2_XXS": 9
+          }
+        },
+        "prelude.all_experts": {
+          "count": 12,
+          "n_elements": 6115295232,
+          "n_bytes": 1640300544,
+          "size_mb": 1640.3,
+          "bpw": 2.1458,
+          "types": {
+            "IQ1_M": 3,
+            "IQ2_XXS": 3,
+            "NVFP4": 1,
+            "Q2_0": 5
+          }
+        },
+        "prelude.ffn_down_exps": {
+          "count": 6,
+          "n_elements": 2038431744,
+          "n_bytes": 668860416,
+          "size_mb": 668.86,
+          "bpw": 2.625,
+          "types": {
+            "NVFP4": 1,
+            "Q2_0": 5
+          }
+        },
+        "prelude.ffn_gate_up_exps": {
+          "count": 6,
+          "n_elements": 4076863488,
+          "n_bytes": 971440128,
+          "size_mb": 971.44,
+          "bpw": 1.9062,
+          "types": {
+            "IQ1_M": 3,
+            "IQ2_XXS": 3
+          }
+        }
+      },
+      "by_quant_type": {
+        "BF16": {
+          "count": 32,
+          "n_elements": 1916928,
+          "n_bytes": 3833856,
+          "size_mb": 3.83,
+          "bpw": 16.0,
+          "types": {
+            "BF16": 32
+          }
+        },
+        "F32": {
+          "count": 485,
+          "n_elements": 36881792,
+          "n_bytes": 147527168,
+          "size_mb": 147.53,
+          "bpw": 32.0,
+          "types": {
+            "F32": 485
+          }
+        },
+        "IQ1_M": {
+          "count": 3,
+          "n_elements": 2038431744,
+          "n_bytes": 445906944,
+          "size_mb": 445.91,
+          "bpw": 1.75,
+          "types": {
+            "IQ1_M": 3
+          }
+        },
+        "IQ2_S": {
+          "count": 3,
+          "n_elements": 2038431744,
+          "n_bytes": 652935168,
+          "size_mb": 652.94,
+          "bpw": 2.5625,
+          "types": {
+            "IQ2_S": 3
+          }
+        },
+        "IQ2_XXS": {
+          "count": 18,
+          "n_elements": 12230590464,
+          "n_bytes": 3153199104,
+          "size_mb": 3153.2,
+          "bpw": 2.0625,
+          "types": {
+            "IQ2_XXS": 18
+          }
+        },
+        "IQ3_XXS": {
+          "count": 3,
+          "n_elements": 21233664,
+          "n_bytes": 8128512,
+          "size_mb": 8.13,
+          "bpw": 3.0625,
+          "types": {
+            "IQ3_XXS": 3
+          }
+        },
+        "IQ4_XS": {
+          "count": 2,
+          "n_elements": 926318592,
+          "n_bytes": 492106752,
+          "size_mb": 492.11,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 2
+          }
+        },
+        "NVFP4": {
+          "count": 7,
+          "n_elements": 2378170368,
+          "n_bytes": 1337720832,
+          "size_mb": 1337.72,
+          "bpw": 4.5,
+          "types": {
+            "NVFP4": 7
+          }
+        },
+        "Q2_0": {
+          "count": 17,
+          "n_elements": 5775556608,
+          "n_bytes": 1624375296,
+          "size_mb": 1624.38,
+          "bpw": 2.25,
+          "types": {
+            "Q2_0": 17
+          }
+        },
+        "Q4_K": {
+          "count": 14,
+          "n_elements": 66355200,
+          "n_bytes": 37324800,
+          "size_mb": 37.32,
+          "bpw": 4.5,
+          "types": {
+            "Q4_K": 14
+          }
+        },
+        "Q5_K": {
+          "count": 16,
+          "n_elements": 74022912,
+          "n_bytes": 50890752,
+          "size_mb": 50.89,
+          "bpw": 5.5,
+          "types": {
+            "Q5_K": 16
+          }
+        },
+        "Q6_K": {
+          "count": 26,
+          "n_elements": 121798656,
+          "n_bytes": 99912960,
+          "size_mb": 99.91,
+          "bpw": 6.5625,
+          "types": {
+            "Q6_K": 26
+          }
+        },
+        "Q8_0": {
+          "count": 85,
+          "n_elements": 360677376,
+          "n_bytes": 383219712,
+          "size_mb": 383.22,
+          "bpw": 8.5,
+          "types": {
+            "Q8_0": 85
+          }
+        }
+      },
+      "per_layer": {
+        "0": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_M",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 148635648,
+              "bpw": 1.75
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "1": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_M",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 148635648,
+              "bpw": 1.75
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "2": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_M",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 148635648,
+              "bpw": 1.75
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "3": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "4": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "5": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "6": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "7": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "8": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "9": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "10": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "11": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "12": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "13": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "14": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "15": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 217645056,
+              "bpw": 2.5625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "16": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 217645056,
+              "bpw": 2.5625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "17": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 217645056,
+              "bpw": 2.5625
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "18": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q6_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "19": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "20": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 608256,
+              "bpw": 5.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "21": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "22": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "23": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        }
+      }
+    },
+    "ora_2.4bpw": {
+      "file": "ora_2.4bpw.hdr",
+      "path": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\ora_2.4bpw.hdr",
+      "file_size_bytes": 13631488,
+      "file_size_gb": 0.0136,
+      "tensor_data_bytes": 7752293120,
+      "total_params": 26070385280,
+      "file_bpw": 0.0042,
+      "tensor_bpw": 2.3789,
+      "n_tensors": 705,
+      "metadata_subset": {
+        "general.architecture": "inkling2_loop",
+        "general.file_type": 24,
+        "general.name": "Inkling 2 Mini",
+        "general.quantization_version": 2
+      },
+      "by_category": {
+        "experts.ffn_down_exps": {
+          "count": 24,
+          "n_elements": 8153726976,
+          "n_bytes": 2388787200,
+          "size_mb": 2388.79,
+          "bpw": 2.3438,
+          "types": {
+            "NVFP4": 1,
+            "Q2_0": 23
+          }
+        },
+        "experts.ffn_gate_up_exps": {
+          "count": 24,
+          "n_elements": 16307453952,
+          "n_bytes": 4140564480,
+          "size_mb": 4140.56,
+          "bpw": 2.0312,
+          "types": {
+            "IQ1_S": 3,
+            "IQ2_XS": 3,
+            "IQ2_XXS": 18
+          }
+        },
+        "non_moe.attention": {
+          "count": 332,
+          "n_elements": 646926336,
+          "n_bytes": 586996992,
+          "size_mb": 587.0,
+          "bpw": 7.2589,
+          "types": {
+            "BF16": 32,
+            "F32": 156,
+            "IQ3_XXS": 3,
+            "Q4_K": 14,
+            "Q5_K": 16,
+            "Q6_K": 26,
+            "Q8_0": 85
+          }
+        },
+        "non_moe.loop_controls": {
+          "count": 156,
+          "n_elements": 28422144,
+          "n_bytes": 113688576,
+          "size_mb": 113.69,
+          "bpw": 32.0,
+          "types": {
+            "F32": 156
+          }
+        },
+        "non_moe.norms_and_res": {
+          "count": 3,
+          "n_elements": 6912,
+          "n_bytes": 27648,
+          "size_mb": 0.03,
+          "bpw": 32.0,
+          "types": {
+            "F32": 3
+          }
+        },
+        "non_moe.norms_scales_res": {
+          "count": 116,
+          "n_elements": 449408,
+          "n_bytes": 1797632,
+          "size_mb": 1.8,
+          "bpw": 32.0,
+          "types": {
+            "F32": 116
+          }
+        },
+        "non_moe.output": {
+          "count": 1,
+          "n_elements": 463159296,
+          "n_bytes": 246053376,
+          "size_mb": 246.05,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 1
+          }
+        },
+        "non_moe.routers": {
+          "count": 48,
+          "n_elements": 7080960,
+          "n_bytes": 28323840,
+          "size_mb": 28.32,
+          "bpw": 32.0,
+          "types": {
+            "F32": 48
+          }
+        },
+        "non_moe.token_embd": {
+          "count": 1,
+          "n_elements": 463159296,
+          "n_bytes": 246053376,
+          "size_mb": 246.05,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 1
+          }
+        }
+      },
+      "by_region_experts": {
+        "coda.all_experts": {
+          "count": 12,
+          "n_elements": 6115295232,
+          "n_bytes": 1624375296,
+          "size_mb": 1624.38,
+          "bpw": 2.125,
+          "types": {
+            "IQ2_XXS": 6,
+            "Q2_0": 6
+          }
+        },
+        "coda.ffn_down_exps": {
+          "count": 6,
+          "n_elements": 2038431744,
+          "n_bytes": 573308928,
+          "size_mb": 573.31,
+          "bpw": 2.25,
+          "types": {
+            "Q2_0": 6
+          }
+        },
+        "coda.ffn_gate_up_exps": {
+          "count": 6,
+          "n_elements": 4076863488,
+          "n_bytes": 1051066368,
+          "size_mb": 1051.07,
+          "bpw": 2.0625,
+          "types": {
+            "IQ2_XXS": 6
+          }
+        },
+        "loop_core.all_experts": {
+          "count": 24,
+          "n_elements": 12230590464,
+          "n_bytes": 3408003072,
+          "size_mb": 3408.0,
+          "bpw": 2.2292,
+          "types": {
+            "IQ2_XS": 3,
+            "IQ2_XXS": 9,
+            "NVFP4": 1,
+            "Q2_0": 11
+          }
+        },
+        "loop_core.ffn_down_exps": {
+          "count": 12,
+          "n_elements": 4076863488,
+          "n_bytes": 1242169344,
+          "size_mb": 1242.17,
+          "bpw": 2.4375,
+          "types": {
+            "NVFP4": 1,
+            "Q2_0": 11
+          }
+        },
+        "loop_core.ffn_gate_up_exps": {
+          "count": 12,
+          "n_elements": 8153726976,
+          "n_bytes": 2165833728,
+          "size_mb": 2165.83,
+          "bpw": 2.125,
+          "types": {
+            "IQ2_XS": 3,
+            "IQ2_XXS": 9
+          }
+        },
+        "prelude.all_experts": {
+          "count": 12,
+          "n_elements": 6115295232,
+          "n_bytes": 1496973312,
+          "size_mb": 1496.97,
+          "bpw": 1.9583,
+          "types": {
+            "IQ1_S": 3,
+            "IQ2_XXS": 3,
+            "Q2_0": 6
+          }
+        },
+        "prelude.ffn_down_exps": {
+          "count": 6,
+          "n_elements": 2038431744,
+          "n_bytes": 573308928,
+          "size_mb": 573.31,
+          "bpw": 2.25,
+          "types": {
+            "Q2_0": 6
+          }
+        },
+        "prelude.ffn_gate_up_exps": {
+          "count": 6,
+          "n_elements": 4076863488,
+          "n_bytes": 923664384,
+          "size_mb": 923.66,
+          "bpw": 1.8125,
+          "types": {
+            "IQ1_S": 3,
+            "IQ2_XXS": 3
+          }
+        }
+      },
+      "by_quant_type": {
+        "BF16": {
+          "count": 32,
+          "n_elements": 1916928,
+          "n_bytes": 3833856,
+          "size_mb": 3.83,
+          "bpw": 16.0,
+          "types": {
+            "BF16": 32
+          }
+        },
+        "F32": {
+          "count": 479,
+          "n_elements": 36881024,
+          "n_bytes": 147524096,
+          "size_mb": 147.52,
+          "bpw": 32.0,
+          "types": {
+            "F32": 479
+          }
+        },
+        "IQ1_S": {
+          "count": 3,
+          "n_elements": 2038431744,
+          "n_bytes": 398131200,
+          "size_mb": 398.13,
+          "bpw": 1.5625,
+          "types": {
+            "IQ1_S": 3
+          }
+        },
+        "IQ2_XS": {
+          "count": 3,
+          "n_elements": 2038431744,
+          "n_bytes": 589234176,
+          "size_mb": 589.23,
+          "bpw": 2.3125,
+          "types": {
+            "IQ2_XS": 3
+          }
+        },
+        "IQ2_XXS": {
+          "count": 18,
+          "n_elements": 12230590464,
+          "n_bytes": 3153199104,
+          "size_mb": 3153.2,
+          "bpw": 2.0625,
+          "types": {
+            "IQ2_XXS": 18
+          }
+        },
+        "IQ3_XXS": {
+          "count": 3,
+          "n_elements": 21233664,
+          "n_bytes": 8128512,
+          "size_mb": 8.13,
+          "bpw": 3.0625,
+          "types": {
+            "IQ3_XXS": 3
+          }
+        },
+        "IQ4_XS": {
+          "count": 2,
+          "n_elements": 926318592,
+          "n_bytes": 492106752,
+          "size_mb": 492.11,
+          "bpw": 4.25,
+          "types": {
+            "IQ4_XS": 2
+          }
+        },
+        "NVFP4": {
+          "count": 1,
+          "n_elements": 339738624,
+          "n_bytes": 191102976,
+          "size_mb": 191.1,
+          "bpw": 4.5,
+          "types": {
+            "NVFP4": 1
+          }
+        },
+        "Q2_0": {
+          "count": 23,
+          "n_elements": 7813988352,
+          "n_bytes": 2197684224,
+          "size_mb": 2197.68,
+          "bpw": 2.25,
+          "types": {
+            "Q2_0": 23
+          }
+        },
+        "Q4_K": {
+          "count": 14,
+          "n_elements": 66355200,
+          "n_bytes": 37324800,
+          "size_mb": 37.32,
+          "bpw": 4.5,
+          "types": {
+            "Q4_K": 14
+          }
+        },
+        "Q5_K": {
+          "count": 16,
+          "n_elements": 74022912,
+          "n_bytes": 50890752,
+          "size_mb": 50.89,
+          "bpw": 5.5,
+          "types": {
+            "Q5_K": 16
+          }
+        },
+        "Q6_K": {
+          "count": 26,
+          "n_elements": 121798656,
+          "n_bytes": 99912960,
+          "size_mb": 99.91,
+          "bpw": 6.5625,
+          "types": {
+            "Q6_K": 26
+          }
+        },
+        "Q8_0": {
+          "count": 85,
+          "n_elements": 360677376,
+          "n_bytes": 383219712,
+          "size_mb": 383.22,
+          "bpw": 8.5,
+          "types": {
+            "Q8_0": 85
+          }
+        }
+      },
+      "per_layer": {
+        "0": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "1": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "2": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ1_S",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 132710400,
+              "bpw": 1.5625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "3": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "4": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "5": {
+          "region": "prelude",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "6": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "7": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "8": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "9": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            },
+            "ffn_down_exps.weight": {
+              "type": "NVFP4",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 191102976,
+              "bpw": 4.5
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "10": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "11": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 196411392,
+              "bpw": 2.3125
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "12": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "13": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "14": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "15": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "16": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "17": {
+          "region": "loop_core",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_k.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "attn_output.weight": {
+              "type": "Q8_0",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 7520256,
+              "bpw": 8.5
+            },
+            "attn_q.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_rel.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 940032,
+              "bpw": 8.5
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "18": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q6_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 5806080,
+              "bpw": 6.5625
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q8_0",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 2506752,
+              "bpw": 8.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "19": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 725760,
+              "bpw": 6.5625
+            },
+            "attn_v.weight": {
+              "type": "Q6_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1935360,
+              "bpw": 6.5625
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "20": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 608256,
+              "bpw": 5.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "21": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "22": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1327104,
+              "bpw": 4.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "IQ3_XXS",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 2709504,
+              "bpw": 3.0625
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        },
+        "23": {
+          "region": "coda",
+          "tensors": {
+            "attn_gate.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_k.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "attn_output.weight": {
+              "type": "Q5_K",
+              "dims": [
+                3072,
+                2304
+              ],
+              "n_bytes": 4866048,
+              "bpw": 5.5
+            },
+            "attn_q.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                3072
+              ],
+              "n_bytes": 3981312,
+              "bpw": 4.5
+            },
+            "attn_rel.weight": {
+              "type": "Q4_K",
+              "dims": [
+                2304,
+                384
+              ],
+              "n_bytes": 497664,
+              "bpw": 4.5
+            },
+            "attn_v.weight": {
+              "type": "Q5_K",
+              "dims": [
+                2304,
+                1024
+              ],
+              "n_bytes": 1622016,
+              "bpw": 5.5
+            },
+            "ffn_gate_up_exps.weight": {
+              "type": "IQ2_XXS",
+              "dims": [
+                2304,
+                2304,
+                128
+              ],
+              "n_bytes": 175177728,
+              "bpw": 2.0625
+            },
+            "ffn_down_exps.weight": {
+              "type": "Q2_0",
+              "dims": [
+                1152,
+                2304,
+                128
+              ],
+              "n_bytes": 95551488,
+              "bpw": 2.25
+            },
+            "ffn_gate_inp.weight": {
+              "type": "F32",
+              "dims": [
+                2304,
+                128
+              ],
+              "n_bytes": 1179648,
+              "bpw": 32.0
+            }
+          }
+        }
+      }
+    }
+  },
+  "pairwise_tensor_checks": {
+    "unsloth_ud_iq2_xxs_vs_ora_2.6bpw": {
+      "token_embd.weight": {
+        "type_a": "IQ4_XS",
+        "type_b": "IQ4_XS",
+        "n_bytes_a": 246053376,
+        "n_bytes_b": 246053376,
+        "byte_identical": true,
+        "sha256_a": "1764a273f11d1f28",
+        "sha256_b": "1764a273f11d1f28"
+      },
+      "output.weight": {
+        "type_a": "IQ4_XS",
+        "type_b": "IQ4_XS",
+        "n_bytes_a": 246053376,
+        "n_bytes_b": 246053376,
+        "byte_identical": false,
+        "sha256_a": "0b10c5d548bfb35d",
+        "sha256_b": "4ac92fb1b34fa218",
+        "iq4_xs_field_audit": {
+          "sample_blocks": 50000,
+          "d_bytes_identical": false,
+          "d_pct_blocks_changed": 51.94,
+          "scales_h_identical": true,
+          "scales_l_identical": true,
+          "qs_payload_identical": true,
+          "d_ratio_mean": 0.99877,
+          "d_ratio_std": 0.00783,
+          "d_ratio_p1": 0.9763,
+          "d_ratio_p99": 1.0201
+        }
+      },
+      "blk.0.ffn_down_exps.weight": {
+        "type_a": "Q2_0",
+        "type_b": "Q2_0",
+        "n_bytes_a": 95551488,
+        "n_bytes_b": 95551488,
+        "byte_identical": false,
+        "sha256_a": "17a4114f9dbcd742",
+        "sha256_b": "697bf0fba6cec531"
+      }
+    }
+  }
+}
