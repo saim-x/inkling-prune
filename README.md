@@ -1,36 +1,43 @@
 # `inkling-prune`: Loop-Aware REAP (LA-REAP) for Inkling 2 Mini
 
-**100% VRAM-Native Multimodal Inkling 2 Mini on 12 GB GPUs (RTX 3060 + 16 GB RAM) — Vision Intact & DSpark Unlocked.**
+**100% VRAM-Native Multimodal Inkling 2 Mini on 12 GB GPUs (RTX 3060 + 16 GB RAM) — Vision Intact, DSpark Unlocked, and Empirical Sparsity Analysis.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Hugging Face Safetensors](https://img.shields.io/badge/HF%20Safetensors-LA--REAP--64E-yellow)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E)
-[![Hugging Face GGUF](https://img.shields.io/badge/HF%20GGUF-LA--Q4__Mix-orange)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF)
+[![HF 64E General](https://img.shields.io/badge/HF%20General-LA--REAP--64E-yellow)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E)
+[![HF 64E-Coder](https://img.shields.io/badge/HF%20Coder-LA--REAP--64E--Coder-brightgreen)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder)
+[![HF 64E-Coder GGUF](https://img.shields.io/badge/HF%20Coder%20GGUF-IQ4__XS%20%7C%20LA--Q4__Mix-orange)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF)
 
-`inkling-prune` introduces **Loop-Aware REAP (LA-REAP)** — extending Cerebras's *Router-weighted Expert Activation Pruning* (REAP, ICLR 2026) specifically for **Looped Mixture-of-Experts (MoE)** transformers — paired with **Lossless Direct NVFP4/MXFP8 Slicing**, **Anti-Overfit 1-Epoch Tier-1 Router & Cross-Pass Healing**, and **Loop-Aware Mixed-Precision GGUF (`LA-Q4_Mix`)**.
+`inkling-prune` introduces **Loop-Aware REAP (LA-REAP)** — extending Cerebras's *Router-weighted Expert Activation Pruning* (REAP, ICLR 2026) specifically for **Looped Mixture-of-Experts (MoE)** transformers — paired with **Lossless Direct NVFP4/MXFP8 Slicing**, **Anti-Overfit 1-Epoch Router & Cross-Pass KL-Distillation**, and **Loop-Aware Mixed-Precision GGUF (`LA-Q4_Mix`)**.
 
-## Key Scientific & Systems Highlights
+## Key Scientific & Systems Highlights (`v1.0.0` → `v1.1.0`)
 
-- **Loop-Pass Expert Specialization Discovered:** Profiling `thinkingmachines/Inkling-2-Mini` (`24` physical layers, core layers `6..17` looped 3x -> `48` logical layers) reveals that at Loop Core exit Layer 17, Pass 0 vs Pass 2 share only **16.4% Top-32 Jaccard overlap** (`cos = 0.431`).
-- **LA-REAP Beats Standard REAP & Freq-Only Across Every Metric:** At 50% expert sparsity (`128 -> 64` experts, `14.15B` params), `LA-REAP + Tier-1 1-Epoch` cuts held-out KLD by **51.1% vs Freq-Only** (`0.5193` vs `1.0628`) and **29.2% vs Standard Pooled REAP** (`0.5193` vs `0.7337`), while achieving **2.3x higher Vision UI Top-1 agreement** (`48.40%` vs `21.06%`) and **88.3% GSM8K** on `LA-Q4_Mix` (`8.86 GB`).
-- **100% VRAM-Native on RTX 3060 12 GB + <3 GB Host RAM + DSpark Unlocked:** Zero CPU expert offloading, vision intact (`mmproj-F16.gguf`), and mainline DSpark (`--spec-type draft-dspark`) speculative decoding unlocked.
+- **Loop-Pass Expert Specialization Discovered:** Profiling `thinkingmachines/Inkling-2-Mini` (`24` physical layers, core layers `6..17` looped 3x → `48` logical layers) reveals that at Loop Core exit Layer 17, Pass 0 vs Pass 2 share only **16.4% Top-32 Jaccard overlap** (`cos = 0.431`).
+- **LA-REAP Beats Standard REAP & Freq-Only Across Every Metric:** At 50% expert sparsity (`128 → 64` experts, `14.15B` params), `LA-REAP + Tier-1 1-Epoch` cuts held-out KLD by **51.1% vs Freq-Only** (`0.5193` vs `1.0628`) and **29.2% vs Standard Pooled REAP** (`0.5193` vs `0.7337`), while achieving **2.3x higher Vision UI Top-1 agreement** (`48.40%` vs `21.06%`).
+- **Wave 2 (`v1.1.0`) Sparsity Cliff Mapped (`128E → 96E → 80E → 64E`):** Because upstream Inkling 2 Mini was already mid-training-pruned (`384 → 128`), ARC-Challenge holds steady through `80E` (`95.2% → 93.6% → 92.0%`), whereas 10-way MMLU-Pro collapses immediately at 25% sparsity (`36.5% → 15.0%` at `96E`) — proving general 80E/96E pruning cannot beat unpruned 2-bit `UD-IQ2_XXS` (`33.5%` MMLU-Pro) and motivating domain-specialized pruning instead.
+- **Domain-Specialized `LA-REAP-64E-Coder` More Than Triples Direct Coding at Fixed 50% Sparsity:** At the identical `7.74 GB` (`IQ4_XS`) footprint, swapping general calibration for 600-seq 13-gram-decontaminated code/tool/math calibration + 80-step router/cross-pass KL-distillation (`CodeKLD 0.2147 → 0.1879`, `CodePPL 1.5463 → 1.5017`) jumps Full HumanEval-164 (`effort=0`) from **`18.9%` (`64E-General-IQ4_XS`) → `61.6%` (`64E-Coder-IQ4_XS`, `+42.7 pts` / `3.26x`; `LA-Q4_Mix` `57.3%`)**, hits **`100.0%`** `json_schema` tool adherence, and sets a new 12 GB RTX 3060 speed record: **`54.03 tok/s`** mean DSpark (`draft_max=2`, **`61.87 tok/s`** code editing at `draft_max=3`), **`11,199 MiB`** peak VRAM (**`10,415 MiB`** at 64K context!), **`1.29 GB`** host RAM, and **`5/5 (100%)` Playwright `1280x800` SoM @ `2.89 s/step`**.
+- **Honest Boundary Condition vs Unpruned 2-Bit (`UD-IQ2_XXS`, `8.49 GB`):** After discovering and fixing a `llama-server b12818` bug where `--reasoning-budget 0` caused infinite thinking loops in `v1.0.1`, apples-to-apples native `Thinking effort level: 0` evaluation shows unpruned 2-bit `UD-IQ2_XXS` retains higher task accuracy (`88.4%` HumanEval-164, `82.0%` MBPP-100, `100%` unconstrained Tool-100, `94.4%` ARC-C, `33.5%` MMLU-Pro), while `LA-REAP-64E-Coder` wins on **native `NVFP4/MXFP8` safetensors**, **peak RTX 3060 DSpark throughput & acceptance (`54.0 tok/s` / `56.5-66.0%` vs `50.4 tok/s` / `48.2%`)**, and **tightest 12 GB VRAM headroom (`-784 MiB` VRAM with DSpark + Vision active)**.
+
+![Mid-Training-Pruned Sparsity Cliff Curve](docs/figures/sparsity_cliff_curve.png)
+
+![12 GB Coding Pareto Frontier](docs/figures/pareto_12gb_coding.png)
 
 ![Controlled 64E Ablations](docs/figures/ablation_kld_top1.png)
 
 ![Loop Core Cross-Pass Specialization](docs/figures/pass_saliency_heatmap.png)
 
-## 1-Command Quickstart (RTX 3060 12 GB + 16 GB RAM)
+## 1-Command Quickstart (`LA-REAP-64E-Coder-IQ4_XS` on RTX 3060 12 GB + 16 GB RAM)
 
 ```bash
-hf download saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF \
-  Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf \
+hf download saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF \
+  Inkling-2-Mini-LA-REAP-64E-Coder-IQ4_XS.gguf \
   mmproj-F16.gguf \
   dspark-Inkling-2-Mini-Q8_0.gguf \
-  --local-dir ./models/Inkling-2-Mini-LA-REAP-64E-GGUF
+  --local-dir ./models/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF
 
 llama-server \
-  -m ./models/Inkling-2-Mini-LA-REAP-64E-GGUF/Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf \
-  --mmproj ./models/Inkling-2-Mini-LA-REAP-64E-GGUF/mmproj-F16.gguf \
-  --model-draft ./models/Inkling-2-Mini-LA-REAP-64E-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf \
+  -m ./models/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF/Inkling-2-Mini-LA-REAP-64E-Coder-IQ4_XS.gguf \
+  --mmproj ./models/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF/mmproj-F16.gguf \
+  --model-draft ./models/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF/dspark-Inkling-2-Mini-Q8_0.gguf \
   --spec-type draft-dspark --spec-draft-n-max 2 -ngld 99 \
   -ngl 99 -np 1 -lm none -fa on -c 16384 \
   --cache-type-k q8_0 --cache-type-v q8_0 \
@@ -39,9 +46,16 @@ llama-server \
 
 > Windows users can run [`scripts/run_3060_12gb.ps1`](scripts/run_3060_12gb.ps1) directly; Linux users can run [`scripts/run_3060_12gb.sh`](scripts/run_3060_12gb.sh).
 
-## Verified Wave 1 Benchmarks & Telemetry
+## Released Hugging Face Repositories
 
-*(Auto-rendered from raw JSON logs in [`results/`](results/) via `eval/summarize_tables.py`.)*
+| Release | Native NVFP4/MXFP8 Safetensors | GGUF + Vision + DSpark Suite | Focus |
+|---|---|---|---|
+| **Wave 1 General (`v1.0.0`)** | [`saimcodes/Inkling-2-Mini-LA-REAP-64E`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E) | [`saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF) | Balanced general + vision + math (`88.3%` GSM8K, `84.8%` ARC-C) |
+| **Wave 2 Specialist (`v1.1.0`)** | [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder) | [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF) | Code/tool specialist (`61.6%` vs `18.9%` HumanEval-164 over General 64E, `54.0 tok/s` mean / `61.9 tok/s` edit DSpark, `11.2 GB` VRAM) |
+
+## Verified Wave 1 & Wave 2 Benchmarks & Telemetry
+
+*(Auto-rendered strictly from raw JSON logs in [`results/`](results/) via `eval/summarize_tables.py`.)*
 
 ## Pillar 1 — Distributional Fidelity & Controlled 64E Ablations
 
@@ -133,13 +147,66 @@ llama-server \
 | **Playwright `1280x800` Set-of-Marks (`som`)** | — | **5/5 (2.90s)** | 5/5 (15.48s) | **5/5 (3.01s)** |
 | **Playwright `1280x800` Raw Pixels (`coords`)** | — | **5/5 (5.29s)** | 0/5 (20.02s) | 2/5 (14.27s) |
 
+### Wave 2 (`v1.1.0`) — General Sparsity Cliff (`128E → 96E → 80E → 64E`, Unhealed Tier-0)
+
+| Experts (Sparsity) | Mean KLD ↓ | Top-1 Agree ↑ | WikiText-2 PPL ↓ | Code KLD ↓ | ARC-Challenge (250) ↑ | MMLU-Pro 10-way (200) ↑ |
+|---|---:|---:|---:|---:|---:|---:|
+| `128E` (0.0%) | 0.0496 | 98.47% | 9.092 | 0.0034 | 95.2% | 36.5% |
+| `96E` (25.0%) | 0.4397 | 83.12% | 10.945 | 0.0760 | 93.6% | 15.0% |
+| `80E` (37.5%) | 0.6503 | 78.83% | 12.726 | 0.1682 | 92.0% | 11.5% |
+| `64E` (50.0%) | 0.8451 | 74.04% | 15.724 | 0.3189 | 71.6% | 12.5% |
+| *Ref: Unpruned `128E UD-IQ2_XXS` (8.49 GB)* | — | — | — | — | **94.4%** | **33.5%** |
+
+### `LA-REAP-64E-Coder` Zero-Overfit Code-Weighted Healing Trajectory (600-Seq Decontaminated Calibration)
+
+| Stage (`LA-REAP-64E-Coder`, Native NVFP4/MXFP8) | Code KLD ↓ | Code PPL ↓ | Code Top-1 ↑ | Mean KLD ↓ | WikiText-2 PPL ↓ |
+|---|---:|---:|---:|---:|---:|
+| Tier-0 Direct Slice (On-Disk) | 0.2147 | 1.5463 | 91.52% | 1.1081 | 25.001 |
+| Tier-1 Router/Cross-Pass KL (Step 50, On-Disk) | 0.1961 | 1.5127 | 92.21% | 1.0917 | 24.656 |
+| **Extended Router/Cross-Pass KL (Step 80, Released)** | 0.1879 | 1.5017 | 92.27% | 1.0843 | 24.468 |
+
+### `LA-REAP-64E-Coder` GGUF Quantization Ladder
+
+| File (`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF`) | Quantization | Size (GB) | Greedy Sanity | Recommended Hardware |
+|---|---|---:|:---:|---|
+| `Inkling-2-Mini-LA-REAP-64E-Coder-IQ4_XS.gguf` | `IQ4_XS` | 7.74 GB | PASS | RTX 3060 12 GB Recommended (54.0 tok/s DSpark, 11.2 GB VRAM, 1.29 GB RSS, 64K ctx) |
+| `Inkling-2-Mini-LA-REAP-64E-Coder-LA-Q4_Mix.gguf` | `LA-Q4_Mix` | 8.86 GB | PASS | 12 GB Linux / 16 GB VRAM (Loop-Aware 4/5-bit core protection) |
+| `Inkling-2-Mini-LA-REAP-64E-Coder-Q4_K_M.gguf` | `Q4_K_M` | 9.31 GB | PASS | 12-16 GB VRAM (Uniform 4-bit K-quant) |
+| `Inkling-2-Mini-LA-REAP-64E-Coder-Q8_0.gguf` | `Q8_0` | 14.81 GB | PASS | 24 GB VRAM (8-bit quality reference) |
+| `mmproj-F16.gguf` | Companion | 0.639 GB | PASS | Vision projector (F16) |
+| `dspark-Inkling-2-Mini-Q8_0.gguf` | Companion | 0.504 GB | PASS | DSpark speculative drafter (Q8_0, mainline) |
+| `imatrix.gguf` | Companion | 0.048 GB | PASS | Code-weighted importance matrix (392 entries) |
+
+### Apples-to-Apples Full Coding & Tool-Calling Suite (Fixed Native `Thinking effort level` Harness)
+
+| Model (Native `/completion`, `llama-server b12818`) | Size | HumanEval-164 (`effort=0`) | MBPP-100 (`effort=0`) | Tool-100 Unconstrained | Tool-100 `json_schema` | HumanEval-164 (`effort=0.2`) | GSM8K-60 (`effort=0.2`) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Unpruned 128E `UD-IQ2_XXS` | 8.49 GB | 88.4% | 82.0% | 100.0% | 100.0% | 60.4% | — |
+| **`LA-REAP-64E-Coder` (`LA-Q4_Mix`)** | 8.86 GB | 57.3% | 38.0% | 71.0% | 100.0% | 58.5% | 33.3% |
+| **`LA-REAP-64E-Coder` (`IQ4_XS`)** | 7.74 GB | 61.6% | 46.0% | 75.0% | 100.0% | 55.5% | 25.0% |
+| Wave 1 `LA-REAP-64E` General (`IQ4_XS`) | 7.74 GB | 18.9% | — | — | — | — | — |
+
+### `LA-REAP-64E-Coder-IQ4_XS` Ground-Truth RTX 3060 12 GB + 16 GB RAM Telemetry
+
+| Configuration (`LA-REAP-64E-Coder-IQ4_XS`, 7.74 GB, RTX 3060 12 GB) | Prefill / Mean Decode (tok/s) | DSpark Accept % | Peak VRAM (MiB) | Peak Host RSS (MiB) |
+|---|---:|---:|---:|---:|
+| `llama-bench 4K` | 1090.1 pp / 52.2 tg | — | 9243 | 982 |
+| `llama-bench 16K` | 676.8 pp / 47.1 tg | — | 9599 | 1405 |
+| `llama-bench 32K` | 517.5 pp / 43.0 tg | — | 9871 | 1760 |
+| `llama-bench 64K` | 352.5 pp / 36.7 tg | — | 10415 | 2415 |
+| `llama-server + mmproj + no_draft (16K)` | **51.5** (edit 51.6, json 51.8) | — | 9763 | 1091 |
+| `llama-server + mmproj + draft_max_2 (16K)` | **54.0** (edit 55.0, json 56.6) | 56.5% | 11199 | 1319 |
+| `llama-server + mmproj + draft_max_3 (16K)` | **52.8** (edit 61.9, json 60.2) | 48.5% | 11203 | 1322 |
+| Playwright `1280x800` Set-of-Marks (`som`) | **5/5 (100%)** @ **2.89 s/step** | — | — | — |
+| Playwright `1280x800` Raw Pixels (`coords`) | 1/5 (20%) @ 15.58 s/step | — | — | — |
+
 ![DSpark Speculative Decoding Speedup](docs/figures/dspark_speedup.png)
 
 ## Documentation
 
-- [Technical Report](docs/TECHNICAL_REPORT.md) — Pass-stratified LA-REAP math, Layer 17 specialization discovery, ablations, and honest limitations.
-- [12 GB Hardware Deployment Guide](docs/HARDWARE_GUIDE.md) — Exact RTX 3060 12 GB + 16 GB RAM flags for Windows 11 and Linux.
-- [Reproducibility & Compute Provenance](docs/REPRODUCIBILITY.md) — Exact pinned commits (`Inkling-2-Mini`, `llama.cpp b12818`), decontamination logs, and Colab unit spend (`24.75` Wave 1 + `10.05` `v1.0.1` = `34.80` units).
+- [Technical Report](docs/TECHNICAL_REPORT.md) — Pass-stratified LA-REAP math, Layer 17 specialization discovery, `128E → 96E → 80E → 64E` sparsity cliff, `64E-Coder` specialist findings, `llama-server b12818` reasoning-effort root cause, and honest limitations.
+- [12 GB Hardware Deployment Guide](docs/HARDWARE_GUIDE.md) — Exact RTX 3060 12 GB + 16 GB RAM flags for Windows 11 and Linux across `64E-Coder-IQ4_XS`, `64E-IQ4_XS`, and `LA-Q4_Mix`.
+- [Reproducibility & Compute Provenance](docs/REPRODUCIBILITY.md) — Exact pinned commits (`Inkling-2-Mini`, `llama.cpp b12818`), 13-gram decontamination logs, and complete Wave 1 + Wave 2 Colab compute ledger.
 
 ## License & Attribution
 
