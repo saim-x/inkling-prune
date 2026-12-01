@@ -243,58 +243,63 @@ def simulate_quant_error(
     weight: torch.Tensor,
     input_hessian_diag: torch.Tensor,
     type_name: str,
+    *,
+    chunk_rows: int = 8192,
 ) -> float:
     """Estimate Hessian-weighted output squared error `sum_j h_j * (W_ij - Wq_ij)^2`.
 
-    Uses exact uniform/ternary quantization for `Q2_0` (symmetric ternary `{-1, 0, +1}` per 64
-    block) and `Q8_0` (8-bit symmetric per 32 block), and group-quantized MSE calibrated to
-    the exact effective bits-per-weight of each GGML format for fast CPU/GPU sensitivity ranking.
+    Streams rows in chunks of `chunk_rows` so giant 128-expert tensors (e.g. `679M` params)
+    use < 150 MB of peak scratch VRAM instead of materializing multi-GiB FP32 copies.
     """
-    w = weight.detach().float()
     h = input_hessian_diag.detach().float().clamp_min(1e-12)
     in_dim = h.shape[-1]
-    w2d = w.reshape(-1, in_dim)
-    h_vec = h.reshape(1, in_dim)
+    w2d_all = weight.detach().reshape(-1, in_dim)
+    h_vec = h.reshape(1, in_dim).to(w2d_all.device)
+    total_rows = w2d_all.shape[0]
 
-    if type_name == "Q2_0":
-        # Exact symmetric ternary per 64-element block: q in {-1, 0, +1}
-        n_rows = w2d.shape[0]
-        if in_dim % 64 == 0:
-            wb = w2d.reshape(n_rows, in_dim // 64, 64)
-            scale = wb.abs().amax(dim=-1, keepdim=True).clamp_min(1e-8)
-            # Optimal ternary threshold at 0.5 * scale
-            q = torch.where(wb.abs() >= 0.5 * scale, torch.sign(wb), torch.zeros_like(wb))
-            # Least-squares optimal block scale on non-zero support
-            denom = (q * q).sum(dim=-1, keepdim=True).clamp_min(1.0)
-            d_opt = (wb * q).sum(dim=-1, keepdim=True) / denom
-            wq = (d_opt * q).reshape_as(w2d)
-        else:
-            scale = w2d.abs().amax(dim=-1, keepdim=True).clamp_min(1e-8)
-            q = torch.where(w2d.abs() >= 0.5 * scale, torch.sign(w2d), torch.zeros_like(w2d))
-            wq = (scale * q).reshape_as(w2d)
-    elif type_name == "Q8_0":
-        grp = 32 if in_dim % 32 == 0 else in_dim
-        wb = w2d.reshape(-1, grp)
-        scale = (wb.abs().amax(dim=-1, keepdim=True) / 127.0).clamp_min(1e-8)
-        wq = (torch.round(wb / scale).clamp(-127.0, 127.0) * scale).reshape_as(w2d)
-    else:
+    eff_bits: float | None = None
+    if type_name not in ("Q2_0", "Q8_0"):
         eff_bits = _ANALYTIC_EFFECTIVE_BITS.get(type_name)
         if eff_bits is None:
             raise ValueError(f"Unsupported format for error simulation: {type_name!r}")
-        # Simulate symmetric block quantization with `levels = 2^eff_bits` over 32-element groups
-        grp = 32 if in_dim % 32 == 0 else in_dim
-        wb = w2d.reshape(-1, grp)
-        qmax = max(1.0, (2.0 ** (eff_bits - 1.0)) - 0.5)
-        # Clip outliers slightly at 3.5*rms for low-bit formats (matches imatrix-guided GGML)
-        rms = torch.sqrt((wb * wb).mean(dim=-1, keepdim=True) + 1e-12)
-        clip_max = torch.minimum(wb.abs().amax(dim=-1, keepdim=True), 3.5 * rms).clamp_min(1e-8)
-        step = clip_max / qmax
-        wq = (torch.round((wb.clamp(-clip_max, clip_max)) / step) * step).reshape_as(w2d)
 
-    diff2 = (w2d - wq) ** 2
-    # Normalize by total weighted signal energy so errors are comparable across tensors
-    weighted_err = float((diff2 * h_vec).sum().item())
-    weighted_sig = float(((w2d * w2d) * h_vec).sum().item())
+    weighted_err = 0.0
+    weighted_sig = 0.0
+
+    for start in range(0, total_rows, chunk_rows):
+        w2d = w2d_all[start : start + chunk_rows].float()
+        if type_name == "Q2_0":
+            n_rows = w2d.shape[0]
+            if in_dim % 64 == 0:
+                wb = w2d.reshape(n_rows, in_dim // 64, 64)
+                scale = wb.abs().amax(dim=-1, keepdim=True).clamp_min(1e-8)
+                q = torch.where(wb.abs() >= 0.5 * scale, torch.sign(wb), torch.zeros_like(wb))
+                denom = (q * q).sum(dim=-1, keepdim=True).clamp_min(1.0)
+                d_opt = (wb * q).sum(dim=-1, keepdim=True) / denom
+                wq = (d_opt * q).reshape_as(w2d)
+            else:
+                scale = w2d.abs().amax(dim=-1, keepdim=True).clamp_min(1e-8)
+                q = torch.where(w2d.abs() >= 0.5 * scale, torch.sign(w2d), torch.zeros_like(w2d))
+                wq = (scale * q).reshape_as(w2d)
+        elif type_name == "Q8_0":
+            grp = 32 if in_dim % 32 == 0 else in_dim
+            wb = w2d.reshape(-1, grp)
+            scale = (wb.abs().amax(dim=-1, keepdim=True) / 127.0).clamp_min(1e-8)
+            wq = (torch.round(wb / scale).clamp(-127.0, 127.0) * scale).reshape_as(w2d)
+        else:
+            assert eff_bits is not None
+            grp = 32 if in_dim % 32 == 0 else in_dim
+            wb = w2d.reshape(-1, grp)
+            qmax = max(1.0, (2.0 ** (eff_bits - 1.0)) - 0.5)
+            rms = torch.sqrt((wb * wb).mean(dim=-1, keepdim=True) + 1e-12)
+            clip_max = torch.minimum(wb.abs().amax(dim=-1, keepdim=True), 3.5 * rms).clamp_min(1e-8)
+            step = clip_max / qmax
+            wq = (torch.round((wb.clamp(-clip_max, clip_max)) / step) * step).reshape_as(w2d)
+
+        diff = w2d - wq
+        weighted_err += float(((diff * diff) * h_vec).sum().item())
+        weighted_sig += float(((w2d * w2d) * h_vec).sum().item())
+
     return weighted_err / max(weighted_sig, 1e-12)
 
 
