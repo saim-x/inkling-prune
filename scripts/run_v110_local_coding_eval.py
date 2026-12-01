@@ -528,10 +528,20 @@ def main() -> None:
     }
 
     for mkey in args.models:
-        if mkey in h2h["models"]:
-            log(f"Skipping {mkey} (already recorded in {H2H_PATH})")
-            continue
         fname, run_gsm8k, run_tool100 = model_specs[mkey]
+        existing = h2h["models"].get(mkey)
+        required_keys = [
+            "humaneval_164_direct_effort0",
+            "mbpp_100_direct_effort0",
+            "humaneval_164_reasoning_low",
+        ]
+        if run_tool100:
+            required_keys.append("tool_calling_100")
+        if run_gsm8k:
+            required_keys.append("gsm8k_60_reasoning_low")
+        if isinstance(existing, dict) and all(k in existing for k in required_keys):
+            log(f"Skipping {mkey} (all sub-benchmarks already recorded in {H2H_PATH})")
+            continue
         if mkey.startswith("la_reap_64e_coder_"):
             mpath = _ensure_coder_file(fname)
         elif mkey == "unpruned_128e_UD_IQ2_XXS":
@@ -553,40 +563,52 @@ def main() -> None:
             ctx_size=ctx_sz,
         )
         try:
-            res: dict[str, Any] = {
-                "model_name": mkey,
-                "file": mpath.name,
-                "size_gb": round(mpath.stat().st_size / 1e9, 3),
-                "hardware": "NVIDIA GeForce RTX 3060 12 GB",
-            }
-            res["humaneval_164_direct_effort0"] = eval_humaneval(
-                base_url,
-                ds_he,
-                max_tokens=1024,
-                reasoning_effort=None,
-                workers=n_par,
-                label=f"{mkey}/HE164-eff0",
+            res: dict[str, Any] = (
+                dict(existing)
+                if isinstance(existing, dict)
+                else {
+                    "model_name": mkey,
+                    "file": mpath.name,
+                    "size_gb": round(mpath.stat().st_size / 1e9, 3),
+                    "hardware": "NVIDIA GeForce RTX 3060 12 GB",
+                }
             )
-            res["mbpp_100_direct_effort0"] = eval_mbpp(
-                base_url,
-                ds_mb,
-                max_tokens=1024,
-                workers=n_par,
-                label=f"{mkey}/MBPP100-eff0",
-            )
-            if run_tool100:
+            h2h["models"][mkey] = res
+            if "humaneval_164_direct_effort0" not in res:
+                res["humaneval_164_direct_effort0"] = eval_humaneval(
+                    base_url,
+                    ds_he,
+                    max_tokens=1024,
+                    reasoning_effort=None,
+                    workers=n_par,
+                    label=f"{mkey}/HE164-eff0",
+                )
+                _save_and_upload(h2h, f"{mkey}/HE164-eff0", upload=False)
+            if "mbpp_100_direct_effort0" not in res:
+                res["mbpp_100_direct_effort0"] = eval_mbpp(
+                    base_url,
+                    ds_mb,
+                    max_tokens=1024,
+                    workers=n_par,
+                    label=f"{mkey}/MBPP100-eff0",
+                )
+                _save_and_upload(h2h, f"{mkey}/MBPP100-eff0", upload=False)
+            if run_tool100 and "tool_calling_100" not in res:
                 res["tool_calling_100"] = eval_tool_calling_100(
                     base_url, workers=n_par, label=f"{mkey}/Tool100"
                 )
-            res["humaneval_164_reasoning_low"] = eval_humaneval(
-                base_url,
-                ds_he,
-                max_tokens=2048,
-                reasoning_effort="low",
-                workers=n_par,
-                label=f"{mkey}/HE164-low",
-            )
-            if run_gsm8k:
+                _save_and_upload(h2h, f"{mkey}/Tool100", upload=False)
+            if "humaneval_164_reasoning_low" not in res:
+                res["humaneval_164_reasoning_low"] = eval_humaneval(
+                    base_url,
+                    ds_he,
+                    max_tokens=2048,
+                    reasoning_effort="low",
+                    workers=n_par,
+                    label=f"{mkey}/HE164-low",
+                )
+                _save_and_upload(h2h, f"{mkey}/HE164-low", upload=False)
+            if run_gsm8k and "gsm8k_60_reasoning_low" not in res:
                 res["gsm8k_60_reasoning_low"] = eval_gsm8k(
                     base_url,
                     ds_g,
@@ -594,7 +616,6 @@ def main() -> None:
                     workers=n_par,
                     label=f"{mkey}/GSM8K60",
                 )
-            h2h["models"][mkey] = res
             _save_and_upload(h2h, mkey, upload=not args.no_upload)
         finally:
             _stop_local_server(proc, fh)
