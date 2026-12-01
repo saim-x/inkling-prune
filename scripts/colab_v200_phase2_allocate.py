@@ -876,13 +876,47 @@ def main() -> None:
         p = Path(hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(ref_dir)))
         ref_files[label] = p
 
-    # 2. Sample OOD prompts + build 13-gram decontaminator
+    # 2. Ensure private HF staging repo exists early for incremental checkpointing & resume
+    api = HfApi(token=os.environ.get("HF_TOKEN"))
+    if not args.skip_upload:
+        api.create_repo(args.staging_repo, private=True, exist_ok=True)
+
+    def _try_pull_staging(rel_name: str, local_dst: Path) -> bool:
+        if local_dst.exists() and local_dst.stat().st_size > 0:
+            return True
+        if args.skip_upload:
+            return False
+        try:
+            dl = hf_hub_download(
+                repo_id=args.staging_repo,
+                filename=f"phase2_staging/{rel_name}",
+                token=os.environ.get("HF_TOKEN"),
+            )
+            local_dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(dl, local_dst)
+            log(f"  Resumed cached artifact from HF staging: {rel_name}")
+            return True
+        except Exception:
+            return False
+
+    def _push_staging_file(local_src: Path, rel_name: str) -> None:
+        if args.skip_upload:
+            return
+        api.upload_file(
+            path_or_fileobj=str(local_src),
+            path_in_repo=f"phase2_staging/{rel_name}",
+            repo_id=args.staging_repo,
+            commit_message=f"chore(v200): checkpoint Phase 2 {rel_name}",
+        )
+        log(f"  Checkpointed to private HF staging: phase2_staging/{rel_name}")
+
+    # Sample OOD prompts + build 13-gram decontaminator
     ood_prompts = sample_ood_perfectblend_prompts(n=args.n_ood, seed=2026)
     dec = build_v200_decontaminator([x["prompt"] for x in ood_prompts])
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
 
     # 3. Convert upstream -> base_auto.gguf FIRST so we can generate 64 OOD teacher replies
-    #    100% on GPU (even on L4 24 GB!) and build multimodal imatrix before loading 52 GB HF teacher!
+    #    on GPU and build multimodal imatrix before loading 52 GB HF teacher!
     out_dir = WORK_ROOT / "release_staging"
     out_dir.mkdir(parents=True, exist_ok=True)
     base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
@@ -894,7 +928,7 @@ def main() -> None:
         )
 
     ood_replies_path = WORK_ROOT / "ood_eval_prompts_and_replies.json"
-    if ood_replies_path.exists():
+    if _try_pull_staging("ood_eval_prompts_and_replies.json", ood_replies_path):
         ood_replies = json.loads(ood_replies_path.read_text(encoding="utf-8"))
         log(f"Reusing cached {len(ood_replies)} teacher OOD replies from {ood_replies_path}")
     else:
@@ -902,6 +936,7 @@ def main() -> None:
             llama_bin_dir, base_auto_gguf, processor, ood_prompts, max_new_tokens=256
         )
         ood_replies_path.write_text(json.dumps(ood_replies, indent=2) + "\n", encoding="utf-8")
+        _push_staging_file(ood_replies_path, "ood_eval_prompts_and_replies.json")
 
     # 4. Load original 128E teacher -> cache top-256 teacher logprobs + profile Loop-Aware/Vision sensitivity
     model = _load_inkling2_model(UPSTREAM_DIR)
@@ -980,6 +1015,7 @@ def main() -> None:
     (WORK_ROOT / "phase2_allocations.json").write_text(
         json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8"
     )
+    _push_staging_file(WORK_ROOT / "phase2_allocations.json", "phase2_allocations.json")
     log(
         f"Loop-aware vs loop-agnostic changed {len(alloc_report['loop_aware_vs_agnostic_diffs'])}/48 expert tensors; "
         f"vision-aware vs text-only changed {len(alloc_report['vision_aware_vs_text_only_diffs'])}/48."
@@ -1007,7 +1043,7 @@ def main() -> None:
     # 5. Build decontaminated multimodal imatrix + quantize LA-Quant base GGUFs
     imatrix_txt = build_multimodal_imatrix_corpus(WORK_ROOT / "imatrix_corpus_v200.txt", dec)
     imatrix_gguf = out_dir / "imatrix_multimodal_v200.gguf"
-    if not imatrix_gguf.exists():
+    if not _try_pull_staging("imatrix_multimodal_v200.gguf", imatrix_gguf):
         imatrix_ngl = _auto_ngl_for_gguf(base_auto_gguf)
         log(f"Computing multimodal imatrix via llama-imatrix (-ngl {imatrix_ngl})...")
         subprocess.run(
@@ -1028,6 +1064,7 @@ def main() -> None:
             ],
             check=True,
         )
+        _push_staging_file(imatrix_gguf, "imatrix_multimodal_v200.gguf")
 
     non_moe_rules = build_non_moe_tensor_rules_from_reference(ref_files["unsloth_ud_iq2_xxs"])
     la_26_path = out_dir / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf"
@@ -1042,6 +1079,7 @@ def main() -> None:
         out_gguf=la_26_path,
         rules_file=WORK_ROOT / "tensor_types_2.6bpw.txt",
     )
+    _push_staging_file(la_26_path, la_26_path.name)
     q_meta_24 = quantize_allocation_to_gguf(
         llama_bin_dir=llama_bin_dir,
         base_auto_gguf=base_auto_gguf,
@@ -1051,6 +1089,7 @@ def main() -> None:
         out_gguf=la_24_path,
         rules_file=WORK_ROOT / "tensor_types_2.4bpw.txt",
     )
+    _push_staging_file(la_24_path, la_24_path.name)
 
     # 6. Exact paired held-out OOD KLD & Vision KLD evaluation across all 6 GGUF models
     #    Load skeleton once via _load_inkling2_model, strip accelerate offload hooks, swap in
