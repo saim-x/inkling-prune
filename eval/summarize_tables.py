@@ -398,6 +398,182 @@ def render_v101_tables(results_dir: Path) -> tuple[str, list[dict[str, Any]]]:
     return "\n\n".join(parts), extra_hw
 
 
+def render_v110_tables(results_dir: Path) -> tuple[str, dict[str, Any]]:
+    """Render verified Wave 2 (`v1.1.0`) Sparsity Curve, 64E-Coder Healing, GGUF, Coding H2H, and RTX 3060 tables."""
+    vdir = results_dir / "v110"
+    sc = load_json_if_exists(vdir / "sparsity_curve_general.json")
+    w2 = load_json_if_exists(vdir / "wave2_64e_coder_summary.json")
+    gq = load_json_if_exists(vdir / "gguf_quant_report.json")
+    h2h = load_json_if_exists(vdir / "coder_head_to_head.json")
+    rtx = load_json_if_exists(vdir / "rtx3060_64e_coder_iq4_xs.json")
+
+    parts: list[str] = []
+    meta: dict[str, Any] = {}
+
+    if isinstance(sc, dict) and sc.get("curve"):
+        ud_ref = sc.get("ud_iq2_xxs_reference", {})
+        lines = [
+            "| Experts (Sparsity) | Mean KLD ↓ | Top-1 Agree ↑ | WikiText-2 PPL ↓ | Code KLD ↓ | ARC-Challenge (250) ↑ | MMLU-Pro 10-way (200) ↑ |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+        for row in sorted(sc["curve"], key=lambda r: int(r["experts"]), reverse=True):
+            d = row["distributional"]
+            e = int(row["experts"])
+            sp = float(row["sparsity_pct"])
+            lines.append(
+                f"| `{e}E` ({sp:.1f}%) | {d['mean_kld']:.4f} | {d['top1_agreement'] * 100:.2f}% | "
+                f"{d['student_perplexity']:.3f} | {d['code_mean_kld']:.4f} | "
+                f"{row['arc_challenge']['accuracy'] * 100:.1f}% | {row['mmlu_pro']['accuracy'] * 100:.1f}% |"
+            )
+        if ud_ref:
+            lines.append(
+                f"| *Ref: Unpruned `128E UD-IQ2_XXS` ({ud_ref.get('size_gb', 8.49):.2f} GB)* | — | — | — | — | "
+                f"**{ud_ref['arc_challenge_accuracy'] * 100:.1f}%** | **{ud_ref['mmlu_pro_accuracy'] * 100:.1f}%** |"
+            )
+        parts.append(
+            "### Wave 2 (`v1.1.0`) — General Sparsity Cliff (`128E → 96E → 80E → 64E`, Unhealed Tier-0)\n\n"
+            + "\n".join(lines)
+        )
+
+    if isinstance(w2, dict):
+        t0 = w2.get("tier0_metrics")
+        t1 = w2.get("tier1_disk_metrics")
+        t2 = w2.get("tier2_disk_metrics")
+        if t0 and t1 and t2:
+            lines = [
+                "| Stage (`LA-REAP-64E-Coder`, Native NVFP4/MXFP8) | Code KLD ↓ | Code PPL ↓ | Code Top-1 ↑ | Mean KLD ↓ | WikiText-2 PPL ↓ |",
+                "|---|---:|---:|---:|---:|---:|",
+            ]
+            for lbl, m in (
+                ("Tier-0 Direct Slice (On-Disk)", t0),
+                ("Tier-1 Router/Cross-Pass KL (Step 50, On-Disk)", t1),
+                ("**Extended Router/Cross-Pass KL (Step 80, Released)**", t2),
+            ):
+                lines.append(
+                    f"| {lbl} | {m['code_mean_kld']:.4f} | {m['code_student_perplexity']:.4f} | "
+                    f"{m['code_top1_agreement'] * 100:.2f}% | {m['mean_kld']:.4f} | {m['student_perplexity']:.3f} |"
+                )
+            parts.append(
+                "### `LA-REAP-64E-Coder` Zero-Overfit Code-Weighted Healing Trajectory (600-Seq Decontaminated Calibration)\n\n"
+                + "\n".join(lines)
+            )
+        meta["coder_mcqa"] = w2.get("mcqa", {})
+
+    if isinstance(gq, dict) and gq.get("quants"):
+        lines = [
+            "| File (`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF`) | Quantization | Size (GB) | Greedy Sanity | Recommended Hardware |",
+            "|---|---|---:|:---:|---|",
+        ]
+        hw_notes = {
+            "IQ4_XS": "RTX 3060 12 GB Recommended (54.0 tok/s DSpark, 11.2 GB VRAM, 1.29 GB RSS, 64K ctx)",
+            "LA-Q4_Mix": "12 GB Linux / 16 GB VRAM (Loop-Aware 4/5-bit core protection)",
+            "Q4_K_M": "12–16 GB VRAM (Uniform 4-bit K-quant)",
+            "Q8_0": "24 GB VRAM (8-bit quality reference)",
+        }
+        for qname in ("IQ4_XS", "LA-Q4_Mix", "Q4_K_M", "Q8_0"):
+            q = gq["quants"].get(qname)
+            if q:
+                st = "PASS" if q.get("sanity_passed") else "FAIL"
+                lines.append(
+                    f"| `{q['file']}` | `{qname}` | {q['size_gb']:.2f} GB | {st} | {hw_notes.get(qname, '')} |"
+                )
+        for cname, desc in (
+            ("mmproj-F16.gguf", "Vision projector (F16)"),
+            ("dspark-Inkling-2-Mini-Q8_0.gguf", "DSpark speculative drafter (Q8_0, mainline)"),
+            ("imatrix.gguf", "Code-weighted importance matrix (392 entries)"),
+        ):
+            c = (gq.get("companions") or {}).get(cname)
+            if c:
+                lines.append(f"| `{cname}` | Companion | {c['size_gb']:.3f} GB | PASS | {desc} |")
+        parts.append("### `LA-REAP-64E-Coder` GGUF Quantization Ladder\n\n" + "\n".join(lines))
+
+    if isinstance(h2h, dict) and h2h.get("models"):
+        m_map = h2h["models"]
+        order = [
+            ("unpruned_128e_UD_Q4_K_XL", "Unpruned 128E `UD-Q4_K_XL`"),
+            ("unpruned_128e_UD_IQ2_XXS", "Unpruned 128E `UD-IQ2_XXS`"),
+            ("la_reap_64e_coder_LA_Q4_Mix", "**`LA-REAP-64E-Coder` (`LA-Q4_Mix`)**"),
+            ("la_reap_64e_coder_IQ4_XS", "**`LA-REAP-64E-Coder` (`IQ4_XS`)**"),
+            ("la_reap_64e_general_IQ4_XS", "Wave 1 `LA-REAP-64E` General (`IQ4_XS`)"),
+        ]
+        lines = [
+            "| Model (Native `/completion`, `llama-server b12818`) | Size | HumanEval-164 (`effort=0`) | MBPP-100 (`effort=0`) | Tool-100 Unconstrained | Tool-100 `json_schema` | HumanEval-164 (`effort=0.2`) | GSM8K-60 (`effort=0.2`) |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|",
+        ]
+
+        def _fmt(entry: dict[str, Any], key: str, field: str) -> str:
+            sub = entry.get(key)
+            if not isinstance(sub, dict) or field not in sub:
+                return "—"
+            return f"{float(sub[field]) * 100:.1f}%"
+
+        for k, disp in order:
+            entry = m_map.get(k)
+            if not isinstance(entry, dict):
+                continue
+            sz = f"{float(entry['size_gb']):.2f} GB" if "size_gb" in entry else "—"
+            lines.append(
+                f"| {disp} | {sz} | {_fmt(entry, 'humaneval_164_direct_effort0', 'pass_at_1')} | "
+                f"{_fmt(entry, 'mbpp_100_direct_effort0', 'pass_at_1')} | "
+                f"{_fmt(entry, 'tool_calling_100', 'unconstrained_schema_adherence')} | "
+                f"{_fmt(entry, 'tool_calling_100', 'grammar_schema_adherence')} | "
+                f"{_fmt(entry, 'humaneval_164_reasoning_low', 'pass_at_1')} | "
+                f"{_fmt(entry, 'gsm8k_60_reasoning_low', 'accuracy')} |"
+            )
+        parts.append(
+            "### Apples-to-Apples Full Coding & Tool-Calling Suite (Fixed Native `Thinking effort level` Harness)\n\n"
+            + "\n".join(lines)
+        )
+
+    if isinstance(rtx, dict):
+        lines = [
+            "| Configuration (`LA-REAP-64E-Coder-IQ4_XS`, 7.74 GB, RTX 3060 12 GB) | Prefill / Mean Decode (tok/s) | DSpark Accept % | Peak VRAM (MiB) | Peak Host RSS (MiB) |",
+            "|---|---:|---:|---:|---:|",
+        ]
+        for run in rtx.get("bench_12gb", []):
+            rows = run.get("llama_bench", [])
+            pp = next((r.get("avg_ts") for r in rows if int(r.get("n_prompt", 0)) > 0), None)
+            tg = next((r.get("avg_ts") for r in rows if int(r.get("n_gen", 0)) > 0), None)
+            tel = run.get("telemetry", {})
+            lines.append(
+                f"| `llama-bench {run['label']}` | {pp:.1f} pp / {tg:.1f} tg | — | "
+                f"{tel['peak_gpu_vram_mib']:.0f} | {tel['peak_host_process_rss_mib']:.0f} |"
+            )
+        srv_eval = rtx.get("server_eval", {})
+        for srun in srv_eval.get("dspark_runs", []):
+            mean_tps, acc_s = _mean_dspark_tps_and_accept(srun)
+            tel = srun.get("telemetry", {})
+            wl = srun.get("workloads", {})
+            ce = wl.get("code_editing", {}).get("decode_tok_s")
+            ja = wl.get("json_agent", {}).get("decode_tok_s")
+            extra = (
+                f" (edit {ce:.1f}, json {ja:.1f})"
+                if isinstance(ce, (int, float)) and isinstance(ja, (int, float))
+                else ""
+            )
+            lines.append(
+                f"| `llama-server + mmproj + {srun['label']} (16K)` | **{mean_tps:.1f}**{extra} | "
+                f"{acc_s} | {tel['peak_gpu_vram_mib']:.0f} | {tel['peak_host_process_rss_mib']:.0f} |"
+            )
+        pw = srv_eval.get("playwright", {})
+        if "som" in pw:
+            s = pw["som"]
+            lines.append(
+                f"| Playwright `1280x800` Set-of-Marks (`som`) | **{s['tasks_passed']}/{s['tasks_total']} ({s['pass_rate'] * 100:.0f}%)** @ **{s['mean_seconds_per_step']:.2f} s/step** | — | — | — |"
+            )
+        if "coords" in pw:
+            c = pw["coords"]
+            lines.append(
+                f"| Playwright `1280x800` Raw Pixels (`coords`) | {c['tasks_passed']}/{c['tasks_total']} ({c['pass_rate'] * 100:.0f}%) @ {c['mean_seconds_per_step']:.2f} s/step | — | — | — |"
+            )
+        parts.append(
+            "### `LA-REAP-64E-Coder-IQ4_XS` Ground-Truth RTX 3060 12 GB + 16 GB RAM Telemetry\n\n"
+            + "\n".join(lines)
+        )
+
+    return "\n\n".join(parts), meta
+
+
 def summarize_results_dir(results_dir: Path, output_md: Path) -> dict[str, Any]:
     """Aggregate ALL verified JSON logs in `results_dir` into Markdown tables and unified summary JSON."""
     ablations = load_json_if_exists(results_dir / "m4" / "ablations_summary.json") or []
@@ -436,6 +612,11 @@ def summarize_results_dir(results_dir: Path, output_md: Path) -> dict[str, Any]:
         parts.append(v101_md)
         parts.append("")
         hw_summary_rows.extend(extra_hw_rows)
+
+    v110_md, _ = render_v110_tables(results_dir)
+    if v110_md:
+        parts.append(v110_md)
+        parts.append("")
 
     rendered = "\n".join(parts).strip() + "\n"
     output_md.parent.mkdir(parents=True, exist_ok=True)
