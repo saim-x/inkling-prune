@@ -43,6 +43,7 @@ def ensure_coder_iq4_gguf() -> Path:
         tok_path.read_text(encoding="utf-8").strip() if tok_path.exists() else None
     )
     os.environ["HF_HOME"] = str(REPO_ROOT / ".cache" / "hf")
+    os.environ["HF_HUB_DISABLE_XET"] = "1"
 
     sums_path = Path(
         hf_hub_download(
