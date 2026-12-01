@@ -791,41 +791,56 @@ def main() -> None:
     }
 
     if not args.skip_quant:
-        # 1. Pull native NVFP4/MXFP8 safetensors from our private HF staging repo
-        log(f"Downloading native safetensors from {spec['st_repo']} ...")
-        snapshot_download(
-            repo_id=spec["st_repo"], local_dir=str(st_dir), token=os.environ["HF_TOKEN"]
-        )
-
-        # 2. Convert to BF16 GGUF
         bf16_gguf = work_dir / f"{spec['prefix']}-BF16.gguf"
-        log("Converting pruned safetensors -> BF16 GGUF ...")
-        subprocess.run(
-            [
-                sys.executable,
-                str(convert_py),
-                str(st_dir),
-                "--outfile",
-                str(bf16_gguf),
-                "--outtype",
-                "bf16",
-            ],
-            check=True,
-            env=env,
-        )
-        log(f"BF16 GGUF ready: {bf16_gguf.stat().st_size / 1e9:.2f} GB")
+        if not bf16_gguf.exists():
+            # 1. Pull native NVFP4/MXFP8 safetensors from our private HF staging repo
+            log(f"Downloading native safetensors from {spec['st_repo']} ...")
+            snapshot_download(
+                repo_id=spec["st_repo"], local_dir=str(st_dir), token=os.environ["HF_TOKEN"]
+            )
 
-        # 3. Compute custom code-weighted imatrix.gguf
+            # 2. Convert to BF16 GGUF
+            log("Converting pruned safetensors -> BF16 GGUF ...")
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(convert_py),
+                    str(st_dir),
+                    "--outfile",
+                    str(bf16_gguf),
+                    "--outtype",
+                    "bf16",
+                ],
+                check=True,
+                env=env,
+            )
+            log(f"BF16 GGUF ready: {bf16_gguf.stat().st_size / 1e9:.2f} GB")
+        else:
+            log(f"Reusing existing BF16 GGUF: {bf16_gguf.stat().st_size / 1e9:.2f} GB")
+
+        recipes = load_gguf_recipes(
+            Path("/content/inkling-prune/configs/quant/la_gguf_recipes.yaml")
+        )
+
+        # 3. Quantize Q8_0 first (14.8 GB, fits 100% in L4 24 GB VRAM!) and compute custom imatrix on Q8_0
+        q8_gguf = rel_dir / f"{spec['prefix']}-Q8_0.gguf"
+        if not q8_gguf.exists():
+            log(f"Quantizing Q8_0 first -> {q8_gguf.name} ...")
+            subprocess.run(
+                build_quantize_cmd(exe_dir / "llama-quantize", bf16_gguf, q8_gguf, recipes["Q8_0"]),
+                check=True,
+                env=env,
+            )
         imatrix_txt = build_imatrix_corpus(
             work_dir / "imatrix_corpus.txt", coder_bias=(args.variant == "64e_coder")
         )
         imatrix_gguf = rel_dir / "imatrix.gguf"
-        log("Computing custom imatrix.gguf on CUDA L4 ...")
+        log("Computing custom imatrix.gguf on CUDA L4 (100% VRAM on Q8_0) ...")
         subprocess.run(
             [
                 str(exe_dir / "llama-imatrix"),
                 "-m",
-                str(bf16_gguf),
+                str(q8_gguf),
                 "-f",
                 str(imatrix_txt),
                 "-o",
@@ -842,21 +857,19 @@ def main() -> None:
         )
         log(f"imatrix.gguf ready: {imatrix_gguf.stat().st_size / 1e6:.2f} MB")
 
-        # 4. Quantize full GGUF ladder & verify greedy sanity
-        recipes = load_gguf_recipes(
-            Path("/content/inkling-prune/configs/quant/la_gguf_recipes.yaml")
-        )
+        # 4. Quantize remaining GGUF ladder & verify greedy sanity on EVERY quant
         for r_name in spec["recipes"]:
             out_gguf = rel_dir / f"{spec['prefix']}-{r_name}.gguf"
-            q_cmd = build_quantize_cmd(
-                exe_dir / "llama-quantize",
-                bf16_gguf,
-                out_gguf,
-                recipes[r_name],
-                imatrix_path=imatrix_gguf,
-            )
-            log(f"Quantizing {r_name} -> {out_gguf.name} ...")
-            subprocess.run(q_cmd, check=True, env=env)
+            if not out_gguf.exists():
+                q_cmd = build_quantize_cmd(
+                    exe_dir / "llama-quantize",
+                    bf16_gguf,
+                    out_gguf,
+                    recipes[r_name],
+                    imatrix_path=None if r_name == "Q8_0" else imatrix_gguf,
+                )
+                log(f"Quantizing {r_name} -> {out_gguf.name} ...")
+                subprocess.run(q_cmd, check=True, env=env)
             size_gb = out_gguf.stat().st_size / 1e9
             san = run_llama_cli_sanity(
                 exe_dir / "llama-cli",
