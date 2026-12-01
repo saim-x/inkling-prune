@@ -1,0 +1,1000 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3060 12 GB",
+  "llama_cpp_tag": "b12818",
+  "mmproj": "mmproj-F16.gguf",
+  "dspark": "dspark-Inkling-2-Mini-Q8_0.gguf",
+  "models": {
+    "ora_2.6bpw": {
+      "file": "Inkling-2-Mini-Ora-2.6bpw.gguf",
+      "size_gb": 8.4491,
+      "bench_12gb": [
+        {
+          "cmd": [
+            "D:\\projects\\inkling-prune\\.cache\\llama-cpp\\llama-bench.exe",
+            "-m",
+            "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+            "-ngl",
+            "99",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0",
+            "-lm",
+            "none",
+            "-p",
+            "512",
+            "-n",
+            "128",
+            "-d",
+            "0",
+            "-o",
+            "json"
+          ],
+          "ctx_depth": 0,
+          "telemetry": {
+            "duration_s": 125.547,
+            "sample_count": 1134,
+            "peak_gpu_vram_mib": 10288.79,
+            "mean_gpu_vram_mib": 9021.13,
+            "gpu_vram_total_mib": 12288.0,
+            "peak_host_process_rss_mib": 1266.61,
+            "mean_host_process_rss_mib": 731.98,
+            "peak_host_system_used_mib": 10497.15
+          },
+          "llama_bench": [
+            {
+              "build_commit": "a38695013",
+              "build_number": 12818,
+              "cpu_info": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+              "gpu_info": "NVIDIA GeForce RTX 3060",
+              "backends": "CUDA",
+              "model_filename": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+              "model_type": "inkling2_loop ?B IQ2_XXS - 2.0625 bpw",
+              "model_size": 8437081856,
+              "model_n_params": 26070386048,
+              "n_batch": 2048,
+              "n_ubatch": 512,
+              "n_threads": 6,
+              "cpu_mask": "0x0",
+              "cpu_strict": false,
+              "poll": 50,
+              "type_k": "q8_0",
+              "type_v": "q8_0",
+              "n_gpu_layers": 99,
+              "n_cpu_moe": 0,
+              "split_mode": "layer",
+              "main_gpu": 0,
+              "no_kv_offload": false,
+              "flash_attn": 1,
+              "devices": "auto",
+              "tensor_split": "0.00",
+              "tensor_buft_overrides": "none",
+              "load_mode": "none",
+              "lazy_mode": "auto",
+              "embeddings": false,
+              "no_op_offload": 0,
+              "no_host": false,
+              "repack": true,
+              "fit_target": 0,
+              "fit_min_ctx": 0,
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 0,
+              "test_time": "2026-12-01T20:23:59Z",
+              "avg_ns": 546040220,
+              "stddev_ns": 3130162,
+              "avg_ts": 937.684376,
+              "stddev_ts": 5.344404,
+              "samples_ns": [
+                551330100,
+                543663600,
+                543901900,
+                546239200,
+                545066300
+              ],
+              "samples_ts": [
+                928.663,
+                941.759,
+                941.346,
+                937.318,
+                939.335
+              ]
+            },
+            {
+              "build_commit": "a38695013",
+              "build_number": 12818,
+              "cpu_info": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+              "gpu_info": "NVIDIA GeForce RTX 3060",
+              "backends": "CUDA",
+              "model_filename": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+              "model_type": "inkling2_loop ?B IQ2_XXS - 2.0625 bpw",
+              "model_size": 8437081856,
+              "model_n_params": 26070386048,
+              "n_batch": 2048,
+              "n_ubatch": 512,
+              "n_threads": 6,
+              "cpu_mask": "0x0",
+              "cpu_strict": false,
+              "poll": 50,
+              "type_k": "q8_0",
+              "type_v": "q8_0",
+              "n_gpu_layers": 99,
+              "n_cpu_moe": 0,
+              "split_mode": "layer",
+              "main_gpu": 0,
+              "no_kv_offload": false,
+              "flash_attn": 1,
+              "devices": "auto",
+              "tensor_split": "0.00",
+              "tensor_buft_overrides": "none",
+              "load_mode": "none",
+              "lazy_mode": "auto",
+              "embeddings": false,
+              "no_op_offload": 0,
+              "no_host": false,
+              "repack": true,
+              "fit_target": 0,
+              "fit_min_ctx": 0,
+              "n_prompt": 0,
+              "n_gen": 128,
+              "n_depth": 0,
+              "test_time": "2026-12-01T20:24:07Z",
+              "avg_ns": 2670077380,
+              "stddev_ns": 18994839,
+              "avg_ts": 47.940613,
+              "stddev_ts": 0.338681,
+              "samples_ns": [
+                2653907600,
+                2661379600,
+                2661077800,
+                2702037900,
+                2671984000
+              ],
+              "samples_ts": [
+                48.2308,
+                48.0954,
+                48.1008,
+                47.3717,
+                47.9045
+              ]
+            }
+          ],
+          "label": "4K"
+        },
+        {
+          "cmd": [
+            "D:\\projects\\inkling-prune\\.cache\\llama-cpp\\llama-bench.exe",
+            "-m",
+            "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+            "-ngl",
+            "99",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0",
+            "-lm",
+            "none",
+            "-p",
+            "512",
+            "-n",
+            "128",
+            "-d",
+            "16384",
+            "-o",
+            "json"
+          ],
+          "ctx_depth": 16384,
+          "telemetry": {
+            "duration_s": 141.031,
+            "sample_count": 1273,
+            "peak_gpu_vram_mib": 10644.79,
+            "mean_gpu_vram_mib": 9634.56,
+            "gpu_vram_total_mib": 12288.0,
+            "peak_host_process_rss_mib": 1689.27,
+            "mean_host_process_rss_mib": 925.86,
+            "peak_host_system_used_mib": 11100.51
+          },
+          "llama_bench": [
+            {
+              "build_commit": "a38695013",
+              "build_number": 12818,
+              "cpu_info": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+              "gpu_info": "NVIDIA GeForce RTX 3060",
+              "backends": "CUDA",
+              "model_filename": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+              "model_type": "inkling2_loop ?B IQ2_XXS - 2.0625 bpw",
+              "model_size": 8437081856,
+              "model_n_params": 26070386048,
+              "n_batch": 2048,
+              "n_ubatch": 512,
+              "n_threads": 6,
+              "cpu_mask": "0x0",
+              "cpu_strict": false,
+              "poll": 50,
+              "type_k": "q8_0",
+              "type_v": "q8_0",
+              "n_gpu_layers": 99,
+              "n_cpu_moe": 0,
+              "split_mode": "layer",
+              "main_gpu": 0,
+              "no_kv_offload": false,
+              "flash_attn": 1,
+              "devices": "auto",
+              "tensor_split": "0.00",
+              "tensor_buft_overrides": "none",
+              "load_mode": "none",
+              "lazy_mode": "auto",
+              "embeddings": false,
+              "no_op_offload": 0,
+              "no_host": false,
+              "repack": true,
+              "fit_target": 0,
+              "fit_min_ctx": 0,
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 16384,
+              "test_time": "2026-12-01T20:25:52Z",
+              "avg_ns": 829313840,
+              "stddev_ns": 6332147,
+              "avg_ts": 617.406377,
+              "stddev_ts": 4.669366,
+              "samples_ns": [
+                840488500,
+                825969200,
+                826169500,
+                825655700,
+                828286300
+              ],
+              "samples_ts": [
+                609.17,
+                619.878,
+                619.728,
+                620.113,
+                618.144
+              ]
+            },
+            {
+              "build_commit": "a38695013",
+              "build_number": 12818,
+              "cpu_info": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+              "gpu_info": "NVIDIA GeForce RTX 3060",
+              "backends": "CUDA",
+              "model_filename": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+              "model_type": "inkling2_loop ?B IQ2_XXS - 2.0625 bpw",
+              "model_size": 8437081856,
+              "model_n_params": 26070386048,
+              "n_batch": 2048,
+              "n_ubatch": 512,
+              "n_threads": 6,
+              "cpu_mask": "0x0",
+              "cpu_strict": false,
+              "poll": 50,
+              "type_k": "q8_0",
+              "type_v": "q8_0",
+              "n_gpu_layers": 99,
+              "n_cpu_moe": 0,
+              "split_mode": "layer",
+              "main_gpu": 0,
+              "no_kv_offload": false,
+              "flash_attn": 1,
+              "devices": "auto",
+              "tensor_split": "0.00",
+              "tensor_buft_overrides": "none",
+              "load_mode": "none",
+              "lazy_mode": "auto",
+              "embeddings": false,
+              "no_op_offload": 0,
+              "no_host": false,
+              "repack": true,
+              "fit_target": 0,
+              "fit_min_ctx": 0,
+              "n_prompt": 0,
+              "n_gen": 128,
+              "n_depth": 16384,
+              "test_time": "2026-12-01T20:26:25Z",
+              "avg_ns": 2956337500,
+              "stddev_ns": 37298973,
+              "avg_ts": 43.302247,
+              "stddev_ts": 0.538116,
+              "samples_ns": [
+                3021680500,
+                2952161200,
+                2940421900,
+                2934244500,
+                2933179400
+              ],
+              "samples_ts": [
+                42.3605,
+                43.3581,
+                43.5312,
+                43.6228,
+                43.6387
+              ]
+            }
+          ],
+          "label": "16K"
+        },
+        {
+          "cmd": [
+            "D:\\projects\\inkling-prune\\.cache\\llama-cpp\\llama-bench.exe",
+            "-m",
+            "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+            "-ngl",
+            "99",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0",
+            "-lm",
+            "none",
+            "-p",
+            "512",
+            "-n",
+            "128",
+            "-d",
+            "32768",
+            "-o",
+            "json"
+          ],
+          "ctx_depth": 32768,
+          "telemetry": {
+            "duration_s": 175.047,
+            "sample_count": 1581,
+            "peak_gpu_vram_mib": 10916.79,
+            "mean_gpu_vram_mib": 9934.17,
+            "gpu_vram_total_mib": 12288.0,
+            "peak_host_process_rss_mib": 1881.66,
+            "mean_host_process_rss_mib": 1018.78,
+            "peak_host_system_used_mib": 11284.34
+          },
+          "llama_bench": [
+            {
+              "build_commit": "a38695013",
+              "build_number": 12818,
+              "cpu_info": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+              "gpu_info": "NVIDIA GeForce RTX 3060",
+              "backends": "CUDA",
+              "model_filename": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+              "model_type": "inkling2_loop ?B IQ2_XXS - 2.0625 bpw",
+              "model_size": 8437081856,
+              "model_n_params": 26070386048,
+              "n_batch": 2048,
+              "n_ubatch": 512,
+              "n_threads": 6,
+              "cpu_mask": "0x0",
+              "cpu_strict": false,
+              "poll": 50,
+              "type_k": "q8_0",
+              "type_v": "q8_0",
+              "n_gpu_layers": 99,
+              "n_cpu_moe": 0,
+              "split_mode": "layer",
+              "main_gpu": 0,
+              "no_kv_offload": false,
+              "flash_attn": 1,
+              "devices": "auto",
+              "tensor_split": "0.00",
+              "tensor_buft_overrides": "none",
+              "load_mode": "none",
+              "lazy_mode": "auto",
+              "embeddings": false,
+              "no_op_offload": 0,
+              "no_host": false,
+              "repack": true,
+              "fit_target": 0,
+              "fit_min_ctx": 0,
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 32768,
+              "test_time": "2026-12-01T20:28:14Z",
+              "avg_ns": 1062607460,
+              "stddev_ns": 7431230,
+              "avg_ts": 481.852344,
+              "stddev_ts": 3.346664,
+              "samples_ns": [
+                1075131100,
+                1056812200,
+                1060550100,
+                1057503900,
+                1063040000
+              ],
+              "samples_ts": [
+                476.221,
+                484.476,
+                482.768,
+                484.159,
+                481.638
+              ]
+            },
+            {
+              "build_commit": "a38695013",
+              "build_number": 12818,
+              "cpu_info": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+              "gpu_info": "NVIDIA GeForce RTX 3060",
+              "backends": "CUDA",
+              "model_filename": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+              "model_type": "inkling2_loop ?B IQ2_XXS - 2.0625 bpw",
+              "model_size": 8437081856,
+              "model_n_params": 26070386048,
+              "n_batch": 2048,
+              "n_ubatch": 512,
+              "n_threads": 6,
+              "cpu_mask": "0x0",
+              "cpu_strict": false,
+              "poll": 50,
+              "type_k": "q8_0",
+              "type_v": "q8_0",
+              "n_gpu_layers": 99,
+              "n_cpu_moe": 0,
+              "split_mode": "layer",
+              "main_gpu": 0,
+              "no_kv_offload": false,
+              "flash_attn": 1,
+              "devices": "auto",
+              "tensor_split": "0.00",
+              "tensor_buft_overrides": "none",
+              "load_mode": "none",
+              "lazy_mode": "auto",
+              "embeddings": false,
+              "no_op_offload": 0,
+              "no_host": false,
+              "repack": true,
+              "fit_target": 0,
+              "fit_min_ctx": 0,
+              "n_prompt": 0,
+              "n_gen": 128,
+              "n_depth": 32768,
+              "test_time": "2026-12-01T20:29:18Z",
+              "avg_ns": 3193467540,
+              "stddev_ns": 23706950,
+              "avg_ts": 40.083573,
+              "stddev_ts": 0.294651,
+              "samples_ns": [
+                3235813800,
+                3183781100,
+                3184183500,
+                3182684700,
+                3180874600
+              ],
+              "samples_ts": [
+                39.5573,
+                40.2038,
+                40.1987,
+                40.2176,
+                40.2405
+              ]
+            }
+          ],
+          "label": "32K"
+        },
+        {
+          "cmd": [
+            "D:\\projects\\inkling-prune\\.cache\\llama-cpp\\llama-bench.exe",
+            "-m",
+            "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+            "-ngl",
+            "99",
+            "-fa",
+            "on",
+            "-ctk",
+            "q8_0",
+            "-ctv",
+            "q8_0",
+            "-lm",
+            "none",
+            "-p",
+            "512",
+            "-n",
+            "128",
+            "-d",
+            "65536",
+            "-o",
+            "json"
+          ],
+          "ctx_depth": 65536,
+          "telemetry": {
+            "duration_s": 264.75,
+            "sample_count": 2388,
+            "peak_gpu_vram_mib": 11460.79,
+            "mean_gpu_vram_mib": 10616.86,
+            "gpu_vram_total_mib": 12288.0,
+            "peak_host_process_rss_mib": 2710.78,
+            "mean_host_process_rss_mib": 1306.26,
+            "peak_host_system_used_mib": 12404.63
+          },
+          "llama_bench": [
+            {
+              "build_commit": "a38695013",
+              "build_number": 12818,
+              "cpu_info": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+              "gpu_info": "NVIDIA GeForce RTX 3060",
+              "backends": "CUDA",
+              "model_filename": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+              "model_type": "inkling2_loop ?B IQ2_XXS - 2.0625 bpw",
+              "model_size": 8437081856,
+              "model_n_params": 26070386048,
+              "n_batch": 2048,
+              "n_ubatch": 512,
+              "n_threads": 6,
+              "cpu_mask": "0x0",
+              "cpu_strict": false,
+              "poll": 50,
+              "type_k": "q8_0",
+              "type_v": "q8_0",
+              "n_gpu_layers": 99,
+              "n_cpu_moe": 0,
+              "split_mode": "layer",
+              "main_gpu": 0,
+              "no_kv_offload": false,
+              "flash_attn": 1,
+              "devices": "auto",
+              "tensor_split": "0.00",
+              "tensor_buft_overrides": "none",
+              "load_mode": "none",
+              "lazy_mode": "auto",
+              "embeddings": false,
+              "no_op_offload": 0,
+              "no_host": false,
+              "repack": true,
+              "fit_target": 0,
+              "fit_min_ctx": 0,
+              "n_prompt": 512,
+              "n_gen": 0,
+              "n_depth": 65536,
+              "test_time": "2026-12-01T20:31:10Z",
+              "avg_ns": 1520317680,
+              "stddev_ns": 11990593,
+              "avg_ts": 336.788306,
+              "stddev_ts": 2.628795,
+              "samples_ns": [
+                1541707000,
+                1514357100,
+                1516087500,
+                1515575000,
+                1513861800
+              ],
+              "samples_ts": [
+                332.099,
+                338.097,
+                337.711,
+                337.826,
+                338.208
+              ]
+            },
+            {
+              "build_commit": "a38695013",
+              "build_number": 12818,
+              "cpu_info": "Intel(R) Core(TM) i5-10400 CPU @ 2.90GHz",
+              "gpu_info": "NVIDIA GeForce RTX 3060",
+              "backends": "CUDA",
+              "model_filename": "D:\\projects\\inkling-prune\\.cache\\models\\ora\\Inkling-2-Mini-Ora-2.6bpw.gguf",
+              "model_type": "inkling2_loop ?B IQ2_XXS - 2.0625 bpw",
+              "model_size": 8437081856,
+              "model_n_params": 26070386048,
+              "n_batch": 2048,
+              "n_ubatch": 512,
+              "n_threads": 6,
+              "cpu_mask": "0x0",
+              "cpu_strict": false,
+              "poll": 50,
+              "type_k": "q8_0",
+              "type_v": "q8_0",
+              "n_gpu_layers": 99,
+              "n_cpu_moe": 0,
+              "split_mode": "layer",
+              "main_gpu": 0,
+              "no_kv_offload": false,
+              "flash_attn": 1,
+              "devices": "auto",
+              "tensor_split": "0.00",
+              "tensor_buft_overrides": "none",
+              "load_mode": "none",
+              "lazy_mode": "auto",
+              "embeddings": false,
+              "no_op_offload": 0,
+              "no_host": false,
+              "repack": true,
+              "fit_target": 0,
+              "fit_min_ctx": 0,
+              "n_prompt": 0,
+              "n_gen": 128,
+              "n_depth": 65536,
+              "test_time": "2026-12-01T20:33:38Z",
+              "avg_ns": 3718138720,
+              "stddev_ns": 27712499,
+              "avg_ts": 34.427342,
+              "stddev_ts": 0.254079,
+              "samples_ns": [
+                3767630000,
+                3707293400,
+                3706737500,
+                3705894200,
+                3703138500
+              ],
+              "samples_ts": [
+                33.9736,
+                34.5265,
+                34.5317,
+                34.5396,
+                34.5653
+              ]
+            }
+          ],
+          "label": "64K"
+        }
+      ],
+      "server_eval": {
+        "tag": "ora_2.6bpw",
+        "model": "Inkling-2-Mini-Ora-2.6bpw.gguf",
+        "dspark_runs": [
+          {
+            "label": "no_draft",
+            "workloads": {
+              "prose": {
+                "completion_tokens": 256,
+                "wall_s": 8.841,
+                "decode_tok_s": 46.36,
+                "draft_n": 0,
+                "draft_n_accepted": 0,
+                "acceptance_rate": null
+              },
+              "new_code": {
+                "completion_tokens": 256,
+                "wall_s": 5.812,
+                "decode_tok_s": 47.69,
+                "draft_n": 0,
+                "draft_n_accepted": 0,
+                "acceptance_rate": null
+              },
+              "code_editing": {
+                "completion_tokens": 256,
+                "wall_s": 5.937,
+                "decode_tok_s": 47.61,
+                "draft_n": 0,
+                "draft_n_accepted": 0,
+                "acceptance_rate": null
+              },
+              "json_agent": {
+                "completion_tokens": 256,
+                "wall_s": 5.759,
+                "decode_tok_s": 47.76,
+                "draft_n": 0,
+                "draft_n_accepted": 0,
+                "acceptance_rate": null
+              }
+            },
+            "telemetry": {
+              "duration_s": 26.36,
+              "sample_count": 240,
+              "peak_gpu_vram_mib": 10796.79,
+              "mean_gpu_vram_mib": 10784.1,
+              "gpu_vram_total_mib": 12288.0,
+              "peak_host_process_rss_mib": 1375.63,
+              "mean_host_process_rss_mib": 1345.92,
+              "peak_host_system_used_mib": 11364.88
+            }
+          },
+          {
+            "label": "draft_max_2",
+            "workloads": {
+              "prose": {
+                "completion_tokens": 256,
+                "wall_s": 9.595,
+                "decode_tok_s": 44.65,
+                "draft_n": 290,
+                "draft_n_accepted": 109,
+                "acceptance_rate": 0.3759
+              },
+              "new_code": {
+                "completion_tokens": 256,
+                "wall_s": 5.294,
+                "decode_tok_s": 52.42,
+                "draft_n": 260,
+                "draft_n_accepted": 125,
+                "acceptance_rate": 0.4808
+              },
+              "code_editing": {
+                "completion_tokens": 256,
+                "wall_s": 5.672,
+                "decode_tok_s": 50.79,
+                "draft_n": 264,
+                "draft_n_accepted": 122,
+                "acceptance_rate": 0.4621
+              },
+              "json_agent": {
+                "completion_tokens": 256,
+                "wall_s": 4.762,
+                "decode_tok_s": 58.46,
+                "draft_n": 230,
+                "draft_n_accepted": 139,
+                "acceptance_rate": 0.6043
+              }
+            },
+            "telemetry": {
+              "duration_s": 25.328,
+              "sample_count": 231,
+              "peak_gpu_vram_mib": 12030.54,
+              "mean_gpu_vram_mib": 12016.98,
+              "gpu_vram_total_mib": 12288.0,
+              "peak_host_process_rss_mib": 1590.5,
+              "mean_host_process_rss_mib": 1547.57,
+              "peak_host_system_used_mib": 11881.87
+            }
+          },
+          {
+            "label": "draft_max_3",
+            "workloads": {
+              "prose": {
+                "completion_tokens": 256,
+                "wall_s": 10.567,
+                "decode_tok_s": 38.58,
+                "draft_n": 418,
+                "draft_n_accepted": 115,
+                "acceptance_rate": 0.2751
+              },
+              "new_code": {
+                "completion_tokens": 256,
+                "wall_s": 5.825,
+                "decode_tok_s": 47.5,
+                "draft_n": 348,
+                "draft_n_accepted": 138,
+                "acceptance_rate": 0.3966
+              },
+              "code_editing": {
+                "completion_tokens": 256,
+                "wall_s": 6.421,
+                "decode_tok_s": 44.31,
+                "draft_n": 371,
+                "draft_n_accepted": 131,
+                "acceptance_rate": 0.3531
+              },
+              "json_agent": {
+                "completion_tokens": 256,
+                "wall_s": 4.284,
+                "decode_tok_s": 65.56,
+                "draft_n": 249,
+                "draft_n_accepted": 171,
+                "acceptance_rate": 0.6867
+              }
+            },
+            "telemetry": {
+              "duration_s": 27.094,
+              "sample_count": 247,
+              "peak_gpu_vram_mib": 11961.48,
+              "mean_gpu_vram_mib": 11948.08,
+              "gpu_vram_total_mib": 12288.0,
+              "peak_host_process_rss_mib": 1594.33,
+              "mean_host_process_rss_mib": 1552.21,
+              "peak_host_system_used_mib": 12407.14
+            }
+          }
+        ],
+        "playwright": {
+          "som": {
+            "mode": "som",
+            "viewport": [
+              1280,
+              800
+            ],
+            "tasks_total": 5,
+            "tasks_passed": 5,
+            "pass_rate": 1.0,
+            "mean_seconds_per_step": 2.702,
+            "outcomes": [
+              {
+                "task_id": "task1_checkout_btn",
+                "passed": true,
+                "pred_x": null,
+                "pred_y": null,
+                "pred_id": 2,
+                "target_id": 2,
+                "target_box": [
+                  161.5,
+                  116.0,
+                  326.578125,
+                  159.0
+                ],
+                "elapsed_s": 3.428,
+                "raw_reply": "{\"id\": 2}"
+              },
+              {
+                "task_id": "task2_settings_toggle",
+                "passed": true,
+                "pred_x": null,
+                "pred_y": null,
+                "pred_id": 1,
+                "target_id": 1,
+                "target_box": [
+                  268.0,
+                  156.0,
+                  380.921875,
+                  195.0
+                ],
+                "elapsed_s": 2.493,
+                "raw_reply": "{\"id\": 1}"
+              },
+              {
+                "task_id": "task3_export_report",
+                "passed": true,
+                "pred_x": null,
+                "pred_y": null,
+                "pred_id": 2,
+                "target_id": 2,
+                "target_box": [
+                  1119.59375,
+                  40.0,
+                  1242.0,
+                  75.0
+                ],
+                "elapsed_s": 2.56,
+                "raw_reply": "{\"id\": 2}"
+              },
+              {
+                "task_id": "task4_modal_confirm",
+                "passed": true,
+                "pred_x": null,
+                "pred_y": null,
+                "pred_id": 2,
+                "target_id": 2,
+                "target_box": [
+                  586.859375,
+                  251.4375,
+                  716.9375,
+                  286.4375
+                ],
+                "elapsed_s": 2.571,
+                "raw_reply": "{\"id\": 2}"
+              },
+              {
+                "task_id": "task5_nav_deploy",
+                "passed": true,
+                "pred_x": null,
+                "pred_y": null,
+                "pred_id": 4,
+                "target_id": 4,
+                "target_box": [
+                  348.0,
+                  177.0,
+                  508.9375,
+                  220.0
+                ],
+                "elapsed_s": 2.457,
+                "raw_reply": "{\"id\": 4}"
+              }
+            ]
+          },
+          "coords": {
+            "mode": "coords",
+            "viewport": [
+              1280,
+              800
+            ],
+            "tasks_total": 5,
+            "tasks_passed": 5,
+            "pass_rate": 1.0,
+            "mean_seconds_per_step": 4.955,
+            "outcomes": [
+              {
+                "task_id": "task1_checkout_btn",
+                "passed": true,
+                "pred_x": 245.0,
+                "pred_y": 137.0,
+                "pred_id": null,
+                "target_id": null,
+                "target_box": [
+                  161.5,
+                  116.0,
+                  326.578125,
+                  159.0
+                ],
+                "elapsed_s": 5.29,
+                "raw_reply": "{\"x\": 245, \"y\": 137}"
+              },
+              {
+                "task_id": "task2_settings_toggle",
+                "passed": true,
+                "pred_x": 325.0,
+                "pred_y": 176.0,
+                "pred_id": null,
+                "target_id": null,
+                "target_box": [
+                  268.0,
+                  156.0,
+                  380.921875,
+                  195.0
+                ],
+                "elapsed_s": 4.988,
+                "raw_reply": "{\"x\": 325, \"y\": 176}"
+              },
+              {
+                "task_id": "task3_export_report",
+                "passed": true,
+                "pred_x": 1180.0,
+                "pred_y": 58.0,
+                "pred_id": null,
+                "target_id": null,
+                "target_box": [
+                  1119.59375,
+                  40.0,
+                  1242.0,
+                  75.0
+                ],
+                "elapsed_s": 4.849,
+                "raw_reply": "{\"x\": 1180, \"y\": 58}"
+              },
+              {
+                "task_id": "task4_modal_confirm",
+                "passed": true,
+                "pred_x": 652.0,
+                "pred_y": 268.0,
+                "pred_id": null,
+                "target_id": null,
+                "target_box": [
+                  586.859375,
+                  251.4375,
+                  716.9375,
+                  286.4375
+                ],
+                "elapsed_s": 4.616,
+                "raw_reply": "{\"x\": 652, \"y\": 268}"
+              },
+              {
+                "task_id": "task5_nav_deploy",
+                "passed": true,
+                "pred_x": 428.0,
+                "pred_y": 196.0,
+                "pred_id": null,
+                "target_id": null,
+                "target_box": [
+                  348.0,
+                  177.0,
+                  508.9375,
+                  220.0
+                ],
+                "elapsed_s": 5.03,
+                "raw_reply": "{\"x\": 428, \"y\": 196}"
+              }
+            ]
+          }
+        }
+      },
+      "coding_and_tool": {
+        "humaneval_164_direct_effort0": {
+          "n": 164,
+          "passed": 144,
+          "pass_at_1": 0.878,
+          "n_truncated": 0,
+          "n_empty_content": 0,
+          "max_tokens": 1024,
+          "elapsed_s": 431.0
+        },
+        "mbpp_100_direct_effort0": {
+          "n": 100,
+          "passed": 78,
+          "pass_at_1": 0.78,
+          "n_truncated": 1,
+          "elapsed_s": 158.4
+        },
+        "tool_calling_100": {
+          "n": 100,
+          "unconstrained_valid_json_rate": 1.0,
+          "unconstrained_schema_adherence": 1.0,
+          "grammar_valid_json_rate": 1.0,
+          "grammar_schema_adherence": 1.0
+        },
+        "gsm8k_60_reasoning_low": {
+          "n": 60,
+          "correct": 55,
+          "accuracy": 0.9167,
+          "elapsed_s": 228.0
+        }
+      }
+    }
+  }
+}
