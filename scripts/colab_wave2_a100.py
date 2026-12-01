@@ -743,9 +743,9 @@ def run_mcqa_suite(
     label: str,
     *,
     include_hellaswag: bool = True,
-    batch_size: int = 8,
+    batch_size: int = 16,
 ) -> dict[str, Any]:
-    """Run Pillar 2 zero-shot MCQA with left-padded batching (~8x faster under CPU offload)."""
+    """Run Pillar 2 zero-shot MCQA with left-padded batching (~16x faster under CPU offload)."""
     model.eval()
     out: dict[str, Any] = {"label": label}
     orig_side = getattr(tokenizer, "padding_side", "right")
@@ -759,7 +759,10 @@ def run_mcqa_suite(
             prompts, return_tensors="pt", padding=True, truncation=True, max_length=1024
         )
         enc = {k: v.to(first_dev) for k, v in enc.items()}
-        logits = model(**enc, use_cache=False).logits[:, -1, :].float()
+        try:
+            logits = model(**enc, use_cache=False, logits_to_keep=1).logits[:, -1, :].float()
+        except TypeError:
+            logits = model(**enc, use_cache=False).logits[:, -1, :].float()
         lps = nnf.log_softmax(logits, dim=-1)
         preds: list[str] = []
         for bi, labels in enumerate(label_lists):
@@ -1285,13 +1288,13 @@ def main() -> None:
     else:
         log(
             f"Loading upstream 128E teacher with auto GPU/CPU dispatch "
-            f"(VRAM={props.total_memory / 1e9:.1f} GB < 60 GB; max_memory 35GiB GPU + 78GiB CPU)..."
+            f"(VRAM={props.total_memory / 1e9:.1f} GB < 60 GB; max_memory 30GiB GPU + 78GiB CPU)..."
         )
         teacher = AutoModelForMultimodalLM.from_pretrained(
             str(UPSTREAM_DIR),
             dtype=torch.bfloat16,
             device_map="auto",
-            max_memory={0: "35GiB", "cpu": "78GiB"},
+            max_memory={0: "30GiB", "cpu": "78GiB"},
             trust_remote_code=True,
         )
     teacher.eval()
