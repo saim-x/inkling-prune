@@ -235,9 +235,12 @@ class QuantizedInkling2Experts(nn.Module):
     """Differentiable GGUF-backed replacement for HF `Inkling2LoopExperts`.
 
     Stores packed `uint8` GGML blocks for `ffn_gate_up_exps.weight` and `ffn_down_exps.weight`,
-    dequantizing ONLY routed active experts on the fly with exact gradients into super-block
-    scales `d_mult` (and optional NVFP4 F32 per-expert outer scales `*.scale`).
+    dequantizing ONLY routed active experts on the fly with exact gradients into dimensionless
+    multiplicative super-block scales `d_mult` and optional F32 per-expert outer scales `*.scale`.
     """
+
+    init_gate_up_outer_scale: torch.Tensor | None
+    init_down_outer_scale: torch.Tensor | None
 
     def __init__(
         self,
@@ -262,20 +265,47 @@ class QuantizedInkling2Experts(nn.Module):
         self.down_nvfp4_scale_name = down_nvfp4_scale_name
 
         if gate_up_nvfp4_scale is not None:
-            self.gate_up_nvfp4_scale: nn.Parameter | None = nn.Parameter(
-                gate_up_nvfp4_scale.detach().clone().float(),
+            init_gu = gate_up_nvfp4_scale.detach().clone().float()
+            self.register_buffer("init_gate_up_outer_scale", init_gu, persistent=False)
+            self.gate_up_outer_mult: nn.Parameter | None = nn.Parameter(
+                torch.ones_like(init_gu, dtype=torch.float32),
                 requires_grad=tune_nvfp4_outer_scales,
             )
         else:
-            self.register_parameter("gate_up_nvfp4_scale", None)
+            self.init_gate_up_outer_scale = None
+            self.register_parameter("gate_up_outer_mult", None)
 
         if down_nvfp4_scale is not None:
-            self.down_nvfp4_scale: nn.Parameter | None = nn.Parameter(
-                down_nvfp4_scale.detach().clone().float(),
+            init_dn = down_nvfp4_scale.detach().clone().float()
+            self.register_buffer("init_down_outer_scale", init_dn, persistent=False)
+            self.down_outer_mult: nn.Parameter | None = nn.Parameter(
+                torch.ones_like(init_dn, dtype=torch.float32),
                 requires_grad=tune_nvfp4_outer_scales,
             )
         else:
-            self.register_parameter("down_nvfp4_scale", None)
+            self.init_down_outer_scale = None
+            self.register_parameter("down_outer_mult", None)
+
+    @property
+    def gate_up_nvfp4_scale(self) -> torch.Tensor | None:
+        if self.gate_up_outer_mult is None or self.init_gate_up_outer_scale is None:
+            return None
+        return self.init_gate_up_outer_scale * self.gate_up_outer_mult
+
+    @property
+    def down_nvfp4_scale(self) -> torch.Tensor | None:
+        if self.down_outer_mult is None or self.init_down_outer_scale is None:
+            return None
+        return self.init_down_outer_scale * self.down_outer_mult
+
+    @torch.no_grad()
+    def clamp_outer_scales_(self, max_ratio: float = 3.0) -> None:
+        if max_ratio <= 0.0:
+            return
+        if self.gate_up_outer_mult is not None:
+            self.gate_up_outer_mult.data.clamp_(0.05, max_ratio)
+        if self.down_outer_mult is not None:
+            self.down_outer_mult.data.clamp_(0.05, max_ratio)
 
     def forward(
         self,
@@ -290,6 +320,9 @@ class QuantizedInkling2Experts(nn.Module):
             )
             expert_hit = torch.greater(expert_mask.sum(dim=(-1, -2)), 0).nonzero()
 
+        gu_outer = self.gate_up_nvfp4_scale
+        dn_outer = self.down_nvfp4_scale
+
         for e_tensor in expert_hit:
             e_id = int(e_tensor[0].item())
             if e_id == self.num_experts:
@@ -298,13 +331,13 @@ class QuantizedInkling2Experts(nn.Module):
             current_state = hidden_states[token_idx].float()
 
             w13_e = self.gate_up_q.dequantize_expert(e_id)
-            if self.gate_up_nvfp4_scale is not None:
-                w13_e = w13_e * self.gate_up_nvfp4_scale[e_id]
+            if gu_outer is not None:
+                w13_e = w13_e * gu_outer[e_id]
             h_act = self._apply_gate(nnf.linear(current_state, w13_e))
 
             w2_e = self.down_q.dequantize_expert(e_id)
-            if self.down_nvfp4_scale is not None:
-                w2_e = w2_e * self.down_nvfp4_scale[e_id]
+            if dn_outer is not None:
+                w2_e = w2_e * dn_outer[e_id]
             y_e = nnf.linear(h_act.float(), w2_e)
 
             weighted_y = y_e * top_k_weights[token_idx, top_k_pos, None].float()
