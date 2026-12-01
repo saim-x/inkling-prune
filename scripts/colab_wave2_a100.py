@@ -381,10 +381,10 @@ def build_heldout_eval_items(
             None,
             "train",
             "output",
-            32,
+            60,
             dec,
             skip_n=2500,  # strictly disjoint from calibration (0..700) and healing (700..1500)
-            min_chars=400,
+            min_chars=1500,
         )
         added = 0
         for txt in code_texts:
@@ -1195,25 +1195,16 @@ def main() -> None:
         )
     else:
         log(
-            f"Loading upstream 128E teacher with Loop-Core-pinned GPU/CPU dispatch "
-            f"(VRAM={props.total_memory / 1e9:.1f} GB < 60 GB; layers 3..17 100% on cuda:0)..."
+            f"Loading upstream 128E teacher with auto GPU/CPU dispatch "
+            f"(VRAM={props.total_memory / 1e9:.1f} GB < 60 GB; max_memory 35GiB GPU + 78GiB CPU)..."
         )
-        try:
-            teacher = AutoModelForMultimodalLM.from_pretrained(
-                str(UPSTREAM_DIR),
-                dtype=torch.bfloat16,
-                device_map=build_a100_40gb_loop_pinned_device_map(),
-                trust_remote_code=True,
-            )
-        except Exception as e:
-            log(f"  [WARN] Pinned device_map fallback to auto ({e})")
-            teacher = AutoModelForMultimodalLM.from_pretrained(
-                str(UPSTREAM_DIR),
-                dtype=torch.bfloat16,
-                device_map="auto",
-                max_memory={0: "35GiB", "cpu": "78GiB"},
-                trust_remote_code=True,
-            )
+        teacher = AutoModelForMultimodalLM.from_pretrained(
+            str(UPSTREAM_DIR),
+            dtype=torch.bfloat16,
+            device_map="auto",
+            max_memory={0: "35GiB", "cpu": "78GiB"},
+            trust_remote_code=True,
+        )
     teacher.eval()
     log(
         f"Loaded 128E teacher in {time.monotonic() - t_load:.1f}s | "
