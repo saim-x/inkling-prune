@@ -19,6 +19,8 @@ tags:
 
 Loop-Aware Mixed-Precision GGUF (`LA-Q4_Mix`) and standard quantizations of [`saimcodes/Inkling-2-Mini-LA-REAP-64E`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E), built to run **100% inside 12 GB VRAM (RTX 3060) with < 3 GB host RAM, vision intact (`mmproj-F16.gguf`), and DSpark speculative decoding unlocked**.
 
+> **Looking for code/tool specialization & fastest RTX 3060 DSpark (`54.0 tok/s` mean / `61.9 tok/s` edit)?** See [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF).
+
 - **Native Safetensors Weights:** [`saimcodes/Inkling-2-Mini-LA-REAP-64E`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E)
 - **Code & Reproduction Toolkit:** [`inkling-prune`](https://github.com/saim-x/inkling-prune)
 - **Author:** Muhammad Saim (`x_aci@hotmail.com`)
@@ -27,8 +29,8 @@ Loop-Aware Mixed-Precision GGUF (`LA-Q4_Mix`) and standard quantizations of [`sa
 
 | File | Quantization | Size | Recommended Hardware |
 | --- | --- | --- | --- |
-| `Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf` | `LA-Q4_Mix` | 8.86 GB | RTX 3060 12 GB — Loop-Aware 4/5-bit precision mix (100% VRAM + Vision + DSpark) |
 | `Inkling-2-Mini-LA-REAP-64E-IQ4_XS.gguf` | `IQ4_XS` | 7.74 GB | Windows 11 RTX 3060 12 GB Recommended (50.9 tok/s DSpark, 1.29 GB RAM, 3.01 s/step SoM) |
+| `Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf` | `LA-Q4_Mix` | 8.86 GB | RTX 3060 12 GB — Loop-Aware 4/5-bit precision mix (100% VRAM + Vision + DSpark) |
 | `Inkling-2-Mini-LA-REAP-64E-Q4_K_M.gguf` | `Q4_K_M` | 9.31 GB | 12-16 GB VRAM (Standard uniform 4-bit K-quant) |
 | `Inkling-2-Mini-LA-REAP-64E-Q8_0.gguf` | `Q8_0` | 14.81 GB | 24 GB VRAM (8-bit quality reference) |
 | `mmproj-F16.gguf` | Vision Projector (F16) | 0.639 GB | Companion file |
@@ -39,13 +41,13 @@ Loop-Aware Mixed-Precision GGUF (`LA-Q4_Mix`) and standard quantizations of [`sa
 
 ```bash
 hf download saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF \
-  Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf \
+  Inkling-2-Mini-LA-REAP-64E-IQ4_XS.gguf \
   mmproj-F16.gguf \
   dspark-Inkling-2-Mini-Q8_0.gguf \
   --local-dir ./models
 
 llama-server \
-  -m ./models/Inkling-2-Mini-LA-REAP-64E-LA-Q4_Mix.gguf \
+  -m ./models/Inkling-2-Mini-LA-REAP-64E-IQ4_XS.gguf \
   --mmproj ./models/mmproj-F16.gguf \
   --model-draft ./models/dspark-Inkling-2-Mini-Q8_0.gguf \
   --spec-type draft-dspark --spec-draft-n-max 2 -ngld 99 \
@@ -54,7 +56,7 @@ llama-server \
   --cache-ram 0 --jinja --port 8080
 ```
 
-> **Windows 11 12 GB Headroom Tip:** On Windows 11 desktops (~550 MiB OS VRAM overhead), swapping `LA-Q4_Mix` (`8.86 GB`) for **`IQ4_XS` (`7.74 GB`)** cuts total GPU VRAM to `11,780 MiB` (`≤ 11,234 MiB` server allocation) with `mmproj-F16` + DSpark active, raises DSpark throughput to **`50.94 tok/s`** (`58.0 tok/s` code editing, `55.3%` acceptance), keeps Host RAM at **`1.29 GB`**, and achieves **`5/5 (100%)` Set-of-Marks vision @ `3.01 s/step`**.
+> **Windows 11 12 GB Headroom Tip:** On Windows 11 desktops (~550 MiB OS VRAM overhead), swapping `LA-Q4_Mix` (`8.86 GB`) for **`IQ4_XS` (`7.74 GB`)** cuts total GPU VRAM to `11,780 MiB` (`<= 11,234 MiB` server allocation) with `mmproj-F16` + DSpark active, raises DSpark throughput to **`50.94 tok/s`** (`58.0 tok/s` code editing, `55.3%` acceptance), keeps Host RAM at **`1.29 GB`**, and achieves **`5/5 (100%)` Set-of-Marks vision @ `3.01 s/step`**.
 
 ## Verified Evaluation & Telemetry
 
@@ -127,7 +129,7 @@ llama-server \
 
 ## Honest Limitations
 
-- Compare the `v1.0.1` head-to-head table above before choosing between **pruned 4-bit (`LA-REAP-64E-IQ4_XS`, `7.74 GB`)** and **unpruned 2-bit (`UD-IQ2_XXS`, `8.49 GB`)**: `UD-IQ2_XXS` retains higher encyclopedic trivia (`ARC-C 94.4%`, `MMLU-Pro 33.5%`, `GSM8K 93.3%`, raw pixel `coords 5/5`), while `LA-REAP-64E-IQ4_XS` wins on direct non-reasoning coding (`HumanEval --reasoning-budget 0`: `50.0%` vs `44.0%`), DSpark acceptance (`55.3%` vs `48.2%`), peak throughput (`50.94` vs `50.37 tok/s`), and tighter 12 GB VRAM / 16 GB RAM headroom (`-543` to `-671 MiB` VRAM, `1.07-1.29 GB` Host RSS).
+- Compare the verified head-to-head tables above before choosing between **pruned 4-bit (`LA-REAP-64E` / `LA-REAP-64E-Coder`, `7.74-8.86 GB`)** and **unpruned 2-bit (`UD-IQ2_XXS`, `8.49 GB`)**: on this mid-training-pruned MoE (`384 -> 128`), `UD-IQ2_XXS` retains higher accuracy across encyclopedic trivia (`ARC-C 94.4%`, `MMLU-Pro 33.5%`, `GSM8K 93.3%`, raw pixel `coords 5/5`) and native `effort=0` coding (`88.4%` HumanEval-164), while `LA-REAP-64E` / `64E-Coder` wins on DSpark acceptance (`55.3-66.0%` vs `48.2%`), peak RTX 3060 12 GB throughput (`50.9-54.0 tok/s` mean, `61.9 tok/s` code editing), tighter 12 GB VRAM headroom (`-543` to `-784 MiB` lower VRAM, 64K ctx in `10.4 GB`), and native `NVFP4/MXFP8` safetensors serving.
 - Always pass `-np 1 -lm none` on 16 GB RAM Windows systems to avoid Windows `mmap` working-set inflation (~9.7 GB -> ~1.3 GB).
 
 ## License & Attribution
