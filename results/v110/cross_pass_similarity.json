@@ -1,0 +1,98 @@
+{
+  "6": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.16363636363636364,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.16363636363636364,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "7": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.10344827586206896,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.10344827586206896,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "8": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.2549019607843137,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.2549019607843137,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "9": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.18518518518518517,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.18518518518518517,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "10": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.18518518518518517,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.18518518518518517,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "11": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.16363636363636364,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.16363636363636364,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "12": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.18518518518518517,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.18518518518518517,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "13": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.20754716981132076,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.20754716981132076,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "14": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.14285714285714285,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.14285714285714285,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "15": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 0.12280701754385964,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 0.12280701754385964,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "16": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 1.0,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 1.0,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  },
+  "17": {
+    "cos_p0_p1": 0.0,
+    "jaccard_top32_p0_p1": 1.0,
+    "cos_p0_p2": 0.0,
+    "jaccard_top32_p0_p2": 1.0,
+    "cos_p1_p2": 0.0,
+    "jaccard_top32_p1_p2": 1.0
+  }
+}
