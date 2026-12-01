@@ -228,6 +228,7 @@ def _native_completion(
     *,
     effort: str,
     n_predict: int,
+    json_schema: dict[str, Any] | None = None,
 ) -> tuple[str, bool]:
     """Call /completion with Inkling 2 Mini's exact chat_template.jinja effort tokens.
 
@@ -248,15 +249,15 @@ def _native_completion(
             f"<|message_user|><|content_text|>{user_msg}<|end_message|>"
         )
         stops = ["<|content_model_end_sampling|>"]
-    data = _post_json(
-        f"{base_url}/completion",
-        {
-            "prompt": prompt,
-            "n_predict": n_predict,
-            "temperature": 0.0,
-            "stop": stops,
-        },
-    )
+    payload: dict[str, Any] = {
+        "prompt": prompt,
+        "n_predict": n_predict,
+        "temperature": 0.0,
+        "stop": stops,
+    }
+    if json_schema is not None:
+        payload["json_schema"] = json_schema
+    data = _post_json(f"{base_url}/completion", payload)
     content = str(data.get("content") or "")
     truncated = str(data.get("stop_type") or "") == "limit"
     return content, truncated
@@ -546,36 +547,27 @@ def eval_gsm8k(
 def eval_tool_calling_100(base_url: str, *, label: str = "tool100") -> dict[str, Any]:
     """Test Tool-Calling JSON Schema Adherence (n=100): unconstrained vs native json_schema grammar."""
     prompts = generate_tool_call_prompts(100)
-    tool_schema_rf = {
-        "type": "json_schema",
-        "json_schema": {
-            "name": "tool_call",
-            "strict": True,
-            "schema": {
-                "type": "object",
-                "properties": {
-                    "tool": {"type": "string"},
-                    "arguments": {"type": "object"},
-                },
-                "required": ["tool", "arguments"],
-                "additionalProperties": False,
-            },
+    tool_schema: dict[str, Any] = {
+        "type": "object",
+        "properties": {
+            "tool": {"type": "string"},
+            "arguments": {"type": "object"},
         },
+        "required": ["tool", "arguments"],
+        "additionalProperties": False,
     }
     u_json = u_schema = g_json = g_schema = 0
     for idx, item in enumerate(prompts):
         for constrained in (False, True):
-            payload: dict[str, Any] = {
-                "model": "inkling2",
-                "temperature": 0.0,
-                "max_tokens": 256,
-                "messages": [{"role": "user", "content": item["prompt"]}],
-            }
-            if constrained:
-                payload["response_format"] = tool_schema_rf
             try:
-                data = _post_json(f"{base_url}/v1/chat/completions", payload)
-                rep = (data["choices"][0]["message"].get("content") or "").strip()
+                raw, _ = _native_completion(
+                    base_url,
+                    item["prompt"],
+                    effort="none",
+                    n_predict=256,
+                    json_schema=tool_schema if constrained else None,
+                )
+                rep = raw.strip()
                 oj, os_ok = validate_tool_call_response(
                     rep, item["expected_tool"], item["required_args"]
                 )
@@ -618,7 +610,7 @@ def eval_vision_dspark_smoke(
         port=port,
         n_parallel=1,
         ctx_size=8192,
-        reasoning_budget=0,
+        reasoning_budget=None,
         mmproj_gguf=mmproj_gguf,
         dspark_gguf=dspark_gguf,
         draft_max=2,
@@ -631,7 +623,7 @@ def eval_vision_dspark_smoke(
         payload = {
             "model": "inkling2",
             "temperature": 0.0,
-            "max_tokens": 160,
+            "max_tokens": 1536,
             "messages": [
                 {
                     "role": "user",
@@ -831,31 +823,34 @@ def main() -> None:
                 check=True,
                 env=env,
             )
-        imatrix_txt = build_imatrix_corpus(
-            work_dir / "imatrix_corpus.txt", coder_bias=(args.variant == "64e_coder")
-        )
         imatrix_gguf = rel_dir / "imatrix.gguf"
-        log("Computing custom imatrix.gguf on CUDA L4 (100% VRAM on Q8_0) ...")
-        subprocess.run(
-            [
-                str(exe_dir / "llama-imatrix"),
-                "-m",
-                str(q8_gguf),
-                "-f",
-                str(imatrix_txt),
-                "-o",
-                str(imatrix_gguf),
-                "--chunks",
-                "80",
-                "-c",
-                "512",
-                "-ngl",
-                "99",
-            ],
-            check=True,
-            env=env,
-        )
-        log(f"imatrix.gguf ready: {imatrix_gguf.stat().st_size / 1e6:.2f} MB")
+        if not imatrix_gguf.exists() or imatrix_gguf.stat().st_size < 1_000_000:
+            imatrix_txt = build_imatrix_corpus(
+                work_dir / "imatrix_corpus.txt", coder_bias=(args.variant == "64e_coder")
+            )
+            log("Computing custom imatrix.gguf on CUDA L4 (100% VRAM on Q8_0) ...")
+            subprocess.run(
+                [
+                    str(exe_dir / "llama-imatrix"),
+                    "-m",
+                    str(q8_gguf),
+                    "-f",
+                    str(imatrix_txt),
+                    "-o",
+                    str(imatrix_gguf),
+                    "--chunks",
+                    "80",
+                    "-c",
+                    "512",
+                    "-ngl",
+                    "99",
+                ],
+                check=True,
+                env=env,
+            )
+            log(f"imatrix.gguf ready: {imatrix_gguf.stat().st_size / 1e6:.2f} MB")
+        else:
+            log(f"Reusing existing imatrix.gguf: {imatrix_gguf.stat().st_size / 1e6:.2f} MB")
 
         # 4. Quantize remaining GGUF ladder & verify greedy sanity on EVERY quant
         for r_name in spec["recipes"]:
@@ -874,9 +869,9 @@ def main() -> None:
             san = run_llama_cli_sanity(
                 exe_dir / "llama-cli",
                 out_gguf,
-                prompt=DEFAULT_GREEDY_PROMPTS[2][0],
-                expected_anchors=DEFAULT_GREEDY_PROMPTS[2][1],
-                n_predict=384,
+                prompt=DEFAULT_GREEDY_PROMPTS[0][0],
+                expected_anchors=DEFAULT_GREEDY_PROMPTS[0][1],
+                n_predict=1536,
                 n_gpu_layers=99,
             )
             quant_report["quants"][r_name] = {
@@ -887,7 +882,10 @@ def main() -> None:
                 "sanity_check": san.to_dict(),
             }
             log(f"  Verified {out_gguf.name}: {size_gb:.2f} GB | sanity_passed={san.passed}")
-            assert san.passed, f"Greedy sanity failed on {out_gguf.name}: {san.reasons}"
+            assert san.passed, (
+                f"Greedy sanity failed on {out_gguf.name}: {san.reasons} | "
+                f"preview={san.sample_output[:400]!r}"
+            )
 
         # Free ~28 GB BF16 intermediate & safetensors dir before baseline downloads
         bf16_gguf.unlink(missing_ok=True)
