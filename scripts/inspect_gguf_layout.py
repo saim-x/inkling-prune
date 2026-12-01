@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 import gguf
+import numpy as np
 
 # Ground-truth GGML type table matching llama.cpp b12818 (`ggml-base.dll`):
 # type_id -> (name, block_size, type_size_bytes)
@@ -425,6 +426,29 @@ def compare_tensor_hashes(
             "sha256_a": ha[:16],
             "sha256_b": hb[:16],
         }
+        if name == "output.weight" and ta.type_name == "IQ4_XS" and tb.type_name == "IQ4_XS":
+            sample_blocks = min(50000, ta.n_bytes // 136)
+            with hdr_a.path.open("rb") as fa, hdr_b.path.open("rb") as fb:
+                fa.seek(ta.abs_offset)
+                fb.seek(tb.abs_offset)
+                ra = np.frombuffer(fa.read(sample_blocks * 136), dtype=np.uint8).reshape(sample_blocks, 136)
+                rb = np.frombuffer(fb.read(sample_blocks * 136), dtype=np.uint8).reshape(sample_blocks, 136)
+            da = ra[:, 0:2].view(np.float16).astype(np.float32).ravel()
+            db = rb[:, 0:2].view(np.float16).astype(np.float32).ravel()
+            mask = np.abs(da) > 1e-7
+            ratio = db[mask] / da[mask]
+            out[name]["iq4_xs_field_audit"] = {
+                "sample_blocks": int(sample_blocks),
+                "d_bytes_identical": bool(np.array_equal(ra[:, 0:2], rb[:, 0:2])),
+                "d_pct_blocks_changed": round(100.0 * float(np.mean(np.any(ra[:, 0:2] != rb[:, 0:2], axis=1))), 2),
+                "scales_h_identical": bool(np.array_equal(ra[:, 2:4], rb[:, 2:4])),
+                "scales_l_identical": bool(np.array_equal(ra[:, 4:8], rb[:, 4:8])),
+                "qs_payload_identical": bool(np.array_equal(ra[:, 8:136], rb[:, 8:136])),
+                "d_ratio_mean": round(float(np.mean(ratio)), 5),
+                "d_ratio_std": round(float(np.std(ratio)), 5),
+                "d_ratio_p1": round(float(np.percentile(ratio, 1)), 4),
+                "d_ratio_p99": round(float(np.percentile(ratio, 99)), 4),
+            }
     return out
 
 
