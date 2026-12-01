@@ -1,0 +1,93 @@
+{
+  "mode": "som",
+  "viewport": [
+    1280,
+    800
+  ],
+  "tasks_total": 5,
+  "tasks_passed": 5,
+  "pass_rate": 1.0,
+  "mean_seconds_per_step": 2.795,
+  "outcomes": [
+    {
+      "task_id": "task1_checkout_btn",
+      "passed": true,
+      "pred_x": null,
+      "pred_y": null,
+      "pred_id": 2,
+      "target_id": 2,
+      "target_box": [
+        161.5,
+        116.0,
+        326.578125,
+        159.0
+      ],
+      "elapsed_s": 3.697,
+      "raw_reply": "{\"id\": 2}"
+    },
+    {
+      "task_id": "task2_settings_toggle",
+      "passed": true,
+      "pred_x": null,
+      "pred_y": null,
+      "pred_id": 1,
+      "target_id": 1,
+      "target_box": [
+        268.0,
+        156.0,
+        380.921875,
+        195.0
+      ],
+      "elapsed_s": 2.607,
+      "raw_reply": "{\"id\": 1}"
+    },
+    {
+      "task_id": "task3_export_report",
+      "passed": true,
+      "pred_x": null,
+      "pred_y": null,
+      "pred_id": 2,
+      "target_id": 2,
+      "target_box": [
+        1119.59375,
+        40.0,
+        1242.0,
+        75.0
+      ],
+      "elapsed_s": 2.536,
+      "raw_reply": "{\"id\": 2}"
+    },
+    {
+      "task_id": "task4_modal_confirm",
+      "passed": true,
+      "pred_x": null,
+      "pred_y": null,
+      "pred_id": 2,
+      "target_id": 2,
+      "target_box": [
+        586.859375,
+        251.4375,
+        716.9375,
+        286.4375
+      ],
+      "elapsed_s": 2.79,
+      "raw_reply": "{\"id\": 2}"
+    },
+    {
+      "task_id": "task5_nav_deploy",
+      "passed": true,
+      "pred_x": null,
+      "pred_y": null,
+      "pred_id": 4,
+      "target_id": 4,
+      "target_box": [
+        348.0,
+        177.0,
+        508.9375,
+        220.0
+      ],
+      "elapsed_s": 2.345,
+      "raw_reply": "{\"id\": 4}"
+    }
+  ]
+}
