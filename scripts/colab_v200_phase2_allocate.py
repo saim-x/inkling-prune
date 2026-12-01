@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import psutil
 import torch
 import torch.nn as nn
 import torch.nn.functional as nnf
@@ -49,7 +50,7 @@ from scripts.colab_wave2_a100 import (
     build_decontaminator,
     get_llm_layers,
 )
-from scripts.colab_wave2_gguf_l4 import setup_llama_toolchain
+from scripts.colab_wave2_gguf_l4 import _native_completion, setup_llama_toolchain
 from transformers import AutoModelForMultimodalLM, AutoProcessor
 
 from inkling_prune.arch.inkling2 import LoopPassTracker, load_inkling2_spec
@@ -69,7 +70,10 @@ from inkling_prune.quant.allocator import (
     tensor_quant_bytes,
 )
 from inkling_prune.quant.gguf_blocks import index_gguf_file
-from inkling_prune.quant.inkling2_adapter import load_gguf_weights_into_hf_inkling2
+from inkling_prune.quant.inkling2_adapter import (
+    attach_gguf_scales_to_hf_inkling2,
+    load_gguf_weights_into_hf_inkling2,
+)
 
 WORK_ROOT = Path("/content/v200_phase2")
 UPSTREAM_DIR = Path("/content/upstream_inkling2")
@@ -129,6 +133,100 @@ def sample_ood_perfectblend_prompts(n: int = 64, seed: int = 2026) -> list[dict[
     ]
     assert len(selected) == n, f"Expected {n} OOD prompts, got {len(selected)}"
     return selected
+
+
+def _wait_for_llama_server(base_url: str, timeout_s: float = 240.0) -> None:
+    import urllib.request
+
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            with urllib.request.urlopen(f"{base_url}/health", timeout=5) as resp:
+                if resp.status == 200:
+                    return
+        except Exception:
+            pass
+        time.sleep(2.0)
+    raise TimeoutError(f"llama-server did not become healthy at {base_url} within {timeout_s}s")
+
+
+def generate_teacher_ood_replies_via_llama(
+    llama_bin_dir: Path,
+    base_auto_gguf: Path,
+    processor: Any,
+    ood_prompts: list[dict[str, Any]],
+    *,
+    max_new_tokens: int = 256,
+) -> list[dict[str, Any]]:
+    """Generate greedy OOD replies 100% on GPU via `llama-server` on lossless `base_auto.gguf`."""
+    tok = processor.tokenizer
+    port = 8096
+    base_url = f"http://127.0.0.1:{port}"
+    log_p = WORK_ROOT / "llama_teacher_ood.log"
+    cmd = [
+        str(llama_bin_dir / "llama-server"),
+        "-m",
+        str(base_auto_gguf),
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(port),
+        "-ngl",
+        "99",
+        "-c",
+        "4096",
+        "-np",
+        "1",
+        "-ctk",
+        "q8_0",
+        "-ctv",
+        "q8_0",
+    ]
+    log(f"Starting llama-server on lossless {base_auto_gguf.name} for fast GPU OOD reply generation...")
+    replies: list[dict[str, Any]] = []
+    t0 = time.monotonic()
+    with log_p.open("w", encoding="utf-8") as fh:
+        proc = subprocess.Popen(cmd, stdout=fh, stderr=subprocess.STDOUT)
+        try:
+            _wait_for_llama_server(base_url, timeout_s=300.0)
+            for i, item in enumerate(ood_prompts):
+                reply_text, _ = _native_completion(
+                    base_url,
+                    item["prompt"],
+                    effort="none",
+                    n_predict=max_new_tokens,
+                )
+                prompt_str = (
+                    "<|message_system|><|content_text|>Thinking effort level: 0<|end_message|>"
+                    f"<|message_user|><|content_text|>{item['prompt']}<|end_message|>"
+                    "<|message_model|><|content_text|>"
+                )
+                prompt_ids = tok.encode(prompt_str, add_special_tokens=False)[:1024]
+                reply_ids = tok.encode(reply_text, add_special_tokens=False)[:max_new_tokens]
+                if not reply_ids:
+                    reply_ids = [int(tok.eos_token_id or 2)]
+                replies.append(
+                    {
+                        **item,
+                        "prompt_len": len(prompt_ids),
+                        "reply_len": len(reply_ids),
+                        "full_ids": prompt_ids + reply_ids,
+                        "reply_text": reply_text,
+                    }
+                )
+                if (i + 1) % 8 == 0 or (i + 1) == len(ood_prompts):
+                    log(
+                        f"  Generated teacher OOD replies (GPU): {i + 1}/{len(ood_prompts)} "
+                        f"(last_reply={len(reply_ids)} tok, {time.monotonic() - t0:.1f}s)"
+                    )
+        finally:
+            proc.terminate()
+            try:
+                proc.wait(timeout=15)
+            except Exception:
+                proc.kill()
+            time.sleep(2.0)
+    return replies
 
 
 @torch.no_grad()
@@ -285,7 +383,7 @@ def build_eval_teacher_cache(
 
 
 def _load_inkling2_model(model_dir: Path) -> nn.Module:
-    """Load Inkling-2-Mini cleanly on either A100 80 GB (all GPU) or A100 40 GB (auto GPU/CPU)."""
+    """Load Inkling-2-Mini cleanly on A100 80 GB, A100 40 GB, or L4 24 GB."""
     assert torch.cuda.is_available(), "CUDA NOT AVAILABLE!"
     props = torch.cuda.get_device_properties(0)
     if props.total_memory >= 60e9:
@@ -297,15 +395,21 @@ def _load_inkling2_model(model_dir: Path) -> nn.Module:
             trust_remote_code=True,
         )
     else:
+        gpu_gib = max(14, int(props.total_memory / (1024**3)) - 4)
+        avail_ram_gib = int(psutil.virtual_memory().available / (1024**3))
+        cpu_gib = max(36, avail_ram_gib - 6)
+        offload_dir = WORK_ROOT / "hf_offload"
+        offload_dir.mkdir(parents=True, exist_ok=True)
         log(
             f"Loading Inkling-2-Mini with auto GPU/CPU dispatch on {props.name} "
-            f"({props.total_memory / 1e9:.1f} GB; max_memory 30GiB GPU + 78GiB CPU)..."
+            f"(VRAM={props.total_memory / 1e9:.1f} GB -> {gpu_gib}GiB GPU + {cpu_gib}GiB CPU)..."
         )
         m = AutoModelForMultimodalLM.from_pretrained(
             str(model_dir),
             dtype=torch.bfloat16,
             device_map="auto",
-            max_memory={0: "30GiB", "cpu": "78GiB"},
+            max_memory={0: f"{gpu_gib}GiB", "cpu": f"{cpu_gib}GiB"},
+            offload_folder=str(offload_dir),
             trust_remote_code=True,
         )
     m.eval()
@@ -764,26 +868,47 @@ def main() -> None:
     # 2. Sample OOD prompts + build 13-gram decontaminator
     ood_prompts = sample_ood_perfectblend_prompts(n=args.n_ood, seed=2026)
     dec = build_v200_decontaminator([x["prompt"] for x in ood_prompts])
-
-    # 3. Load original 128E teacher (handles both A100 80 GB and A100 40 GB cleanly)
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
-    model = _load_inkling2_model(UPSTREAM_DIR)
 
-    # 4. Generate original teacher OOD replies & cache top-256 teacher logprobs
-    ood_replies = generate_teacher_ood_replies(model, processor, ood_prompts, max_new_tokens=256)
-    (WORK_ROOT / "ood_eval_prompts_and_replies.json").write_text(
-        json.dumps(ood_replies, indent=2) + "\n", encoding="utf-8"
-    )
+    # 3. Convert upstream -> base_auto.gguf FIRST so we can generate 64 OOD teacher replies
+    #    100% on GPU (even on L4 24 GB!) and build multimodal imatrix before loading 52 GB HF teacher!
+    out_dir = WORK_ROOT / "release_staging"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
+    if not base_auto_gguf.exists():
+        log("Converting upstream Inkling-2-Mini -> base_auto.gguf (--outtype auto)...")
+        subprocess.run(
+            [sys.executable, str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+            check=True,
+        )
+
+    ood_replies_path = WORK_ROOT / "ood_eval_prompts_and_replies.json"
+    if ood_replies_path.exists():
+        ood_replies = json.loads(ood_replies_path.read_text(encoding="utf-8"))
+        log(f"Reusing cached {len(ood_replies)} teacher OOD replies from {ood_replies_path}")
+    else:
+        ood_replies = generate_teacher_ood_replies_via_llama(
+            llama_bin_dir, base_auto_gguf, processor, ood_prompts, max_new_tokens=256
+        )
+        ood_replies_path.write_text(json.dumps(ood_replies, indent=2) + "\n", encoding="utf-8")
+
+    # 4. Load original 128E teacher -> cache top-256 teacher logprobs + profile Loop-Aware/Vision sensitivity
+    model = _load_inkling2_model(UPSTREAM_DIR)
     teacher_cache = build_eval_teacher_cache(
         model, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
     )
 
-    # 5. Profile Loop-Aware + Multimodal Vision sensitivity & run MCKP allocations + ablations
     weighting = LoopAwareWeightingConfig(
         loop_aware=True, vision_aware=True, pass_compounding_gamma=1.35, vision_alpha=0.25
     )
     sens_items, prof_diag = profile_real_inkling2_sensitivity(
-        model, processor, dec, WORK_ROOT / "prof_images", weighting=weighting
+        model,
+        processor,
+        dec,
+        WORK_ROOT / "prof_images",
+        weighting=weighting,
+        n_text_per_domain=25,
+        n_vision=30,
     )
 
     total_params = 26_070_000_000
@@ -849,26 +974,29 @@ def main() -> None:
         f"vision-aware vs text-only changed {len(alloc_report['vision_aware_vs_text_only_diffs'])}/48."
     )
 
-    # Free GPU memory temporarily during convert + imatrix + quantize
+    # Verify cosine alignment of our GGUF loader on Unsloth UD-IQ2_XXS while original weights are loaded
+    log("Verifying exact GGUF->HF tensor layout alignment (cosine check on Unsloth UD-IQ2_XXS)...")
+    cos_audit = load_gguf_weights_into_hf_inkling2(
+        model,
+        ref_files["unsloth_ud_iq2_xxs"],
+        verify_against_current=True,
+        min_cosine_threshold=0.75,
+    )
+    log(
+        f"  Layout verification PASSED: {cos_audit['matched_count']} tensors | "
+        f"min_cos={cos_audit['min_cosine']} | mean_cos={cos_audit['mean_cosine']}"
+    )
+
+    # Free 52 GB BF16 model before running imatrix + quantize
     del model
     gc.collect()
     torch.cuda.empty_cache()
 
-    # 6. Convert upstream -> base_auto.gguf + build decontaminated multimodal imatrix + quantize base GGUFs
-    out_dir = WORK_ROOT / "release_staging"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
-    if not base_auto_gguf.exists():
-        log("Converting upstream Inkling-2-Mini -> base_auto.gguf (--outtype auto)...")
-        subprocess.run(
-            [sys.executable, str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
-            check=True,
-        )
-
+    # 5. Build decontaminated multimodal imatrix + quantize LA-Quant base GGUFs
     imatrix_txt = build_multimodal_imatrix_corpus(WORK_ROOT / "imatrix_corpus_v200.txt", dec)
     imatrix_gguf = out_dir / "imatrix_multimodal_v200.gguf"
     if not imatrix_gguf.exists():
-        log("Computing multimodal imatrix via llama-imatrix on A100...")
+        log("Computing multimodal imatrix via llama-imatrix on GPU...")
         subprocess.run(
             [
                 str(llama_bin_dir / "llama-imatrix"),
@@ -911,31 +1039,49 @@ def main() -> None:
         rules_file=WORK_ROOT / "tensor_types_2.4bpw.txt",
     )
 
-    # 7. Exact paired held-out OOD KLD & Vision KLD evaluation across all 6 GGUF models
-    log("Reloading HF Inkling-2-Mini skeleton for exact paired OOD KLD evaluation across 6 GGUFs...")
-    eval_model = _load_inkling2_model(UPSTREAM_DIR)
+    # 6. Exact paired held-out OOD KLD & Vision KLD evaluation across all 6 GGUF models
+    #    Load skeleton once via _load_inkling2_model, strip accelerate offload hooks, swap in
+    #    100% GPU-resident QuantizedInkling2Experts (~10.5 GB VRAM -> fits cleanly on L4 24 GB!),
+    #    and reuse that compact skeleton across all 6 GGUF candidates!
+    from accelerate.hooks import remove_hook_from_module
 
     eval_candidates = [
-        ("unsloth_ud_iq2_xxs", ref_files["unsloth_ud_iq2_xxs"], True),
-        ("unsloth_ud_iq1_s", ref_files["unsloth_ud_iq1_s"], False),
-        ("ora_2.6bpw", ref_files["ora_2.6bpw"], False),
-        ("ora_2.4bpw", ref_files["ora_2.4bpw"], False),
-        ("la_quant_2.6bpw_base", la_26_path, False),
-        ("la_quant_2.4bpw_base", la_24_path, False),
+        ("unsloth_ud_iq2_xxs", ref_files["unsloth_ud_iq2_xxs"]),
+        ("unsloth_ud_iq1_s", ref_files["unsloth_ud_iq1_s"]),
+        ("ora_2.6bpw", ref_files["ora_2.6bpw"]),
+        ("ora_2.4bpw", ref_files["ora_2.4bpw"]),
+        ("la_quant_2.6bpw_base", la_26_path),
+        ("la_quant_2.4bpw_base", la_24_path),
     ]
     eval_results: dict[str, Any] = {}
-    load_audits: dict[str, Any] = {}
-    for label, gpath, verify_cos in eval_candidates:
-        log(f"Loading GGUF into HF model for exact KLD eval: {label} ({gpath.name})...")
-        audit = load_gguf_weights_into_hf_inkling2(
+    load_audits: dict[str, Any] = {
+        "layout_cosine_check_unsloth": {k: v for k, v in cos_audit.items() if k != "mapped_tensors"}
+    }
+    eval_model = _load_inkling2_model(UPSTREAM_DIR)
+    remove_hook_from_module(eval_model, recurse=True)
+    for label, gpath in eval_candidates:
+        log(f"Evaluating GGUF 100% GPU-resident via QuantizedInkling2Experts: {label} ({gpath.name})...")
+        matched = attach_gguf_scales_to_hf_inkling2(
             eval_model,
             gpath,
-            verify_against_current=verify_cos,
-            min_cosine_threshold=0.75,
+            tune_lm_head=True,
+            tune_experts=True,
+            tune_nvfp4_outer_scales=False,
+            load_non_tuned_from_gguf=True,
+            expected_match_count=49,
+            device="cuda:0",
         )
-        load_audits[label] = {k: v for k, v in audit.items() if k != "mapped_tensors"}
-        log(f"  Loaded {audit['matched_count']} tensors (min_cos={audit['min_cosine']})")
+        gc.collect()
+        eval_model.to("cuda:0")
+        eval_model.eval()
+        torch.cuda.empty_cache()
+        vram_gb = torch.cuda.memory_allocated() / 1e9
+        log(f"  [{label}] attached {len(matched)} quant tensors | 100% GPU VRAM={vram_gb:.2f} GB")
+        load_audits[label] = {"matched_quant_tensors": len(matched), "vram_gb": round(vram_gb, 2)}
         eval_results[label] = evaluate_model_on_teacher_cache(eval_model, teacher_cache, label=label)
+    del eval_model
+    gc.collect()
+    torch.cuda.empty_cache()
 
     paired = {
         "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(
