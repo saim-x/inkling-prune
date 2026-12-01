@@ -40,9 +40,9 @@ def quantize_tensor_to_q2_0_blocks(weight: torch.Tensor) -> np.ndarray:
         raise ValueError(f"Q2_0 requires numel divisible by 64, got {w.numel()}")
     wb = w.reshape(-1, 64).numpy()
     n_blocks = wb.shape[0]
-    amax = np.max(np.abs(wb), axis=-1, keepdims=True)
-    # Ternary {-1, 0, +1} with threshold 0.5 * amax and least-squares optimal scale
-    q_signed = np.where(np.abs(wb) >= 0.5 * np.maximum(amax, 1e-8), np.sign(wb), 0.0).astype(
+    # MSE-optimal ternary threshold for zero-mean weights: ~0.7 * mean(|w|)
+    thresh = 0.7 * np.mean(np.abs(wb), axis=-1, keepdims=True)
+    q_signed = np.where(np.abs(wb) >= np.maximum(thresh, 1e-8), np.sign(wb), 0.0).astype(
         np.float32
     )
     denom = np.maximum(np.sum(q_signed * q_signed, axis=-1, keepdims=True), 1.0)
