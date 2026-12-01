@@ -1,0 +1,239 @@
+{
+  "variant": "64e_coder",
+  "label": "Inkling-2-Mini-LA-REAP-64E-Coder",
+  "n_keep": 64,
+  "selected_tier": "tier2_lora_r16_step80",
+  "calibration_stats": {
+    "resumed_from_hf": "saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder/saliency_stats_64e_coder.npz",
+    "total_sequences": 600,
+    "domain_counts": {
+      "web_stem": 0,
+      "code_swe": 240,
+      "code_multilang": 120,
+      "reasoning_math": 60,
+      "tool_calling": 120,
+      "vision_ui": 60
+    },
+    "removed_contaminated": 0,
+    "total_tokens": 201379,
+    "vision_tokens": 8640
+  },
+  "tier0_metrics": {
+    "variant_name": "64e_coder_tier0",
+    "num_tokens": 21806,
+    "mean_kld": 1.108064,
+    "top1_agreement": 0.678208,
+    "vision_mean_kld": 5.524412,
+    "vision_top1_agreement": 0.301611,
+    "code_mean_kld": 0.214737,
+    "code_top1_agreement": 0.91524,
+    "code_teacher_perplexity": 1.2921,
+    "code_student_perplexity": 1.5463,
+    "teacher_perplexity": 9.0897,
+    "student_perplexity": 25.0008,
+    "perplexity_delta": 15.9111
+  },
+  "tier1_disk_metrics": {
+    "variant_name": "64e_coder_tier1_disk",
+    "num_tokens": 21806,
+    "mean_kld": 1.091704,
+    "top1_agreement": 0.680776,
+    "vision_mean_kld": 5.510312,
+    "vision_top1_agreement": 0.280381,
+    "code_mean_kld": 0.19613,
+    "code_top1_agreement": 0.922089,
+    "code_teacher_perplexity": 1.2921,
+    "code_student_perplexity": 1.5127,
+    "teacher_perplexity": 9.0897,
+    "student_perplexity": 24.6556,
+    "perplexity_delta": 15.566
+  },
+  "tier2_disk_metrics": {
+    "variant_name": "64e_coder_tier2_s80_disk",
+    "num_tokens": 21806,
+    "mean_kld": 1.084287,
+    "top1_agreement": 0.68073,
+    "vision_mean_kld": 5.50152,
+    "vision_top1_agreement": 0.278184,
+    "code_mean_kld": 0.187855,
+    "code_top1_agreement": 0.922701,
+    "code_teacher_perplexity": 1.2921,
+    "code_student_perplexity": 1.5017,
+    "teacher_perplexity": 9.0897,
+    "student_perplexity": 24.4684,
+    "perplexity_delta": 15.3787
+  },
+  "final_distributional_metrics": {
+    "variant_name": "64e_coder_tier2_s80_disk",
+    "num_tokens": 21806,
+    "mean_kld": 1.084287,
+    "top1_agreement": 0.68073,
+    "vision_mean_kld": 5.50152,
+    "vision_top1_agreement": 0.278184,
+    "code_mean_kld": 0.187855,
+    "code_top1_agreement": 0.922701,
+    "code_teacher_perplexity": 1.2921,
+    "code_student_perplexity": 1.5017,
+    "teacher_perplexity": 9.0897,
+    "student_perplexity": 24.4684,
+    "perplexity_delta": 15.3787
+  },
+  "tier1_curve": [
+    {
+      "step": 0,
+      "variant_name": "64e_coder_tier0",
+      "num_tokens": 21806,
+      "mean_kld": 1.108064,
+      "top1_agreement": 0.678208,
+      "vision_mean_kld": 5.524412,
+      "vision_top1_agreement": 0.301611,
+      "code_mean_kld": 0.214737,
+      "code_top1_agreement": 0.91524,
+      "code_teacher_perplexity": 1.2921,
+      "code_student_perplexity": 1.5463,
+      "teacher_perplexity": 9.0897,
+      "student_perplexity": 25.0008,
+      "perplexity_delta": 15.9111
+    },
+    {
+      "step": 25,
+      "variant_name": "64e_coder_tier1_s25",
+      "num_tokens": 21806,
+      "mean_kld": 1.091533,
+      "top1_agreement": 0.680501,
+      "vision_mean_kld": 5.521754,
+      "vision_top1_agreement": 0.283309,
+      "code_mean_kld": 0.194054,
+      "code_top1_agreement": 0.921722,
+      "code_teacher_perplexity": 1.2921,
+      "code_student_perplexity": 1.5102,
+      "teacher_perplexity": 9.0897,
+      "student_perplexity": 24.6263,
+      "perplexity_delta": 15.5366
+    },
+    {
+      "step": 50,
+      "variant_name": "64e_coder_tier1_s50",
+      "num_tokens": 21806,
+      "mean_kld": 1.09042,
+      "top1_agreement": 0.681601,
+      "vision_mean_kld": 5.509881,
+      "vision_top1_agreement": 0.286237,
+      "code_mean_kld": 0.194306,
+      "code_top1_agreement": 0.922334,
+      "code_teacher_perplexity": 1.2921,
+      "code_student_perplexity": 1.5101,
+      "teacher_perplexity": 9.0897,
+      "student_perplexity": 24.6324,
+      "perplexity_delta": 15.5427
+    }
+  ],
+  "tier2_curve": [
+    {
+      "step": 0,
+      "variant_name": "64e_coder_tier1_disk",
+      "num_tokens": 21806,
+      "mean_kld": 1.091704,
+      "top1_agreement": 0.680776,
+      "vision_mean_kld": 5.510312,
+      "vision_top1_agreement": 0.280381,
+      "code_mean_kld": 0.19613,
+      "code_top1_agreement": 0.922089,
+      "code_teacher_perplexity": 1.2921,
+      "code_student_perplexity": 1.5127,
+      "teacher_perplexity": 9.0897,
+      "student_perplexity": 24.6556,
+      "perplexity_delta": 15.566
+    },
+    {
+      "step": 25,
+      "variant_name": "64e_coder_tier2_s25",
+      "num_tokens": 21806,
+      "mean_kld": 1.087641,
+      "top1_agreement": 0.681235,
+      "vision_mean_kld": 5.493207,
+      "vision_top1_agreement": 0.282577,
+      "code_mean_kld": 0.19273,
+      "code_top1_agreement": 0.922578,
+      "code_teacher_perplexity": 1.2921,
+      "code_student_perplexity": 1.5082,
+      "teacher_perplexity": 9.0897,
+      "student_perplexity": 24.5574,
+      "perplexity_delta": 15.4677
+    },
+    {
+      "step": 50,
+      "variant_name": "64e_coder_tier2_s50",
+      "num_tokens": 21806,
+      "mean_kld": 1.084397,
+      "top1_agreement": 0.683206,
+      "vision_mean_kld": 5.491678,
+      "vision_top1_agreement": 0.284041,
+      "code_mean_kld": 0.188591,
+      "code_top1_agreement": 0.923312,
+      "code_teacher_perplexity": 1.2921,
+      "code_student_perplexity": 1.5022,
+      "teacher_perplexity": 9.0897,
+      "student_perplexity": 24.5099,
+      "perplexity_delta": 15.4203
+    },
+    {
+      "step": 75,
+      "variant_name": "64e_coder_tier2_s75",
+      "num_tokens": 21806,
+      "mean_kld": 1.085437,
+      "top1_agreement": 0.681831,
+      "vision_mean_kld": 5.508691,
+      "vision_top1_agreement": 0.275988,
+      "code_mean_kld": 0.18837,
+      "code_top1_agreement": 0.922945,
+      "code_teacher_perplexity": 1.2921,
+      "code_student_perplexity": 1.5025,
+      "teacher_perplexity": 9.0897,
+      "student_perplexity": 24.5046,
+      "perplexity_delta": 15.4149
+    },
+    {
+      "step": 80,
+      "variant_name": "64e_coder_tier2_s80",
+      "num_tokens": 21806,
+      "mean_kld": 1.083436,
+      "top1_agreement": 0.682014,
+      "vision_mean_kld": 5.474472,
+      "vision_top1_agreement": 0.282577,
+      "code_mean_kld": 0.18839,
+      "code_top1_agreement": 0.923312,
+      "code_teacher_perplexity": 1.2921,
+      "code_student_perplexity": 1.5021,
+      "teacher_perplexity": 9.0897,
+      "student_perplexity": 24.4968,
+      "perplexity_delta": 15.4071
+    }
+  ],
+  "sanity": {
+    "tag": "64e_coder_tier2_lora_r16_step80",
+    "prompts": {
+      "code": "The user wants a Python function `is_prime(n: int) -> bool` that returns True if n is prime.\n\nThis is a straightforward coding task. Let me think about the correct implementation:\n\nA prime number is an integer greater than 1 that is only divisible by 1 and itself.\n\nEdge cases:\n- n < 2: not prime (0, 1, negatives)\n- n = 2: prime\n",
+      "math": "The user wants to compute 17 * 23 step by step and state the final integer.\n\nLet me compute: 17 * 23.\n17 * 23 = 17 * 20 + 17 * 3 = 170 + 51 = 171.\nCheck: 17*23. 17*10 = 170, 17*3 = 51, total 171. Yes.\n\nStep by step:\n17"
+    }
+  },
+  "mcqa": {
+    "label": "Inkling-2-Mini-LA-REAP-64E-Coder (tier2_lora_r16_step80)",
+    "arc_challenge": {
+      "n": 250,
+      "correct": 136,
+      "accuracy": 0.544
+    },
+    "hellaswag": {
+      "n": 200,
+      "correct": 76,
+      "accuracy": 0.38
+    },
+    "mmlu_pro": {
+      "n": 200,
+      "correct": 36,
+      "accuracy": 0.18
+    }
+  },
+  "sparsity_curve_included": true
+}
