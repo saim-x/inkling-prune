@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from huggingface_hub import hf_hub_download
-from scripts.run_m6b_rtx3060 import MODEL_DIR, REPO_ROOT, log
+from scripts.run_m6b_rtx3060 import MODEL_DIR, REPO_ROOT, _download_parallel_httpx, log
 from scripts.run_v101_local_rtx3060 import run_bench_depths, run_server_eval
 
 CODER_GGUF_REPO = "saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF"
@@ -60,22 +60,27 @@ def ensure_coder_iq4_gguf() -> Path:
             expected_sha = parts[0].lower()
             break
 
-    gguf_path = Path(
-        hf_hub_download(
-            repo_id=CODER_GGUF_REPO,
-            filename=CODER_IQ4_FILE,
-            local_dir=str(CODER_MODEL_DIR),
-            token=token,
+    gguf_path = CODER_MODEL_DIR / CODER_IQ4_FILE
+    if not gguf_path.exists():
+        url = f"https://huggingface.co/{CODER_GGUF_REPO}/resolve/main/{CODER_IQ4_FILE}"
+        log(f"Downloading {CODER_IQ4_FILE} (8-stream parallel HTTP Range) -> {gguf_path} ...")
+        _download_parallel_httpx(
+            url,
+            gguf_path,
+            token,
+            expected_sha256=expected_sha,
+            workers=8,
         )
-    )
-    actual_sha = _sha256_file(gguf_path)
-    if expected_sha is not None:
-        assert actual_sha == expected_sha, (
-            f"SHA-256 mismatch for {CODER_IQ4_FILE}: {actual_sha} != {expected_sha}"
-        )
-        log(
-            f"Verified SHA-256 for {CODER_IQ4_FILE}: {actual_sha[:16]}... ({gguf_path.stat().st_size / 1e9:.2f} GB)"
-        )
+    else:
+        actual_sha = _sha256_file(gguf_path)
+        if expected_sha is not None:
+            assert actual_sha == expected_sha, (
+                f"SHA-256 mismatch for {CODER_IQ4_FILE}: {actual_sha} != {expected_sha}"
+            )
+            log(
+                f"Verified existing SHA-256 for {CODER_IQ4_FILE}: {actual_sha[:16]}... "
+                f"({gguf_path.stat().st_size / 1e9:.2f} GB)"
+            )
     return gguf_path
 
 
