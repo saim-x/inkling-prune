@@ -370,11 +370,12 @@ def plot_pareto_12gb_coding(pareto_json: Path, output_png: Path) -> Path:
             color=col,
             fontweight="bold" if "Coder" in lbl else "normal",
         )
+    max_sz = max(float(m["size_gb"]) for m in models)
     ax0.set_xlabel("GGUF Model Size on Disk (GB)")
-    ax0.set_ylabel("HumanEval Direct Pass@1 (%)")
+    ax0.set_ylabel("HumanEval-164 Direct Pass@1 (%)")
     ax0.set_title("12 GB Coding Frontier: Footprint vs Direct Coding Accuracy")
-    ax0.set_xlim(6.5, 19.5)
-    ax0.set_ylim(30, max(float(m["humaneval_direct_pct"]) for m in models) + 12)
+    ax0.set_xlim(7.0, 19.5 if max_sz > 12.0 else max(max_sz + 2.8, 11.4))
+    ax0.set_ylim(0, max(float(m["humaneval_direct_pct"]) for m in models) + 12)
     ax0.grid(alpha=0.3)
     ax0.legend(loc="lower right", fontsize=8.2)
 
