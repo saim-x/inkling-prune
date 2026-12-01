@@ -1,0 +1,93 @@
+{
+  "mode": "coords",
+  "viewport": [
+    1280,
+    800
+  ],
+  "tasks_total": 5,
+  "tasks_passed": 1,
+  "pass_rate": 0.2,
+  "mean_seconds_per_step": 15.582,
+  "outcomes": [
+    {
+      "task_id": "task1_checkout_btn",
+      "passed": true,
+      "pred_x": 298.0,
+      "pred_y": 135.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        161.5,
+        116.0,
+        326.578125,
+        159.0
+      ],
+      "elapsed_s": 5.526,
+      "raw_reply": "{\"x\": 298, \"y\": 135}"
+    },
+    {
+      "task_id": "task2_settings_toggle",
+      "passed": false,
+      "pred_x": 270.0,
+      "pred_y": 310.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        268.0,
+        156.0,
+        380.921875,
+        195.0
+      ],
+      "elapsed_s": 17.438,
+      "raw_reply": "The user wants the exact center of the 'Enable 2FA' button. Looking at the screenshot, the button is a green/teal pill-shaped button with text \"Enable 2FA\". It appears located around x=270, y=310. Let' me estimate precisely.\n\nThe screenshot"
+    },
+    {
+      "task_id": "task3_export_report",
+      "passed": false,
+      "pred_x": 768.0,
+      "pred_y": 1238.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        1119.59375,
+        40.0,
+        1242.0,
+        75.0
+      ],
+      "elapsed_s": 17.735,
+      "raw_reply": "The user wants the exact center of the 'Download CSV' button. Looking at the screenshot, the button is blue and located near the top right. The screenshot is 1280x800. The button spans roughly x from 768 to 1238? Let''s estimate.\n\nImage wid"
+    },
+    {
+      "task_id": "task4_modal_confirm",
+      "passed": false,
+      "pred_x": 640.0,
+      "pred_y": 400.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        586.859375,
+        251.4375,
+        716.9375,
+        286.4375
+      ],
+      "elapsed_s": 20.676,
+      "raw_reply": "The user wants the exact center of the 'Confirm Archive' button. I need to estimate from the screenshot. The image is 1280x800. The modal card is centered around x=640, y=400 maybe. The button 'Confirm Archive' is red, located around x from"
+    },
+    {
+      "task_id": "task5_nav_deploy",
+      "passed": false,
+      "pred_x": 300.0,
+      "pred_y": 420.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        348.0,
+        177.0,
+        508.9375,
+        220.0
+      ],
+      "elapsed_s": 16.534,
+      "raw_reply": "The user wants the exact center of the 'Deploy Production' button. Looking at the screenshot, the button is purple with text \"Deploy Production\". It appears to span from x=300 to x=420 roughly, y=220 to y=298. Let me estimate more precisely"
+    }
+  ]
+}
