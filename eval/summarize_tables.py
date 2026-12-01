@@ -467,7 +467,7 @@ def render_v110_tables(results_dir: Path) -> tuple[str, dict[str, Any]]:
         hw_notes = {
             "IQ4_XS": "RTX 3060 12 GB Recommended (54.0 tok/s DSpark, 11.2 GB VRAM, 1.29 GB RSS, 64K ctx)",
             "LA-Q4_Mix": "12 GB Linux / 16 GB VRAM (Loop-Aware 4/5-bit core protection)",
-            "Q4_K_M": "12–16 GB VRAM (Uniform 4-bit K-quant)",
+            "Q4_K_M": "12-16 GB VRAM (Uniform 4-bit K-quant)",
             "Q8_0": "24 GB VRAM (8-bit quality reference)",
         }
         for qname in ("IQ4_XS", "LA-Q4_Mix", "Q4_K_M", "Q8_0"):
