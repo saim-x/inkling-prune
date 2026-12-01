@@ -241,10 +241,10 @@ def _snapshot_student_scales(model: nn.Module) -> dict[str, Any]:
         )
     for mod in model.modules():
         if isinstance(mod, QuantizedInkling2Experts):
-            if mod.gate_up_nvfp4_scale is not None and mod.gate_up_nvfp4_scale_name:
-                snap["f32"][mod.gate_up_nvfp4_scale_name] = mod.gate_up_nvfp4_scale.detach().cpu().clone()
-            if mod.down_nvfp4_scale is not None and mod.down_nvfp4_scale_name:
-                snap["f32"][mod.down_nvfp4_scale_name] = mod.down_nvfp4_scale.detach().cpu().clone()
+            if mod.gate_up_outer_mult is not None and mod.gate_up_nvfp4_scale_name:
+                snap["f32"][mod.gate_up_nvfp4_scale_name] = mod.gate_up_outer_mult.detach().cpu().clone()
+            if mod.down_outer_mult is not None and mod.down_nvfp4_scale_name:
+                snap["f32"][mod.down_nvfp4_scale_name] = mod.down_outer_mult.detach().cpu().clone()
     return snap
 
 
@@ -258,13 +258,13 @@ def _restore_student_scales(model: nn.Module, snap: dict[str, Any]) -> None:
             mod.dmin_mult.data.copy_(dm_val.to(mod.dmin_mult.device, dtype=mod.dmin_mult.dtype))
     for mod in model.modules():
         if isinstance(mod, QuantizedInkling2Experts):
-            if mod.gate_up_nvfp4_scale is not None and mod.gate_up_nvfp4_scale_name in snap["f32"]:
-                mod.gate_up_nvfp4_scale.data.copy_(
-                    snap["f32"][mod.gate_up_nvfp4_scale_name].to(mod.gate_up_nvfp4_scale.device)
+            if mod.gate_up_outer_mult is not None and mod.gate_up_nvfp4_scale_name in snap["f32"]:
+                mod.gate_up_outer_mult.data.copy_(
+                    snap["f32"][mod.gate_up_nvfp4_scale_name].to(mod.gate_up_outer_mult.device)
                 )
-            if mod.down_nvfp4_scale is not None and mod.down_nvfp4_scale_name in snap["f32"]:
-                mod.down_nvfp4_scale.data.copy_(
-                    snap["f32"][mod.down_nvfp4_scale_name].to(mod.down_nvfp4_scale.device)
+            if mod.down_outer_mult is not None and mod.down_nvfp4_scale_name in snap["f32"]:
+                mod.down_outer_mult.data.copy_(
+                    snap["f32"][mod.down_nvfp4_scale_name].to(mod.down_outer_mult.device)
                 )
 
 
@@ -431,6 +431,9 @@ def main() -> None:
         scheduler.step()
         for mod in smods.values():
             mod.clamp_scales_(3.0)
+        for mod in student.modules():
+            if isinstance(mod, QuantizedInkling2Experts):
+                mod.clamp_outer_scales_(3.0)
         train_loss_hist.append(step_loss)
 
         if step % 10 == 0 or step == args.smoke_steps:
