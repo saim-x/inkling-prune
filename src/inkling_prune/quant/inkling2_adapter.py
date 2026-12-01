@@ -144,6 +144,18 @@ def _find_attn_linear(
     return None
 
 
+def _materialize_param(module: nn.Module, attr_name: str) -> torch.Tensor:
+    """Return tensor for `module.<attr_name>`, pulling from accelerate `weights_map` if on meta device."""
+    t: torch.Tensor = getattr(module, attr_name)
+    if t.device.type != "meta":
+        return t
+    hook = getattr(module, "_hf_hook", None)
+    if hook is not None and getattr(hook, "weights_map", None) is not None and attr_name in hook.weights_map:
+        mapped: torch.Tensor = hook.weights_map[attr_name]
+        return mapped
+    raise RuntimeError(f"Parameter {attr_name!r} on {type(module).__name__} is on meta device with no weights_map")
+
+
 @torch.no_grad()
 def load_gguf_weights_into_hf_inkling2(
     model: nn.Module,
@@ -167,7 +179,8 @@ def load_gguf_weights_into_hf_inkling2(
     mapped: list[str] = []
     cos_scores: dict[str, float] = {}
 
-    def _copy_tensor(gguf_name: str, target_param: torch.Tensor) -> None:
+    def _copy_tensor(gguf_name: str, owner_mod: nn.Module, attr_name: str) -> None:
+        target_param = _materialize_param(owner_mod, attr_name)
         tgt_dev = device if device is not None else target_param.device
         deq = dequantize_gguf_tensor_to_torch(
             idx, gguf_name, device=tgt_dev, dtype=target_param.dtype
@@ -186,17 +199,19 @@ def load_gguf_weights_into_hf_inkling2(
             assert cos >= min_cosine_threshold, (
                 f"Layout/scale mismatch on {gguf_name}: cosine={cos:.4f} < {min_cosine_threshold}"
             )
-        target_param.data.copy_(deq.to(device=target_param.device, dtype=target_param.dtype))
+        raw_param: torch.Tensor = getattr(owner_mod, attr_name)
+        if raw_param.device.type != "meta":
+            raw_param.data.copy_(deq.to(device=raw_param.device, dtype=raw_param.dtype))
         mapped.append(gguf_name)
 
     # Global embeddings & lm_head
     embed_mod = getattr(core, "embed_tokens", None) or getattr(core, "embed", None)
     if embed_mod is not None and "token_embd.weight" in idx.tensors:
-        _copy_tensor("token_embd.weight", embed_mod.weight)
+        _copy_tensor("token_embd.weight", embed_mod, "weight")
 
     lm_head = getattr(model, "lm_head", None)
     if isinstance(lm_head, nn.Linear) and "output.weight" in idx.tensors:
-        _copy_tensor("output.weight", lm_head.weight)
+        _copy_tensor("output.weight", lm_head, "weight")
 
     # Per-layer MoE experts + quantized attention projections
     for l_idx, layer in enumerate(layers):
@@ -205,8 +220,8 @@ def load_gguf_weights_into_hf_inkling2(
         if hasattr(experts, "gate_up_proj") and hasattr(experts, "down_proj"):
             gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
             dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
-            _copy_tensor(gu_name, experts.gate_up_proj)
-            _copy_tensor(dn_name, experts.down_proj)
+            _copy_tensor(gu_name, experts, "gate_up_proj")
+            _copy_tensor(dn_name, experts, "down_proj")
 
         attn_mod = getattr(layer, "self_attn", None) or getattr(layer, "attn", None)
         if attn_mod is not None:
@@ -218,7 +233,7 @@ def load_gguf_weights_into_hf_inkling2(
                 hit = _find_attn_linear(attn_mod, suffix, gshape)
                 if hit is not None:
                     _, lin = hit
-                    _copy_tensor(gname, lin.weight)
+                    _copy_tensor(gname, lin, "weight")
 
     if expected_mapped_count is not None:
         assert len(mapped) == expected_mapped_count, (
