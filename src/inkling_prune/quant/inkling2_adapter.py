@@ -109,8 +109,9 @@ def dequantize_gguf_tensor_to_torch(
     raw_t = torch.from_numpy(blocks).to(device=device)
     deq = dequantize_blocks_torch(raw_t, info.type_id).reshape(pt_shape)
 
-    # Apply per-expert NVFP4 outer scale tensor if present (e.g. `blk.5.ffn_down_exps.scale`)
-    if info.type_id == 40 and tensor_name.endswith(".weight"):
+    # Apply per-expert F32 outer `.scale` tensor whenever present in the GGUF (matching llama.cpp
+    # Inkling-2 runtime semantics for both native NVFP4 and --allow-requantize derived formats).
+    if tensor_name.endswith(".weight"):
         scale_name = f"{tensor_name.removesuffix('.weight')}.scale"
         if scale_name in idx.tensors:
             outer = _read_f32_gguf_tensor(idx, scale_name).to(device=device, dtype=torch.float32)
@@ -397,12 +398,12 @@ def attach_gguf_scales_to_hf_inkling2(
             dn_scale_name = f"blk.{l_idx}.ffn_down_exps.scale"
             gu_nv = (
                 _read_f32_gguf_tensor(idx, gu_scale_name)
-                if (gu_info.type_id == 40 and gu_scale_name in idx.tensors)
+                if gu_scale_name in idx.tensors
                 else None
             )
             dn_nv = (
                 _read_f32_gguf_tensor(idx, dn_scale_name)
-                if (dn_info.type_id == 40 and dn_scale_name in idx.tensors)
+                if dn_scale_name in idx.tensors
                 else None
             )
 
