@@ -1,0 +1,458 @@
+"""GGUF <-> HuggingFace `Inkling2LoopForConditionalGeneration` adapter for Phase 2 & Phase 3.
+
+Supports two exact workflows on `thinkingmachines/Inkling-2-Mini`:
+1. **Exact GGUF-to-BF16 evaluation loading (`load_gguf_weights_into_hf_inkling2`)**:
+   Dequantizes any mainline Inkling-2-Mini GGUF (`UD-IQ2_XXS`, `UD-IQ1_S`, `Ora-2.6bpw`,
+   `Ora-2.4bpw`, `LA-Quant-2.6bpw`, `LA-Quant-2.4bpw`) directly into the HF PyTorch model
+   for exact apples-to-apples paired OOD KLD & Vision KLD evaluation against the unpruned teacher.
+2. **Differentiable block-scale tuning attachment (`attach_gguf_scales_to_hf_inkling2`)**:
+   Replaces `lm_head` and all 24 `mlp.experts` modules with frozen-payload `QuantizedLinearScale`
+   and `QuantizedInkling2Experts` modules (plus optional NVFP4 per-expert F32 outer scales),
+   and patches tuned scales directly back into a mainline `.gguf` file via `patch_gguf_scales`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as nnf
+
+from inkling_prune.quant.gguf_blocks import (
+    SUPPORTED_QUANT_TYPES,
+    GGUFFileIndex,
+    dequantize_blocks_torch,
+    index_gguf_file,
+    patch_gguf_scales,
+    read_tensor_blocks,
+)
+from inkling_prune.quant.scale_tuner import (
+    QuantizedLinearScale,
+    QuantizedMoEWeightScale,
+    collect_scale_modules,
+)
+
+# Canonical mapping from GGUF attention suffixes to candidate HF attribute names
+_ATTN_SUFFIX_TO_HF_ATTRS: dict[str, tuple[str, ...]] = {
+    "attn_q.weight": ("q_proj", "wq_du"),
+    "attn_k.weight": ("k_proj", "wk_dv"),
+    "attn_v.weight": ("v_proj", "wv_dv"),
+    "attn_output.weight": ("o_proj", "wo_ud"),
+    "attn_gate.weight": ("gate_proj", "g_proj", "wg_du", "attn_gate"),
+    "attn_rel.weight": ("rel_proj", "r_proj", "w_rel", "rel_pos_proj"),
+}
+
+
+def get_hf_llm_core(model: nn.Module) -> nn.Module:
+    """Locate the language model core (`model.language_model` or `model`) on HF Inkling2."""
+    inner = getattr(model, "model", None)
+    if inner is not None and hasattr(inner, "language_model"):
+        lm: nn.Module = inner.language_model
+        return lm
+    if inner is not None and hasattr(inner, "layers"):
+        assert isinstance(inner, nn.Module)
+        return inner
+    return model
+
+
+def get_hf_llm_layers(model: nn.Module) -> nn.ModuleList:
+    """Locate the 24-layer `ModuleList` on HF `Inkling2LoopForConditionalGeneration`."""
+    core = get_hf_llm_core(model)
+    layers = getattr(core, "layers", None)
+    if not isinstance(layers, nn.ModuleList):
+        raise AttributeError(f"Cannot locate ModuleList `.layers` on {type(model).__name__}")
+    return layers
+
+
+def _read_f32_gguf_tensor(idx: GGUFFileIndex, tensor_name: str) -> torch.Tensor:
+    info = idx.tensors[tensor_name]
+    with idx.path.open("rb") as f:
+        f.seek(info.abs_offset)
+        raw = f.read(info.n_bytes)
+    if len(raw) != info.n_bytes:
+        raise OSError(f"Short read on {tensor_name}: {len(raw)} != {info.n_bytes}")
+    pt_shape = tuple(reversed(info.dims))
+    if info.type_id == 0:  # F32
+        arr_f32 = np.frombuffer(raw, dtype=np.float32).copy().reshape(pt_shape)
+        return torch.from_numpy(arr_f32)
+    if info.type_id == 1:  # F16
+        arr_f16 = np.frombuffer(raw, dtype=np.float16).copy().reshape(pt_shape)
+        return torch.from_numpy(arr_f16).float()
+    if info.type_id == 30:  # BF16
+        u16 = np.frombuffer(raw, dtype=np.uint16).copy().reshape(pt_shape)
+        t = torch.from_numpy(u16.view(np.int16)).view(torch.bfloat16)
+        return t.float()
+    raise ValueError(f"Expected float tensor for {tensor_name}, found {info.type_name}")
+
+
+@torch.no_grad()
+def dequantize_gguf_tensor_to_torch(
+    idx: GGUFFileIndex,
+    tensor_name: str,
+    *,
+    device: str | torch.device = "cpu",
+    dtype: torch.dtype = torch.bfloat16,
+) -> torch.Tensor:
+    """Dequantize a single GGUF tensor into PyTorch row-major layout (applying NVFP4 `.scale` if present)."""
+    info = idx.tensors[tensor_name]
+    pt_shape = tuple(reversed(info.dims))
+    if info.type_id in (0, 1, 30):
+        return _read_f32_gguf_tensor(idx, tensor_name).to(device=device, dtype=dtype)
+    if info.type_id not in SUPPORTED_QUANT_TYPES:
+        raise ValueError(f"Unsupported GGML type {info.type_name} ({info.type_id}) for {tensor_name}")
+
+    blocks, _ = read_tensor_blocks(idx, tensor_name)
+    raw_t = torch.from_numpy(blocks).to(device=device)
+    deq = dequantize_blocks_torch(raw_t, info.type_id).reshape(pt_shape)
+
+    # Apply per-expert NVFP4 outer scale tensor if present (e.g. `blk.5.ffn_down_exps.scale`)
+    if info.type_id == 40 and tensor_name.endswith(".weight"):
+        scale_name = f"{tensor_name.removesuffix('.weight')}.scale"
+        if scale_name in idx.tensors:
+            outer = _read_f32_gguf_tensor(idx, scale_name).to(device=device, dtype=torch.float32)
+            # Reshape (E,) -> (E, 1, 1) to broadcast over (E, out, in)
+            while outer.ndim < deq.ndim:
+                outer = outer.unsqueeze(-1)
+            deq = deq * outer
+
+    return deq.to(dtype=dtype)
+
+
+def _find_attn_linear(attn_mod: nn.Module, gguf_suffix: str, expected_shape: tuple[int, ...]) -> tuple[str, nn.Linear] | None:
+    """Find the matching `nn.Linear` submodule on `attn_mod` by canonical name + exact shape."""
+    for attr in _ATTN_SUFFIX_TO_HF_ATTRS.get(gguf_suffix, ()):
+        sub = getattr(attn_mod, attr, None)
+        if isinstance(sub, nn.Linear) and tuple(sub.weight.shape) == expected_shape:
+            return attr, sub
+    # Fallback: match unique nn.Linear with exact shape if canonical name differs
+    cands = [
+        (name, mod)
+        for name, mod in attn_mod.named_children()
+        if isinstance(mod, nn.Linear) and tuple(mod.weight.shape) == expected_shape
+    ]
+    if len(cands) == 1:
+        return cands[0]
+    return None
+
+
+@torch.no_grad()
+def load_gguf_weights_into_hf_inkling2(
+    model: nn.Module,
+    gguf_path: Path | str,
+    *,
+    verify_against_current: bool = False,
+    min_cosine_threshold: float = 0.75,
+    expected_mapped_count: int | None = None,
+    device: str | torch.device | None = None,
+) -> dict[str, Any]:
+    """Dequantize quantized GGUF weights directly into an HF `Inkling2LoopForConditionalGeneration`.
+
+    If `verify_against_current=True` (when `model` currently holds original unpruned weights),
+    computes cosine similarity between each loaded GGUF tensor and the original HF tensor and
+    asserts `cos >= min_cosine_threshold` to catch any transposition or row-order mismatch loudly.
+    """
+    idx = index_gguf_file(gguf_path)
+    core = get_hf_llm_core(model)
+    layers = get_hf_llm_layers(model)
+
+    mapped: list[str] = []
+    cos_scores: dict[str, float] = {}
+
+    def _copy_tensor(gguf_name: str, target_param: torch.Tensor) -> None:
+        tgt_dev = device if device is not None else target_param.device
+        deq = dequantize_gguf_tensor_to_torch(
+            idx, gguf_name, device=tgt_dev, dtype=target_param.dtype
+        )
+        if tuple(deq.shape) != tuple(target_param.shape):
+            raise ValueError(
+                f"Shape mismatch for {gguf_name}: gguf={tuple(deq.shape)} != hf={tuple(target_param.shape)}"
+            )
+        if verify_against_current:
+            # Sample up to 65536 elements deterministically for fast cosine check
+            a = target_param.detach().float().reshape(-1)
+            b = deq.detach().float().reshape(-1)
+            step = max(1, a.numel() // 65536)
+            cos = float(nnf.cosine_similarity(a[::step], b[::step], dim=0).item())
+            cos_scores[gguf_name] = round(cos, 5)
+            assert cos >= min_cosine_threshold, (
+                f"Layout/scale mismatch on {gguf_name}: cosine={cos:.4f} < {min_cosine_threshold}"
+            )
+        target_param.data.copy_(deq.to(device=target_param.device, dtype=target_param.dtype))
+        mapped.append(gguf_name)
+
+    # Global embeddings & lm_head
+    embed_mod = getattr(core, "embed_tokens", None) or getattr(core, "embed", None)
+    if embed_mod is not None and "token_embd.weight" in idx.tensors:
+        _copy_tensor("token_embd.weight", embed_mod.weight)
+
+    lm_head = getattr(model, "lm_head", None)
+    if lm_head is not None and "output.weight" in idx.tensors:
+        _copy_tensor("output.weight", lm_head.weight)
+
+    # Per-layer MoE experts + quantized attention projections
+    for l_idx, layer in enumerate(layers):
+        mlp_mod: Any = getattr(layer, "mlp")
+        experts: Any = mlp_mod.experts
+        gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
+        dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
+        _copy_tensor(gu_name, experts.gate_up_proj)
+        _copy_tensor(dn_name, experts.down_proj)
+
+        attn_mod = getattr(layer, "self_attn", None) or getattr(layer, "attn", None)
+        if attn_mod is not None:
+            for suffix in _ATTN_SUFFIX_TO_HF_ATTRS:
+                gname = f"blk.{l_idx}.{suffix}"
+                if gname not in idx.tensors:
+                    continue
+                gshape = tuple(reversed(idx.tensors[gname].dims))
+                hit = _find_attn_linear(attn_mod, suffix, gshape)
+                if hit is not None:
+                    _, lin = hit
+                    _copy_tensor(gname, lin.weight)
+
+    if expected_mapped_count is not None:
+        assert len(mapped) == expected_mapped_count, (
+            f"Loaded {len(mapped)} GGUF tensors into HF model != expected {expected_mapped_count}"
+        )
+
+    return {
+        "gguf": str(gguf_path),
+        "matched_count": len(mapped),
+        "min_cosine": min(cos_scores.values()) if cos_scores else None,
+        "mean_cosine": (
+            round(sum(cos_scores.values()) / len(cos_scores), 5) if cos_scores else None
+        ),
+        "mapped_tensors": mapped,
+    }
+
+
+class QuantizedInkling2Experts(nn.Module):
+    """Differentiable GGUF-backed replacement for HF `Inkling2LoopExperts`.
+
+    Stores packed `uint8` GGML blocks for `ffn_gate_up_exps.weight` and `ffn_down_exps.weight`,
+    dequantizing ONLY routed active experts on the fly with exact gradients into super-block
+    scales `d_mult` (and optional NVFP4 F32 per-expert outer scales `*.scale`).
+    """
+
+    def __init__(
+        self,
+        base_experts: nn.Module,
+        gate_up_q: QuantizedMoEWeightScale,
+        down_q: QuantizedMoEWeightScale,
+        *,
+        gate_up_nvfp4_scale: torch.Tensor | None = None,
+        gate_up_nvfp4_scale_name: str | None = None,
+        down_nvfp4_scale: torch.Tensor | None = None,
+        down_nvfp4_scale_name: str | None = None,
+        tune_nvfp4_outer_scales: bool = True,
+    ) -> None:
+        super().__init__()
+        self.num_experts = int(getattr(base_experts, "num_experts", gate_up_q.n_experts))
+        apply_gate_fn: Callable[[torch.Tensor], torch.Tensor] = getattr(base_experts, "_apply_gate")
+        self._apply_gate = apply_gate_fn
+        self.gate_up_q = gate_up_q
+        self.down_q = down_q
+        self.gate_up_nvfp4_scale_name = gate_up_nvfp4_scale_name
+        self.down_nvfp4_scale_name = down_nvfp4_scale_name
+
+        if gate_up_nvfp4_scale is not None:
+            self.gate_up_nvfp4_scale: nn.Parameter | None = nn.Parameter(
+                gate_up_nvfp4_scale.detach().clone().float(),
+                requires_grad=tune_nvfp4_outer_scales,
+            )
+        else:
+            self.register_parameter("gate_up_nvfp4_scale", None)
+
+        if down_nvfp4_scale is not None:
+            self.down_nvfp4_scale: nn.Parameter | None = nn.Parameter(
+                down_nvfp4_scale.detach().clone().float(),
+                requires_grad=tune_nvfp4_outer_scales,
+            )
+        else:
+            self.register_parameter("down_nvfp4_scale", None)
+
+    def forward(
+        self,
+        hidden_states: torch.Tensor,
+        top_k_index: torch.Tensor,
+        top_k_weights: torch.Tensor,
+    ) -> torch.Tensor:
+        final_hidden_states = torch.zeros_like(hidden_states, dtype=torch.float32)
+        with torch.no_grad():
+            expert_mask = nnf.one_hot(top_k_index, num_classes=self.num_experts + 1).permute(
+                2, 1, 0
+            )
+            expert_hit = torch.greater(expert_mask.sum(dim=(-1, -2)), 0).nonzero()
+
+        for e_tensor in expert_hit:
+            e_id = int(e_tensor[0].item())
+            if e_id == self.num_experts:
+                continue
+            top_k_pos, token_idx = torch.where(expert_mask[e_id])
+            current_state = hidden_states[token_idx].float()
+
+            w13_e = self.gate_up_q.dequantize_expert(e_id)
+            if self.gate_up_nvfp4_scale is not None:
+                w13_e = w13_e * self.gate_up_nvfp4_scale[e_id]
+            h_act = self._apply_gate(nnf.linear(current_state, w13_e))
+
+            w2_e = self.down_q.dequantize_expert(e_id)
+            if self.down_nvfp4_scale is not None:
+                w2_e = w2_e * self.down_nvfp4_scale[e_id]
+            y_e = nnf.linear(h_act.float(), w2_e)
+
+            weighted_y = y_e * top_k_weights[token_idx, top_k_pos, None].float()
+            final_hidden_states.index_add_(0, token_idx, weighted_y)
+
+        return final_hidden_states.to(hidden_states.dtype)
+
+
+def attach_gguf_scales_to_hf_inkling2(
+    model: nn.Module,
+    gguf_path: Path | str,
+    *,
+    tune_lm_head: bool = True,
+    tune_experts: bool = True,
+    expert_layers: set[int] | None = None,
+    tune_nvfp4_outer_scales: bool = True,
+    load_non_tuned_from_gguf: bool = True,
+    expected_match_count: int | None = None,
+    device: str | torch.device = "cuda:0",
+) -> list[str]:
+    """Attach differentiable GGUF block-scale modules to HF `Inkling2LoopForConditionalGeneration`.
+
+    Freezes all base weights, optionally loads non-tuned quantized weights (`token_embd`,
+    `attn_*`, and non-selected expert layers) from `gguf_path` so the student matches the
+    GGUF file end-to-end, and replaces `lm_head` and target `mlp.experts` with frozen-payload
+    `QuantizedLinearScale` / `QuantizedInkling2Experts` modules.
+    """
+    idx = index_gguf_file(gguf_path)
+    if load_non_tuned_from_gguf:
+        load_gguf_weights_into_hf_inkling2(model, gguf_path, verify_against_current=False)
+
+    for p in model.parameters():
+        p.requires_grad_(False)
+
+    matched_names: list[str] = []
+
+    if tune_lm_head:
+        tname = "output.weight"
+        assert tname in idx.tensors, f"Missing {tname!r} in {gguf_path}"
+        lm_head = model.lm_head
+        assert isinstance(lm_head, nn.Linear)
+        blocks, info = read_tensor_blocks(idx, tname)
+        q_head = QuantizedLinearScale(
+            gguf_tensor_name=tname,
+            raw_blocks=blocks,
+            type_id=info.type_id,
+            out_features=lm_head.out_features,
+            in_features=lm_head.in_features,
+            bias=lm_head.bias,
+        ).to(device)
+        model.lm_head = q_head
+        matched_names.append(tname)
+
+    if tune_experts:
+        layers = get_hf_llm_layers(model)
+        for l_idx, layer in enumerate(layers):
+            if expert_layers is not None and l_idx not in expert_layers:
+                continue
+            mlp_mod: Any = getattr(layer, "mlp")
+            experts: nn.Module = mlp_mod.experts
+            gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
+            dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
+            assert gu_name in idx.tensors
+            assert dn_name in idx.tensors
+
+            gu_blocks, gu_info = read_tensor_blocks(idx, gu_name)
+            dn_blocks, dn_info = read_tensor_blocks(idx, dn_name)
+
+            # GGUF dims are (in_features, out_features, n_experts) -> reversed = (E, out, in)
+            gu_e, gu_out, gu_in = tuple(reversed(gu_info.dims))
+            dn_e, dn_out, dn_in = tuple(reversed(dn_info.dims))
+
+            gu_q = QuantizedMoEWeightScale(
+                gguf_tensor_name=gu_name,
+                raw_blocks=gu_blocks,
+                type_id=gu_info.type_id,
+                n_experts=gu_e,
+                out_features=gu_out,
+                in_features=gu_in,
+            )
+            dn_q = QuantizedMoEWeightScale(
+                gguf_tensor_name=dn_name,
+                raw_blocks=dn_blocks,
+                type_id=dn_info.type_id,
+                n_experts=dn_e,
+                out_features=dn_out,
+                in_features=dn_in,
+            )
+
+            gu_scale_name = f"blk.{l_idx}.ffn_gate_up_exps.scale"
+            dn_scale_name = f"blk.{l_idx}.ffn_down_exps.scale"
+            gu_nv = (
+                _read_f32_gguf_tensor(idx, gu_scale_name)
+                if (gu_info.type_id == 40 and gu_scale_name in idx.tensors)
+                else None
+            )
+            dn_nv = (
+                _read_f32_gguf_tensor(idx, dn_scale_name)
+                if (dn_info.type_id == 40 and dn_scale_name in idx.tensors)
+                else None
+            )
+
+            mlp_mod.experts = QuantizedInkling2Experts(
+                experts,
+                gu_q,
+                dn_q,
+                gate_up_nvfp4_scale=gu_nv,
+                gate_up_nvfp4_scale_name=gu_scale_name if gu_nv is not None else None,
+                down_nvfp4_scale=dn_nv,
+                down_nvfp4_scale_name=dn_scale_name if dn_nv is not None else None,
+                tune_nvfp4_outer_scales=tune_nvfp4_outer_scales,
+            ).to(device)
+            matched_names.extend([gu_name, dn_name])
+
+    if expected_match_count is not None:
+        assert len(matched_names) == expected_match_count, (
+            f"Attached {len(matched_names)} GGUF scale tensors != expected {expected_match_count}"
+        )
+    assert len(matched_names) > 0, "Zero GGUF scale tensors attached"
+    return matched_names
+
+
+def export_hf_inkling2_scales_to_gguf(
+    model: nn.Module,
+    src_gguf: Path | str,
+    dst_gguf: Path | str,
+    *,
+    expected_match_count: int | None = None,
+) -> dict[str, Any]:
+    """Patch tuned block scales AND any tuned NVFP4 F32 outer `.scale` tensors into `dst_gguf`."""
+    scale_modules = collect_scale_modules(model)
+    updated_scales: dict[str, tuple[np.ndarray, np.ndarray | None]] = {
+        name: mod.export_scales() for name, mod in scale_modules.items()
+    }
+    updated_f32: dict[str, np.ndarray] = {}
+    for mod in model.modules():
+        if isinstance(mod, QuantizedInkling2Experts):
+            if mod.gate_up_nvfp4_scale is not None and mod.gate_up_nvfp4_scale_name:
+                updated_f32[mod.gate_up_nvfp4_scale_name] = (
+                    mod.gate_up_nvfp4_scale.detach().cpu().numpy().astype(np.float32)
+                )
+            if mod.down_nvfp4_scale is not None and mod.down_nvfp4_scale_name:
+                updated_f32[mod.down_nvfp4_scale_name] = (
+                    mod.down_nvfp4_scale.detach().cpu().numpy().astype(np.float32)
+                )
+
+    return patch_gguf_scales(
+        src_gguf,
+        dst_gguf,
+        updated_scales,
+        updated_f32_tensors=updated_f32 or None,
+        expected_match_count=expected_match_count,
+    )
