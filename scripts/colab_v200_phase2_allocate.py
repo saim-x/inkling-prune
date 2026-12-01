@@ -940,9 +940,16 @@ def main() -> None:
 
     # 4. Load original 128E teacher -> cache top-256 teacher logprobs + profile Loop-Aware/Vision sensitivity
     model = _load_inkling2_model(UPSTREAM_DIR)
-    teacher_cache = build_eval_teacher_cache(
-        model, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
-    )
+    tcache_path = WORK_ROOT / "teacher_eval_cache.pt"
+    if tcache_path.exists():
+        teacher_cache = torch.load(tcache_path, map_location="cpu", weights_only=False)
+        log(f"Reusing cached teacher eval top-256 logprobs ({len(teacher_cache)} items) from {tcache_path}")
+    else:
+        teacher_cache = build_eval_teacher_cache(
+            model, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
+        )
+        torch.save(teacher_cache, tcache_path)
+        log(f"Saved teacher eval cache -> {tcache_path}")
 
     weighting = LoopAwareWeightingConfig(
         loop_aware=True, vision_aware=True, pass_compounding_gamma=1.35, vision_alpha=0.25
