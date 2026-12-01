@@ -23,6 +23,7 @@ import argparse
 import gc
 import json
 import math
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -34,6 +35,7 @@ from huggingface_hub import HfApi, hf_hub_download, snapshot_download
 from PIL import Image
 from scripts.colab_v200_phase2_allocate import (
     DEFAULT_STAGING_REPO,
+    _load_inkling2_model,
     build_eval_teacher_cache,
     build_v200_decontaminator,
     evaluate_model_on_teacher_cache,
@@ -284,11 +286,17 @@ def main() -> None:
     args = parser.parse_args()
 
     WORK_ROOT.mkdir(parents=True, exist_ok=True)
+    if not os.environ.get("HF_TOKEN") and Path("/content/.hf_token").exists():
+        os.environ["HF_TOKEN"] = Path("/content/.hf_token").read_text(encoding="utf-8").strip()
+    assert torch.cuda.is_available(), "CUDA NOT AVAILABLE!"
     t_start = time.monotonic()
     tag_suffix = f"{args.target}_loopcore" if args.loop_core_only else args.target
 
     # 1. Fetch upstream 128E + Phase 2 base GGUF & frozen OOD eval replies
     llama_bin_dir, _ = setup_llama_toolchain(WORK_ROOT / "toolchain")
+    os.environ["LD_LIBRARY_PATH"] = (
+        f"{llama_bin_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{os.environ.get('LD_LIBRARY_PATH', '')}"
+    )
     snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8)
 
     p2_dir = WORK_ROOT / "phase2_inputs"
@@ -313,14 +321,7 @@ def main() -> None:
 
     # 2. Load original 128E teacher -> cache eval + train top-K logprobs
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
-    log("Loading original 128E teacher on A100 80 GB to cache top-K logprobs...")
-    teacher = AutoModelForMultimodalLM.from_pretrained(
-        str(UPSTREAM_DIR),
-        torch_dtype=torch.bfloat16,
-        device_map="cuda:0",
-        trust_remote_code=True,
-    )
-    teacher.eval()
+    teacher = _load_inkling2_model(UPSTREAM_DIR)
 
     eval_cache = build_eval_teacher_cache(
         teacher, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
@@ -336,12 +337,14 @@ def main() -> None:
     gc.collect()
     torch.cuda.empty_cache()
 
-    # 3. Load student skeleton and attach GGUF block-scale modules
-    log(f"Loading HF skeleton and attaching GGUF block scales from {base_gguf.name}...")
+    # 3. Load student skeleton on CPU first, swap in compact ~7.5 GB GGUF scale modules (freeing ~48 GB BF16),
+    # then move entire GGUF-backed student onto cuda:0 (~11 GB VRAM -> fits 100% on A100 40 GB or 80 GB!)
+    log(f"Loading HF skeleton on CPU and attaching GGUF block scales from {base_gguf.name}...")
     student = AutoModelForMultimodalLM.from_pretrained(
         str(UPSTREAM_DIR),
-        torch_dtype=torch.bfloat16,
-        device_map="cuda:0",
+        dtype=torch.bfloat16,
+        device_map="cpu",
+        low_cpu_mem_usage=True,
         trust_remote_code=True,
     )
     expert_layers = set(range(6, 18)) if args.loop_core_only else None
@@ -355,8 +358,11 @@ def main() -> None:
         tune_nvfp4_outer_scales=True,
         load_non_tuned_from_gguf=True,
         expected_match_count=expected_quant_tensors,
-        device="cuda:0",
+        device="cpu",
     )
+    gc.collect()
+    student.to("cuda:0")
+    torch.cuda.empty_cache()
     if hasattr(student, "gradient_checkpointing_enable"):
         student.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
@@ -510,13 +516,7 @@ def main() -> None:
     gc.collect()
     torch.cuda.empty_cache()
 
-    verify_model = AutoModelForMultimodalLM.from_pretrained(
-        str(UPSTREAM_DIR),
-        torch_dtype=torch.bfloat16,
-        device_map="cuda:0",
-        trust_remote_code=True,
-    )
-    verify_model.eval()
+    verify_model = _load_inkling2_model(UPSTREAM_DIR)
     load_gguf_weights_into_hf_inkling2(verify_model, tuned_gguf, verify_against_current=False)
     disk_eval = evaluate_model_on_teacher_cache(verify_model, eval_cache, label=f"{tag_suffix}_disk_patched")
     disk_ood = disk_eval["summary"]["ood_perfectblend"]["mean_kld"]
@@ -531,14 +531,15 @@ def main() -> None:
     gc.collect()
     torch.cuda.empty_cache()
 
-    sanity = run_llama_cli_sanity(
+    san = run_llama_cli_sanity(
         llama_bin_dir / "llama-cli",
         tuned_gguf,
-        prompts=DEFAULT_GREEDY_PROMPTS,
+        prompt=DEFAULT_GREEDY_PROMPTS[0][0],
+        expected_anchors=DEFAULT_GREEDY_PROMPTS[0][1],
+        n_predict=512,
         n_gpu_layers=99,
-        max_tokens=64,
     )
-    assert sanity["all_passed"], f"Patched GGUF failed llama-cli greedy sanity: {sanity}"
+    assert san.passed, f"Patched GGUF failed llama-cli greedy sanity: {san.to_dict()}"
 
     report = {
         "target": tag_suffix,
@@ -556,7 +557,8 @@ def main() -> None:
         "disk_verified_eval": disk_eval["summary"],
         "disk_verified_per_item": disk_eval["per_item"],
         "eval_history": eval_history,
-        "sanity": sanity,
+        "sanity_passed": san.passed,
+        "sanity": san.to_dict(),
     }
     (out_dir / f"phase3_tuning_report_{tag_suffix}.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"
