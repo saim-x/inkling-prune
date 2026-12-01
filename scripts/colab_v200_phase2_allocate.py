@@ -992,6 +992,7 @@ def main() -> None:
         ref_files["unsloth_ud_iq2_xxs"],
         verify_against_current=True,
         min_cosine_threshold=0.75,
+        expected_mapped_count=194,
     )
     log(
         f"  Layout verification PASSED: {cos_audit['matched_count']} tensors | "
