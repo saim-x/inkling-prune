@@ -195,7 +195,7 @@ def load_gguf_weights_into_hf_inkling2(
 
     # Per-layer MoE experts + quantized attention projections
     for l_idx, layer in enumerate(layers):
-        mlp_mod: Any = getattr(layer, "mlp")
+        mlp_mod: Any = layer.mlp
         experts: Any = mlp_mod.experts
         gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
         dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
@@ -252,7 +252,8 @@ class QuantizedInkling2Experts(nn.Module):
     ) -> None:
         super().__init__()
         self.num_experts = int(getattr(base_experts, "num_experts", gate_up_q.n_experts))
-        apply_gate_fn: Callable[[torch.Tensor], torch.Tensor] = getattr(base_experts, "_apply_gate")
+        be_any: Any = base_experts
+        apply_gate_fn: Callable[[torch.Tensor], torch.Tensor] = be_any._apply_gate
         self._apply_gate = apply_gate_fn
         self.gate_up_q = gate_up_q
         self.down_q = down_q
@@ -361,7 +362,7 @@ def attach_gguf_scales_to_hf_inkling2(
         for l_idx, layer in enumerate(layers):
             if expert_layers is not None and l_idx not in expert_layers:
                 continue
-            mlp_mod: Any = getattr(layer, "mlp")
+            mlp_mod: Any = layer.mlp
             experts: nn.Module = mlp_mod.experts
             gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
             dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
