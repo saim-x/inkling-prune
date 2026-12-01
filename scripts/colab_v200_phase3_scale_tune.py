@@ -57,7 +57,6 @@ from inkling_prune.quant.inkling2_adapter import (
     QuantizedInkling2Experts,
     attach_gguf_scales_to_hf_inkling2,
     export_hf_inkling2_scales_to_gguf,
-    load_gguf_weights_into_hf_inkling2,
 )
 from inkling_prune.quant.scale_tuner import collect_scale_modules
 
@@ -275,6 +274,9 @@ def main() -> None:
     parser.add_argument("--target", choices=["2.6bpw", "2.4bpw"], default="2.6bpw")
     parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
     parser.add_argument("--tokens", type=int, default=1_500_000)
+    parser.add_argument("--epochs", type=int, default=1)
+    parser.add_argument("--vision-ratio", type=float, default=0.08)
+    parser.add_argument("--teacher-batch-size", type=int, default=8)
     parser.add_argument("--lr", type=float, default=2e-3)
     parser.add_argument("--grad-accum", type=int, default=8)
     parser.add_argument("--eval-every", type=int, default=50)
@@ -292,8 +294,10 @@ def main() -> None:
     t_start = time.monotonic()
     tag_suffix = f"{args.target}_loopcore" if args.loop_core_only else args.target
 
-    # 1. Fetch upstream 128E + Phase 2 base GGUF & frozen OOD eval replies
-    llama_bin_dir, _ = setup_llama_toolchain(WORK_ROOT / "toolchain")
+    # 1. Fetch upstream 128E + Phase 2 base GGUF & frozen OOD eval replies (reusing warm Phase 2 disk cache if present)
+    p2_work = Path("/content/v200_phase2")
+    toolchain_dir = p2_work / "toolchain" if (p2_work / "toolchain").exists() else WORK_ROOT / "toolchain"
+    llama_bin_dir, _ = setup_llama_toolchain(toolchain_dir)
     os.environ["LD_LIBRARY_PATH"] = (
         f"{llama_bin_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{os.environ.get('LD_LIBRARY_PATH', '')}"
     )
@@ -302,40 +306,78 @@ def main() -> None:
     p2_dir = WORK_ROOT / "phase2_inputs"
     p2_dir.mkdir(parents=True, exist_ok=True)
     base_gguf_name = f"Inkling-2-Mini-LA-Quant-{args.target}-base.gguf"
-    base_gguf = Path(
-        hf_hub_download(
-            repo_id=args.staging_repo,
-            filename=f"phase2_staging/{base_gguf_name}",
-            local_dir=str(p2_dir),
+    local_p2_gguf = p2_work / "phase2_staging" / base_gguf_name
+    if local_p2_gguf.exists() and local_p2_gguf.stat().st_size > 1_000_000_000:
+        base_gguf = local_p2_gguf
+        log(f"Reusing warm local Phase 2 base GGUF -> {base_gguf}")
+    else:
+        base_gguf = Path(
+            hf_hub_download(
+                repo_id=args.staging_repo,
+                filename=f"phase2_staging/{base_gguf_name}",
+                local_dir=str(p2_dir),
+            )
         )
-    )
-    ood_json = Path(
-        hf_hub_download(
-            repo_id=args.staging_repo,
-            filename="phase2_staging/ood_eval_prompts_and_replies.json",
-            local_dir=str(p2_dir),
+    local_p2_ood = p2_work / "ood_eval_prompts_and_replies.json"
+    if local_p2_ood.exists():
+        ood_json = local_p2_ood
+        log(f"Reusing warm local OOD replies -> {ood_json}")
+    else:
+        ood_json = Path(
+            hf_hub_download(
+                repo_id=args.staging_repo,
+                filename="phase2_staging/ood_eval_prompts_and_replies.json",
+                local_dir=str(p2_dir),
+            )
         )
-    )
     ood_replies = json.loads(ood_json.read_text(encoding="utf-8"))
     dec = build_v200_decontaminator([x["prompt"] for x in ood_replies])
 
-    # 2. Load original 128E teacher -> cache eval + train top-K logprobs
+    # 2. Reuse cached eval + train teacher logprobs on disk when available (saves ~10-30 min across 2.6bpw & 2.4bpw!)
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
-    teacher = _load_inkling2_model(UPSTREAM_DIR)
-
-    eval_cache = build_eval_teacher_cache(
-        teacher, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
-    )
     n_target_tokens = 250_000 if args.smoke_only else args.tokens
-    train_items = build_tuning_corpus(
-        processor, dec, WORK_ROOT / "tune_images", target_tokens=n_target_tokens, seq_len=512, vision_ratio=0.12
-    )
-    train_cache = cache_training_teacher_logprobs(teacher, train_items, top_k=64, batch_size=4)
+    eval_cache_p2 = p2_work / "teacher_eval_cache.pt"
+    eval_cache_p3 = WORK_ROOT / "teacher_eval_cache.pt"
+    train_cache_path = WORK_ROOT / f"teacher_train_cache_{n_target_tokens}_k64.pt"
 
-    # Free teacher completely before loading GGUF-backed student
-    del teacher
-    gc.collect()
-    torch.cuda.empty_cache()
+    eval_cache: list[dict[str, Any]] | None = None
+    if eval_cache_p2.exists():
+        log(f"Reusing warm Phase 2 teacher eval cache -> {eval_cache_p2}")
+        eval_cache = torch.load(eval_cache_p2, map_location="cpu", weights_only=False)
+    elif eval_cache_p3.exists():
+        log(f"Reusing cached Phase 3 teacher eval cache -> {eval_cache_p3}")
+        eval_cache = torch.load(eval_cache_p3, map_location="cpu", weights_only=False)
+
+    train_cache: list[dict[str, Any]] | None = None
+    if train_cache_path.exists():
+        log(f"Reusing cached teacher train logprobs -> {train_cache_path}")
+        train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
+
+    if eval_cache is None or train_cache is None:
+        teacher = _load_inkling2_model(UPSTREAM_DIR)
+        if eval_cache is None:
+            eval_cache = build_eval_teacher_cache(
+                teacher, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
+            )
+            torch.save(eval_cache, eval_cache_p3)
+            log(f"Saved teacher eval cache -> {eval_cache_p3}")
+        if train_cache is None:
+            train_items = build_tuning_corpus(
+                processor,
+                dec,
+                WORK_ROOT / "tune_images",
+                target_tokens=n_target_tokens,
+                seq_len=512,
+                vision_ratio=args.vision_ratio,
+            )
+            train_cache = cache_training_teacher_logprobs(
+                teacher, train_items, top_k=64, batch_size=args.teacher_batch_size
+            )
+            torch.save(train_cache, train_cache_path)
+            log(f"Saved teacher train cache -> {train_cache_path}")
+        del teacher
+        gc.collect()
+        torch.cuda.empty_cache()
 
     # 3. Load student skeleton on CPU first, swap in compact ~7.5 GB GGUF scale modules (freeing ~48 GB BF16),
     # then move entire GGUF-backed student onto cuda:0 (~11 GB VRAM -> fits 100% on A100 40 GB or 80 GB!)
@@ -365,6 +407,8 @@ def main() -> None:
     torch.cuda.empty_cache()
     if hasattr(student, "gradient_checkpointing_enable"):
         student.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    if hasattr(student, "enable_input_require_grads"):
+        student.enable_input_require_grads()
 
     smods = collect_scale_modules(student)
     trainable_params = [p for p in student.parameters() if p.requires_grad]
@@ -385,7 +429,11 @@ def main() -> None:
         f"Code-16 KLD={init_code:.5f}"
     )
 
-    total_steps = args.smoke_steps if args.smoke_only else max(args.smoke_steps, len(train_cache) // args.grad_accum)
+    total_steps = (
+        args.smoke_steps
+        if args.smoke_only
+        else max(args.smoke_steps, (len(train_cache) * max(1, args.epochs)) // args.grad_accum)
+    )
     warmup_steps = max(5, min(25, total_steps // 10))
     optimizer = torch.optim.AdamW(trainable_params, lr=args.lr, weight_decay=0.0)
 
@@ -516,8 +564,28 @@ def main() -> None:
     gc.collect()
     torch.cuda.empty_cache()
 
-    verify_model = _load_inkling2_model(UPSTREAM_DIR)
-    load_gguf_weights_into_hf_inkling2(verify_model, tuned_gguf, verify_against_current=False)
+    # Reload freshly from disk into compact 100% GPU-resident GGUF modules (zero CPU offload!)
+    verify_model = AutoModelForMultimodalLM.from_pretrained(
+        str(UPSTREAM_DIR),
+        dtype=torch.bfloat16,
+        device_map="cpu",
+        low_cpu_mem_usage=True,
+        trust_remote_code=True,
+    )
+    attach_gguf_scales_to_hf_inkling2(
+        verify_model,
+        tuned_gguf,
+        tune_lm_head=True,
+        tune_experts=True,
+        tune_nvfp4_outer_scales=False,
+        load_non_tuned_from_gguf=True,
+        expected_match_count=49,
+        device="cuda:0",
+    )
+    gc.collect()
+    verify_model.to("cuda:0")
+    verify_model.eval()
+    torch.cuda.empty_cache()
     disk_eval = evaluate_model_on_teacher_cache(verify_model, eval_cache, label=f"{tag_suffix}_disk_patched")
     disk_ood = disk_eval["summary"]["ood_perfectblend"]["mean_kld"]
     disk_vis = disk_eval["summary"]["vision_ui"]["mean_kld"]
