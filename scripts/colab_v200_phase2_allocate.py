@@ -71,6 +71,7 @@ from inkling_prune.quant.allocator import (
 )
 from inkling_prune.quant.gguf_blocks import index_gguf_file
 from inkling_prune.quant.inkling2_adapter import (
+    _materialize_param,
     attach_gguf_scales_to_hf_inkling2,
     load_gguf_weights_into_hf_inkling2,
 )
@@ -650,10 +651,12 @@ def profile_real_inkling2_sensitivity(
     for l_idx in range(24):
         experts = layers[l_idx].mlp.experts
         role = spec.layer_role(l_idx).value
-        ht13 = (h_in_text[l_idx] / max(1, cnt_text[l_idx])).float().to(experts.gate_up_proj.device)
-        hv13 = (h_in_vis[l_idx] / max(1, cnt_vis[l_idx])).float().to(experts.gate_up_proj.device)
-        ht2 = (h_mid_text[l_idx] / max(1, cnt_text[l_idx])).float().to(experts.down_proj.device)
-        hv2 = (h_mid_vis[l_idx] / max(1, cnt_vis[l_idx])).float().to(experts.down_proj.device)
+        w13 = _materialize_param(experts, "gate_up_proj")
+        w2 = _materialize_param(experts, "down_proj")
+        ht13 = (h_in_text[l_idx] / max(1, cnt_text[l_idx])).float().to(w13.device)
+        hv13 = (h_in_vis[l_idx] / max(1, cnt_vis[l_idx])).float().to(w13.device)
+        ht2 = (h_mid_text[l_idx] / max(1, cnt_text[l_idx])).float().to(w2.device)
+        hv2 = (h_mid_vis[l_idx] / max(1, cnt_vis[l_idx])).float().to(w2.device)
 
         merged_pe: dict[int, float] = {}
         for p in range(spec.num_passes_for_layer(l_idx)):
@@ -673,7 +676,6 @@ def profile_real_inkling2_sensitivity(
         )
 
         # Gate+Up (ne[0]=2304, divisible by 256)
-        w13 = experts.gate_up_proj
         n_elem_13 = int(w13.numel())
         opts_13: list[QuantOption] = []
         for tname in ORA_GATE_UP_CANDIDATES:
@@ -695,7 +697,6 @@ def profile_real_inkling2_sensitivity(
         )
 
         # Down (ne[0]=1152, divisible by 64 & 32; NVFP4 is native lossless on blk.0..19!)
-        w2 = experts.down_proj
         n_elem_2 = int(w2.numel())
         down_cands = ("Q2_0", "NVFP4") if l_idx <= 19 else ("Q2_0", "IQ4_NL")
         opts_2: list[QuantOption] = []
@@ -1099,11 +1100,8 @@ def main() -> None:
     _push_staging_file(la_24_path, la_24_path.name)
 
     # 6. Exact paired held-out OOD KLD & Vision KLD evaluation across all 6 GGUF models
-    #    Load skeleton once via _load_inkling2_model, strip accelerate offload hooks, swap in
-    #    100% GPU-resident QuantizedInkling2Experts (~10.5 GB VRAM -> fits cleanly on L4 24 GB!),
-    #    and reuse that compact skeleton across all 6 GGUF candidates!
-    from accelerate.hooks import remove_hook_from_module
-
+    #    Load skeleton on CPU (A100 has 81 GiB RAM -> zero meta tensors!), swap in 100% GPU-resident
+    #    QuantizedInkling2Experts (~10.5 GB VRAM), and reuse that compact skeleton across all 6 GGUFs!
     eval_candidates = [
         ("unsloth_ud_iq2_xxs", ref_files["unsloth_ud_iq2_xxs"]),
         ("unsloth_ud_iq1_s", ref_files["unsloth_ud_iq1_s"]),
@@ -1116,8 +1114,13 @@ def main() -> None:
     load_audits: dict[str, Any] = {
         "layout_cosine_check_unsloth": {k: v for k, v in cos_audit.items() if k != "mapped_tensors"}
     }
-    eval_model = _load_inkling2_model(UPSTREAM_DIR)
-    remove_hook_from_module(eval_model, recurse=True)
+    eval_model = AutoModelForMultimodalLM.from_pretrained(
+        str(UPSTREAM_DIR),
+        dtype=torch.bfloat16,
+        device_map="cpu",
+        low_cpu_mem_usage=True,
+        trust_remote_code=True,
+    )
     for label, gpath in eval_candidates:
         log(f"Evaluating GGUF 100% GPU-resident via QuantizedInkling2Experts: {label} ({gpath.name})...")
         matched = attach_gguf_scales_to_hf_inkling2(
