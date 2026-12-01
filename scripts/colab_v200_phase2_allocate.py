@@ -576,18 +576,18 @@ def profile_real_inkling2_sensitivity(
                 p_idx = tracker.next_pass(layer_id)
                 raw_vmask = state["vmask"]
                 vmask = raw_vmask.to(hidden_states.device) if raw_vmask is not None else None
-                x_f = hidden_states.detach().float()
+                x_d = torch.nan_to_num(hidden_states.detach().double(), nan=0.0, posinf=0.0, neginf=0.0)
                 if vmask is not None and bool(vmask.any()):
-                    xv = x_f[vmask]
-                    xt = x_f[~vmask]
-                    h_in_vis[layer_id] += (xv * xv).sum(dim=0).double().cpu()
+                    xv = x_d[vmask]
+                    xt = x_d[~vmask]
+                    h_in_vis[layer_id] += (xv * xv).sum(dim=0).cpu()
                     cnt_vis[layer_id] += int(xv.shape[0])
                     if xt.numel() > 0:
-                        h_in_text[layer_id] += (xt * xt).sum(dim=0).double().cpu()
+                        h_in_text[layer_id] += (xt * xt).sum(dim=0).cpu()
                         cnt_text[layer_id] += int(xt.shape[0])
                 else:
-                    h_in_text[layer_id] += (x_f * x_f).sum(dim=0).double().cpu()
-                    cnt_text[layer_id] += int(x_f.shape[0])
+                    h_in_text[layer_id] += (x_d * x_d).sum(dim=0).cpu()
+                    cnt_text[layer_id] += int(x_d.shape[0])
 
                 # Run original expert forward while capturing down-proj input Hessian H_mid
                 final_hidden = torch.zeros_like(hidden_states, dtype=torch.float32)
@@ -599,21 +599,22 @@ def profile_real_inkling2_sensitivity(
                         continue
                     top_k_pos, token_idx = torch.where(expert_mask[e_id])
                     h_act = mod._apply_gate(nnf.linear(hidden_states[token_idx], mod.gate_up_proj[e_id]))
-                    h_f = h_act.detach().float()
+                    h_d = torch.nan_to_num(h_act.detach().double(), nan=0.0, posinf=0.0, neginf=0.0)
                     if vmask is not None:
                         vh = vmask[token_idx]
                         if bool(vh.any()):
-                            h_mid_vis[layer_id] += (h_f[vh] * h_f[vh]).sum(dim=0).double().cpu()
+                            h_mid_vis[layer_id] += (h_d[vh] * h_d[vh]).sum(dim=0).cpu()
                         if bool((~vh).any()):
-                            h_mid_text[layer_id] += (h_f[~vh] * h_f[~vh]).sum(dim=0).double().cpu()
+                            h_mid_text[layer_id] += (h_d[~vh] * h_d[~vh]).sum(dim=0).cpu()
                     else:
-                        h_mid_text[layer_id] += (h_f * h_f).sum(dim=0).double().cpu()
+                        h_mid_text[layer_id] += (h_d * h_d).sum(dim=0).cpu()
                     y_e = nnf.linear(h_act, mod.down_proj[e_id])
                     final_hidden.index_add_(
                         0, token_idx, (y_e * top_k_weights[token_idx, top_k_pos, None]).float()
                     )
 
-                out_e = float((final_hidden ** 2).mean().item())
+                fh_d = torch.nan_to_num(final_hidden.detach().double(), nan=0.0, posinf=0.0, neginf=0.0)
+                out_e = float((fh_d * fh_d).mean().item())
                 if vmask is not None and bool(vmask.any()):
                     pass_e_vis[layer_id][p_idx] = pass_e_vis[layer_id].get(p_idx, 0.0) + out_e
                 else:
@@ -955,15 +956,22 @@ def main() -> None:
     weighting = LoopAwareWeightingConfig(
         loop_aware=True, vision_aware=True, pass_compounding_gamma=1.35, vision_alpha=0.25
     )
-    sens_items, prof_diag = profile_real_inkling2_sensitivity(
-        model,
-        processor,
-        dec,
-        WORK_ROOT / "prof_images",
-        weighting=weighting,
-        n_text_per_domain=25,
-        n_vision=30,
-    )
+    prof_cache_path = WORK_ROOT / "sensitivity_profile.pt"
+    if prof_cache_path.exists():
+        log(f"Reusing cached sensitivity profile from {prof_cache_path}")
+        sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
+    else:
+        sens_items, prof_diag = profile_real_inkling2_sensitivity(
+            model,
+            processor,
+            dec,
+            WORK_ROOT / "prof_images",
+            weighting=weighting,
+            n_text_per_domain=16,
+            n_vision=20,
+        )
+        torch.save((sens_items, prof_diag), prof_cache_path)
+        log(f"Saved sensitivity profile cache -> {prof_cache_path}")
 
     total_params = 26_070_000_000
     alloc_26 = solve_mckp(
