@@ -1048,9 +1048,9 @@ def _read_unscaled_tensor_fp32(
             )
         return t.to(device=device, dtype=torch.float32)
 
-    blocks_np, type_id = read_tensor_blocks(idx, tensor_name)
+    blocks_np, blk_info = read_tensor_blocks(idx, tensor_name)
     blocks_t = torch.from_numpy(blocks_np).to(device=device)
-    return dequantize_blocks_torch(blocks_t, type_id).reshape(pt_shape).float()
+    return dequantize_blocks_torch(blocks_t, blk_info.type_id).reshape(pt_shape).float()
 
 
 @torch.no_grad()
