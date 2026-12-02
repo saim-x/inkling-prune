@@ -77,6 +77,7 @@ SUPPORTED_QUANT_TYPES: frozenset[int] = frozenset(
         17,  # IQ2_XS
         18,  # IQ3_XXS
         19,  # IQ1_S
+        20,  # IQ4_NL
         21,  # IQ3_S
         22,  # IQ2_S
         23,  # IQ4_XS
@@ -404,7 +405,7 @@ def extract_scales(
     blocks = np.ascontiguousarray(raw_blocks, dtype=np.uint8).reshape(-1, type_size)
     n_blocks = blocks.shape[0]
 
-    if type_id in (8, 16, 17, 18, 19, 21, 22, 23, 42):
+    if type_id in (8, 16, 17, 18, 19, 20, 21, 22, 23, 42):
         # d is FP16 at bytes [0:2]
         d = blocks[:, 0:2].copy().view(np.float16).astype(np.float32).reshape(n_blocks)
         return torch.from_numpy(d), None
@@ -449,7 +450,7 @@ def write_scales_to_blocks(
     out = np.ascontiguousarray(raw_blocks, dtype=np.uint8).copy().reshape(-1, type_size)
     n_blocks = out.shape[0]
 
-    if type_id in (8, 16, 17, 18, 19, 21, 22, 23, 42):
+    if type_id in (8, 16, 17, 18, 19, 20, 21, 22, 23, 42):
         d_u8 = np.asarray(d, dtype=np.float16).reshape(n_blocks, 1).view(np.uint8)
         out[:, 0:2] = d_u8
         return out
@@ -732,6 +733,13 @@ def _dequantize_blocks_eager(
         ).reshape(n_blocks, 8, 32)
         q = ((ql | (qh << 4)) - 32).reshape(n_blocks, 16, 16).float()
         return (dl * q).reshape(n_blocks, 256)
+
+    if type_id == 20:  # IQ4_NL: bs=32, ts=18 (d[2], qs[16])
+        scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
+        qs = blocks[:, 2:18].to(torch.int32)
+        q_idx = ((qs.unsqueeze(1) >> _get_lut("shifts_0_4", dev).reshape(1, 2, 1)) & 0x0F).reshape(n_blocks, 32)
+        kvals = _get_lut("iq4nl_kvalues", dev)
+        return scale.unsqueeze(-1) * kvals[q_idx.long()]
 
     if type_id == 23:  # IQ4_XS: bs=256, ts=136 (d[2], scales_h[2], scales_l[4], qs[128])
         scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
