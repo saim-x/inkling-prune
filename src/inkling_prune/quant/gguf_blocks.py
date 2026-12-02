@@ -962,18 +962,20 @@ def patch_gguf_scales(
 def quantize_q2_0_signed_4level(
     w_fp32: torch.Tensor,
     *,
-    n_iters: int = 4,
+    importance: torch.Tensor | None = None,
+    n_iters: int = 5,
     chunk_blocks: int = 65536,
 ) -> np.ndarray:
-    """MSE-optimal signed 4-level `Q2_0` quantizer (`type_id=42`, block_size=64, 18 B/block).
+    """Imatrix-weighted MSE-optimal signed 4-level `Q2_0` quantizer (`type_id=42`, 18 B/block).
 
     Mainline `llama-quantize b12818`'s `quantize_row_q2_0` forces unsigned `d > 0` and
     never emits `q = 3` (collapsing `Q2_0` into degenerate ternary with ~78% zeros and
     cosine ~0.685). `ggml`'s `Q2_0` dequantizer computes `w = d * (q - 1)` for
     `q in {0, 1, 2, 3}` with an arbitrary signed FP16 `d`, supporting both
-    `{-d, 0, +d, +2d}` and `{+d, 0, -d, -2d}`. This solver runs vectorized alternating
-    least-squares over both signs and 3 initial scale multipliers, then snaps `d` to
-    exact IEEE-754 FP16 and re-projects `q`, achieving cosine ~0.936 in ~1.2 s/layer on GPU.
+    `{-d, 0, +d, +2d}` and `{+d, 0, -d, -2d}`. When `importance` is supplied (same shape
+    as `w_fp32` or broadcastable along non-inner dims), solves exact importance-weighted
+    alternating least-squares over both signs and 4 initial scale multipliers, then snaps
+    `d` to exact IEEE-754 FP16 and re-projects `q`.
     """
     if w_fp32.numel() % 64 != 0:
         raise ValueError(f"Q2_0 requires numel divisible by 64, got {w_fp32.numel()}")
@@ -982,21 +984,40 @@ def quantize_q2_0_signed_4level(
     out = np.empty((n_blocks, 18), dtype=np.uint8)
     dev = orig_blocks.device
 
+    imp_blocks: torch.Tensor | None = None
+    if importance is not None:
+        imp_t = importance.to(device=dev, dtype=torch.float32)
+        if imp_t.shape != w_fp32.shape:
+            imp_t = imp_t.expand_as(w_fp32)
+        imp_blocks = imp_t.reshape(-1, 64)
+
     for start in range(0, n_blocks, chunk_blocks):
         x = orig_blocks[start : start + chunk_blocks].float()  # (C, 64)
         c_len = int(x.shape[0])
         best_err = torch.full((c_len,), float("inf"), device=dev, dtype=torch.float32)
         best_d = torch.zeros((c_len,), device=dev, dtype=torch.float32)
         best_q = torch.ones((c_len, 64), device=dev, dtype=torch.int32)
-        rms = x.pow(2).mean(dim=-1, keepdim=True).sqrt().clamp_min(1e-8)
+
+        if imp_blocks is not None:
+            w = imp_blocks[start : start + chunk_blocks].float()
+            w = w / w.mean(dim=-1, keepdim=True).clamp_min(1e-12)
+            w_sum = w.sum(dim=-1, keepdim=True).clamp_min(1e-8)
+            rms = ((w * x.pow(2)).sum(dim=-1, keepdim=True) / w_sum).sqrt().clamp_min(1e-8)
+        else:
+            w = None
+            rms = x.pow(2).mean(dim=-1, keepdim=True).sqrt().clamp_min(1e-8)
 
         for sign in (1.0, -1.0):
-            for mult in (0.85, 1.05, 1.30):
+            for mult in (0.75, 0.95, 1.15, 1.40):
                 d = sign * mult * rms
                 for _ in range(n_iters):
                     q = torch.round(x / d).clamp(-1.0, 2.0)
-                    denom = (q * q).sum(dim=-1, keepdim=True).clamp_min(1.0)
-                    d_new = (x * q).sum(dim=-1, keepdim=True) / denom
+                    if w is not None:
+                        denom = (w * q * q).sum(dim=-1, keepdim=True).clamp_min(1e-8)
+                        d_new = (w * x * q).sum(dim=-1, keepdim=True) / denom
+                    else:
+                        denom = (q * q).sum(dim=-1, keepdim=True).clamp_min(1.0)
+                        d_new = (x * q).sum(dim=-1, keepdim=True) / denom
                     d = torch.where(d_new.abs() > 1e-8, d_new, d)
                 d_f16 = d.half().float()
                 safe_d = torch.where(d_f16.abs() > 1e-8, d_f16, torch.ones_like(d_f16))
@@ -1005,7 +1026,8 @@ def quantize_q2_0_signed_4level(
                     torch.round(x / safe_d).clamp(-1.0, 2.0),
                     torch.zeros_like(x),
                 )
-                err = (x - d_f16 * q_final).pow(2).sum(dim=-1)
+                sq_err = (x - d_f16 * q_final).pow(2)
+                err = (w * sq_err).sum(dim=-1) if w is not None else sq_err.sum(dim=-1)
                 better = err < best_err
                 best_err = torch.where(better, err, best_err)
                 best_d = torch.where(better, d_f16.squeeze(-1), best_d)
@@ -1058,21 +1080,26 @@ def upgrade_q2_0_tensors_in_gguf(
     target_gguf: Path | str,
     base_auto_gguf: Path | str,
     *,
+    imatrix_path: Path | str | None = None,
     device: str | None = None,
-    n_iters: int = 4,
+    n_iters: int = 5,
     min_cosine: float = 0.88,
+    imatrix_reg: float = 0.05,
 ) -> dict[str, Any]:
-    """Re-quantize every `Q2_0` tensor in `target_gguf` using signed 4-level optimal `Q2_0`.
+    """Re-quantize every `Q2_0` tensor in `target_gguf` using imatrix-weighted signed 4-level `Q2_0`.
 
     Preserves exact `.scale` semantics: if `<base>.scale` exists in both `base_auto_gguf`
     and `target_gguf` (as on `blk.0..19.ffn_down_exps` from upstream `NVFP4`), quantizes
     the raw unscaled weights (adjusted by `base_scale / target_scale` if they differ) so
     the FP16 `Q2_0` block scale stays well-conditioned and is not double-scaled at runtime.
+    When `imatrix_path` is provided, weights each channel by `in_sum2 / counts + reg * mean`
+    for outlier-preserving activation-weighted quantization.
     """
     target_path = Path(target_gguf)
     base_path = Path(base_auto_gguf)
     idx_tgt = index_gguf_file(target_path)
     idx_base = index_gguf_file(base_path)
+    idx_im = index_gguf_file(Path(imatrix_path)) if imatrix_path is not None else None
     dev = device or ("cuda:0" if torch.cuda.is_available() else "cpu")
 
     q2_names = [name for name, info in sorted(idx_tgt.tensors.items()) if info.type_id == 42]
@@ -1102,7 +1129,25 @@ def upgrade_q2_0_tensors_in_gguf(
                         ratio = ratio.unsqueeze(-1)
                     w_raw = w_raw * ratio
 
-            q_blocks = quantize_q2_0_signed_4level(w_raw, n_iters=n_iters)
+            imp_t: torch.Tensor | None = None
+            im_s2_key = f"{name}.in_sum2"
+            im_cnt_key = f"{name}.counts"
+            if idx_im is not None and im_s2_key in idx_im.tensors:
+                s2 = _read_unscaled_tensor_fp32(idx_im, im_s2_key, device=dev)
+                if im_cnt_key in idx_im.tensors:
+                    cnt = _read_unscaled_tensor_fp32(idx_im, im_cnt_key, device=dev).clamp_min(1.0)
+                    imp_in = s2 / cnt
+                else:
+                    imp_in = s2
+                imp_in = imp_in + imatrix_reg * imp_in.mean(dim=-1, keepdim=True)
+                if w_raw.ndim == 3 and imp_in.ndim == 2:
+                    imp_t = imp_in.unsqueeze(1)
+                elif w_raw.ndim == 2 and imp_in.ndim == 1:
+                    imp_t = imp_in.unsqueeze(0)
+                else:
+                    imp_t = imp_in
+
+            q_blocks = quantize_q2_0_signed_4level(w_raw, importance=imp_t, n_iters=n_iters)
             raw_bytes = q_blocks.tobytes()
             if len(raw_bytes) != tgt_info.n_bytes:
                 raise ValueError(
@@ -1128,8 +1173,9 @@ def upgrade_q2_0_tensors_in_gguf(
                 "n_blocks": int(q_blocks.shape[0]),
                 "cosine": round(cos, 5),
                 "has_shared_scale": bool(has_base_scale and has_tgt_scale),
+                "imatrix_weighted": imp_t is not None,
             }
-            del w_raw, w_deq
+            del w_raw, w_deq, imp_t
 
     if dev.startswith("cuda") and torch.cuda.is_available():
         torch.cuda.empty_cache()
