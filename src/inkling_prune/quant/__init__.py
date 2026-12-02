@@ -28,7 +28,9 @@ from inkling_prune.quant.gguf_blocks import (
     extract_scales,
     index_gguf_file,
     patch_gguf_scales,
+    quantize_q2_0_signed_4level,
     read_tensor_blocks,
+    upgrade_q2_0_tensors_in_gguf,
     write_scales_to_blocks,
 )
 from inkling_prune.quant.inkling2_adapter import (
@@ -93,6 +95,7 @@ __all__ = [
     "measure_forward_kld",
     "patch_gguf_scales",
     "profile_synthetic_model_sensitivity",
+    "quantize_q2_0_signed_4level",
     "quantize_tensor_to_q2_0_blocks",
     "quantize_tensor_to_q8_0_blocks",
     "read_tensor_blocks",
@@ -100,6 +103,7 @@ __all__ = [
     "simulate_quant_error",
     "solve_mckp",
     "tensor_quant_bytes",
+    "upgrade_q2_0_tensors_in_gguf",
     "verify_tensor_type_rules",
     "write_scales_to_blocks",
 ]
