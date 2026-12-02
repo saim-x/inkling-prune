@@ -165,6 +165,8 @@ def load_gguf_weights_into_hf_inkling2(
     min_cosine_threshold: float = 0.75,
     expected_mapped_count: int | None = None,
     device: str | torch.device | None = None,
+    skip_lm_head: bool = False,
+    skip_expert_layers: set[int] | None = None,
 ) -> dict[str, Any]:
     """Dequantize quantized GGUF weights directly into an HF `Inkling2LoopForConditionalGeneration`.
 
@@ -221,14 +223,18 @@ def load_gguf_weights_into_hf_inkling2(
         _copy_tensor("token_embd.weight", embed_mod, "weight")
 
     lm_head = getattr(model, "lm_head", None)
-    if isinstance(lm_head, nn.Linear) and "output.weight" in idx.tensors:
+    if not skip_lm_head and isinstance(lm_head, nn.Linear) and "output.weight" in idx.tensors:
         _copy_tensor("output.weight", lm_head, "weight")
 
     # Per-layer MoE experts + quantized attention projections
     for l_idx, layer in enumerate(layers):
         mlp_mod: Any = layer.mlp
         experts: Any = mlp_mod.experts
-        if hasattr(experts, "gate_up_proj") and hasattr(experts, "down_proj"):
+        if (
+            (skip_expert_layers is None or l_idx not in skip_expert_layers)
+            and hasattr(experts, "gate_up_proj")
+            and hasattr(experts, "down_proj")
+        ):
             gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
             dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
             _copy_tensor(gu_name, experts, "gate_up_proj")
@@ -410,7 +416,19 @@ def attach_gguf_scales_to_hf_inkling2(
     """
     idx = index_gguf_file(gguf_path)
     if load_non_tuned_from_gguf:
-        load_gguf_weights_into_hf_inkling2(model, gguf_path, verify_against_current=False)
+        n_layers = len(get_hf_llm_layers(model))
+        skip_exp = (
+            (expert_layers if expert_layers is not None else set(range(n_layers)))
+            if tune_experts
+            else None
+        )
+        load_gguf_weights_into_hf_inkling2(
+            model,
+            gguf_path,
+            verify_against_current=False,
+            skip_lm_head=tune_lm_head,
+            skip_expert_layers=skip_exp,
+        )
 
     for p in model.parameters():
         p.requires_grad_(False)
