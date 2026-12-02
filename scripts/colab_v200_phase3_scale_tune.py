@@ -279,6 +279,7 @@ def main() -> None:
     parser.add_argument("--teacher-batch-size", type=int, default=8)
     parser.add_argument("--lr", type=float, default=2e-3)
     parser.add_argument("--grad-accum", type=int, default=8)
+    parser.add_argument("--micro-batch-size", type=int, default=4)
     parser.add_argument("--eval-every", type=int, default=50)
     parser.add_argument("--patience", type=int, default=4)
     parser.add_argument("--smoke-steps", type=int, default=50)
@@ -461,19 +462,44 @@ def main() -> None:
         student.train()
         optimizer.zero_grad(set_to_none=True)
         step_loss = 0.0
-        for _ in range(args.grad_accum):
-            rec = train_cache[ptr % len(train_cache)]
-            ptr += 1
+        step_recs = [train_cache[(ptr + k) % len(train_cache)] for k in range(args.grad_accum)]
+        ptr += args.grad_accum
+        # Group equal-length pure-text items into micro-batches (zero padding) for ~4x higher A100 utilization
+        text_by_len: dict[int, list[dict[str, Any]]] = {}
+        vis_recs: list[dict[str, Any]] = []
+        for rec in step_recs:
+            if not rec["is_vision"] and set(rec["inputs"].keys()) == {"input_ids"}:
+                sl = int(rec["inputs"]["input_ids"].shape[1])
+                text_by_len.setdefault(sl, []).append(rec)
+            else:
+                vis_recs.append(rec)
+
+        mbs = max(1, args.micro_batch_size)
+        for _sl, grp_all in text_by_len.items():
+            for off in range(0, len(grp_all), mbs):
+                grp = grp_all[off : off + mbs]
+                batch_ids = torch.cat([x["inputs"]["input_ids"] for x in grp], dim=0).to("cuda:0")
+                t_idx = torch.stack([x["topk_indices"] for x in grp], dim=0).to("cuda:0", dtype=torch.long)
+                t_lp = torch.stack([x["topk_logprobs"] for x in grp], dim=0).to("cuda:0", dtype=torch.float32)
+                logits = student(input_ids=batch_ids, use_cache=False).logits
+                loss = topk_forward_kl_loss(logits, t_idx, t_lp, temperature=1.0)
+                if not torch.isfinite(loss):
+                    raise FloatingPointError(f"Non-finite loss at step {step}: {loss.item()}")
+                weight = float(len(grp)) / float(args.grad_accum)
+                (loss * weight).backward()
+                step_loss += float(loss.detach().item()) * weight
+
+        for rec in vis_recs:
             dev_in = {k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)}
             t_idx = rec["topk_indices"].to("cuda:0", dtype=torch.long).unsqueeze(0)
             t_lp = rec["topk_logprobs"].to("cuda:0", dtype=torch.float32).unsqueeze(0)
-
             logits = student(**dev_in, use_cache=False).logits
             loss = topk_forward_kl_loss(logits, t_idx, t_lp, temperature=1.0)
             if not torch.isfinite(loss):
                 raise FloatingPointError(f"Non-finite loss at step {step}: {loss.item()}")
-            (loss / args.grad_accum).backward()
-            step_loss += float(loss.detach().item()) / args.grad_accum
+            weight = 1.0 / float(args.grad_accum)
+            (loss * weight).backward()
+            step_loss += float(loss.detach().item()) * weight
 
         for name, mod in smods.items():
             has_g = mod.d_mult.grad is not None and float(mod.d_mult.grad.abs().max().item()) > 0.0
