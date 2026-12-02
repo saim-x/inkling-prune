@@ -1,0 +1,780 @@
+"""Unified Phase 2.5 (Calibrated Loop-Aware Allocation) + Phase 3 (Block-Scale KL Tuning) on A100.
+
+Runs cleanly on a single Colab A100 40 GB / 80 GB session with zero redundant teacher reloads:
+1. Reuses already-computed `imatrix_multimodal_v200.gguf` and frozen `ood_eval_prompts_and_replies.json`
+   from private HF staging (`saimcodes/Inkling-2-Mini-LA-Quant-GGUF/phase2_staging/`).
+2. Loads original 128E teacher ONCE to:
+   - Cache top-256 eval logprobs (64 OOD + 12 clean post-image Vision UI + 16 Code = 92 items)
+   - Profile calibrated Hessian sensitivity (`Q2_0` properly calibrated + sub-linear residual-stream
+     loop compounding `residual_beta=0.65, gamma=1.15, late_prelude_mult=1.25, coda_mult=1.35`)
+   - Cache top-64 training teacher logprobs (`500,000` 13-gram-decontaminated multi-domain + vision tokens)
+3. Quantizes calibrated `LA-Quant-2.6bpw-base.gguf` (<= 8.45 GB) and `LA-Quant-2.4bpw-base.gguf` (<= 7.75 GB)
+   and verifies `llama-cli` greedy sanity.
+4. Runs paired Gate 2 KLD comparison (`unsloth_ud_iq2_xxs`, `ora_2.6bpw`, `la_quant_2.6bpw_base`,
+   `ora_2.4bpw`, `la_quant_2.4bpw_base`) and asserts Gate 2 sanity before proceeding.
+5. Runs Phase 3 differentiable block-scale forward-KL tuning (`2 epochs x 500k = 1.0M seen tokens`,
+   `micro_batch_size=4`, built-in 50-step smoke gate) on `LA-Quant-2.6bpw` and then `LA-Quant-2.4bpw`,
+   disk-verifies patched GGUF KLD + `llama-cli` sanity, writes `SHA256SUMS`, and uploads to private HF staging.
+"""
+
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+import math
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+from typing import Any
+
+import torch
+from huggingface_hub import HfApi, hf_hub_download, snapshot_download
+from scripts.colab_v200_phase2_allocate import (
+    BUDGET_2_4BPW_BYTES,
+    BUDGET_2_6BPW_BYTES,
+    DEFAULT_STAGING_REPO,
+    FIXED_NON_EXPERT_OVERHEAD_BYTES,
+    REF_GGUF_SPECS,
+    _load_inkling2_model,
+    build_eval_teacher_cache,
+    build_non_moe_tensor_rules_from_reference,
+    build_v200_decontaminator,
+    evaluate_model_on_teacher_cache,
+    paired_kld_comparison,
+    profile_real_inkling2_sensitivity,
+    quantize_allocation_to_gguf,
+)
+from scripts.colab_v200_phase3_scale_tune import (
+    _restore_student_scales,
+    _snapshot_student_scales,
+    build_tuning_corpus,
+    cache_training_teacher_logprobs,
+)
+from scripts.colab_wave2_a100 import UPSTREAM_REPO, UPSTREAM_SHA
+from scripts.colab_wave2_gguf_l4 import setup_llama_toolchain
+from transformers import AutoModelForMultimodalLM, AutoProcessor
+
+from inkling_prune.gguf.sanity import DEFAULT_GREEDY_PROMPTS, run_llama_cli_sanity
+from inkling_prune.healing.router_distill import topk_forward_kl_loss
+from inkling_prune.pruning.manifest import write_sha256sums
+from inkling_prune.quant.allocator import LoopAwareWeightingConfig, solve_mckp
+from inkling_prune.quant.inkling2_adapter import (
+    QuantizedInkling2Experts,
+    attach_gguf_scales_to_hf_inkling2,
+    export_hf_inkling2_scales_to_gguf,
+)
+from inkling_prune.quant.scale_tuner import collect_scale_modules
+
+WORK_ROOT = Path("/content/v200_p25_p3")
+UPSTREAM_DIR = Path("/content/upstream_inkling2")
+
+
+def log(msg: str) -> None:
+    ts = time.strftime("%H:%M:%S", time.gmtime())
+    print(f"[{ts} UTC] [v200-P25+P3] {msg}", flush=True)
+
+
+def run_phase3_for_target(
+    *,
+    target: str,
+    base_gguf: Path,
+    eval_cache: list[dict[str, Any]],
+    train_cache: list[dict[str, Any]],
+    llama_bin_dir: Path,
+    staging_repo: str,
+    epochs: int = 2,
+    lr: float = 2e-3,
+    grad_accum: int = 8,
+    micro_batch_size: int = 4,
+    eval_every: int = 60,
+    smoke_steps: int = 50,
+    patience: int = 4,
+    skip_upload: bool = False,
+) -> dict[str, Any]:
+    """Run differentiable block-scale KL tuning for one target (`2.6bpw` or `2.4bpw`) and verify from disk."""
+    t0 = time.monotonic()
+    log(f"=== Starting Phase 3 Scale Tuning: LA-Quant-{target} ===")
+    student = AutoModelForMultimodalLM.from_pretrained(
+        str(UPSTREAM_DIR),
+        dtype=torch.bfloat16,
+        device_map="cpu",
+        low_cpu_mem_usage=True,
+        trust_remote_code=True,
+    )
+    matched = attach_gguf_scales_to_hf_inkling2(
+        student,
+        base_gguf,
+        tune_lm_head=True,
+        tune_experts=True,
+        tune_nvfp4_outer_scales=True,
+        load_non_tuned_from_gguf=True,
+        expected_match_count=49,
+        device="cpu",
+    )
+    gc.collect()
+    student.to("cuda:0")
+    torch.cuda.empty_cache()
+    if hasattr(student, "gradient_checkpointing_enable"):
+        student.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    if hasattr(student, "enable_input_require_grads"):
+        student.enable_input_require_grads()
+
+    smods = collect_scale_modules(student)
+    trainable_params = [p for p in student.parameters() if p.requires_grad]
+    n_trainable = sum(p.numel() for p in trainable_params)
+    log(
+        f"[{target}] Attached {len(matched)} quant tensors ({n_trainable:,} trainable FP32 scales) | "
+        f"VRAM={torch.cuda.memory_allocated() / (1024 ** 3):.2f} GiB"
+    )
+
+    init_eval = evaluate_model_on_teacher_cache(student, eval_cache, label=f"{target}_step0")
+    init_ood_tw = init_eval["summary"]["ood_perfectblend"]["token_weighted_kld"]
+    init_ood_med = init_eval["summary"]["ood_perfectblend"]["median_kld"]
+    init_vis = init_eval["summary"]["vision_ui"]["token_weighted_kld"]
+    init_code = init_eval["summary"]["heldout_code"]["token_weighted_kld"]
+    log(
+        f"[{target} Step 0] OOD tw={init_ood_tw:.5f} med={init_ood_med:.5f} | "
+        f"Vision tw={init_vis:.5f} | Code tw={init_code:.5f}"
+    )
+
+    total_steps = max(smoke_steps, (len(train_cache) * max(1, epochs)) // grad_accum)
+    warmup_steps = max(5, min(20, total_steps // 10))
+    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.0)
+
+    def _lr_lambda(step_idx: int) -> float:
+        if step_idx < warmup_steps:
+            return float(step_idx + 1) / float(warmup_steps)
+        prog = float(step_idx - warmup_steps) / float(max(1, total_steps - warmup_steps))
+        return 0.1 + 0.9 * 0.5 * (1.0 + math.cos(math.pi * min(1.0, max(0.0, prog))))
+
+    scheduler = torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
+
+    best_score = init_ood_tw + 0.25 * init_vis
+    best_step = 0
+    best_snap = _snapshot_student_scales(student)
+    no_improve = 0
+    nonzero_grad_tensors: set[str] = set()
+    eval_history: list[dict[str, Any]] = [
+        {
+            "step": 0,
+            "ood_tw_kld": init_ood_tw,
+            "ood_med_kld": init_ood_med,
+            "vision_tw_kld": init_vis,
+            "code_tw_kld": init_code,
+        }
+    ]
+    t_train = time.monotonic()
+    ptr = 0
+
+    for step in range(1, total_steps + 1):
+        student.train()
+        optimizer.zero_grad(set_to_none=True)
+        step_loss = 0.0
+        step_recs = [train_cache[(ptr + k) % len(train_cache)] for k in range(grad_accum)]
+        ptr += grad_accum
+
+        text_by_len: dict[int, list[dict[str, Any]]] = {}
+        vis_recs: list[dict[str, Any]] = []
+        for rec in step_recs:
+            if not rec["is_vision"] and set(rec["inputs"].keys()) == {"input_ids"}:
+                sl = int(rec["inputs"]["input_ids"].shape[1])
+                text_by_len.setdefault(sl, []).append(rec)
+            else:
+                vis_recs.append(rec)
+
+        mbs = max(1, micro_batch_size)
+        for _sl, grp_all in text_by_len.items():
+            for off in range(0, len(grp_all), mbs):
+                grp = grp_all[off : off + mbs]
+                batch_ids = torch.cat([x["inputs"]["input_ids"] for x in grp], dim=0).to("cuda:0")
+                t_idx = torch.stack([x["topk_indices"] for x in grp], dim=0).to("cuda:0", dtype=torch.long)
+                t_lp = torch.stack([x["topk_logprobs"] for x in grp], dim=0).to("cuda:0", dtype=torch.float32)
+                logits = student(input_ids=batch_ids, use_cache=False).logits
+                loss = topk_forward_kl_loss(logits, t_idx, t_lp, temperature=1.0)
+                if not torch.isfinite(loss):
+                    raise FloatingPointError(f"[{target}] Non-finite loss at step {step}: {loss.item()}")
+                w = float(len(grp)) / float(grad_accum)
+                (loss * w).backward()
+                step_loss += float(loss.detach().item()) * w
+
+        for rec in vis_recs:
+            dev_in = {k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)}
+            t_idx = rec["topk_indices"].to("cuda:0", dtype=torch.long).unsqueeze(0)
+            t_lp = rec["topk_logprobs"].to("cuda:0", dtype=torch.float32).unsqueeze(0)
+            logits = student(**dev_in, use_cache=False).logits
+            loss = topk_forward_kl_loss(logits, t_idx, t_lp, temperature=1.0)
+            if not torch.isfinite(loss):
+                raise FloatingPointError(f"[{target}] Non-finite vision loss at step {step}: {loss.item()}")
+            w = 1.0 / float(grad_accum)
+            (loss * w).backward()
+            step_loss += float(loss.detach().item()) * w
+
+        for name, mod in smods.items():
+            if mod.d_mult.grad is not None and float(mod.d_mult.grad.abs().max().item()) > 0.0:
+                nonzero_grad_tensors.add(name)
+
+        torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
+        optimizer.step()
+        scheduler.step()
+        for mod in smods.values():
+            mod.clamp_scales_(3.0)
+        for mod in student.modules():
+            if isinstance(mod, QuantizedInkling2Experts):
+                mod.clamp_outer_scales_(3.0)
+
+        if step % 10 == 0 or step in (smoke_steps, total_steps):
+            peak_gib = torch.cuda.max_memory_allocated() / (1024 ** 3)
+            sec_per_step = (time.monotonic() - t_train) / step
+            log(
+                f"  [{target}] Step {step:4d}/{total_steps} | train_kld={step_loss:.5f} | "
+                f"lr={scheduler.get_last_lr()[0]:.5f} | {sec_per_step:.2f} s/step | "
+                f"peak_vram={peak_gib:.2f} GiB | grads={len(nonzero_grad_tensors)}/{len(smods)}"
+            )
+
+        if step in (smoke_steps, total_steps) or step % eval_every == 0:
+            ev = evaluate_model_on_teacher_cache(student, eval_cache, label=f"{target}_step{step}")
+            ev_ood_tw = ev["summary"]["ood_perfectblend"]["token_weighted_kld"]
+            ev_ood_med = ev["summary"]["ood_perfectblend"]["median_kld"]
+            ev_vis = ev["summary"]["vision_ui"]["token_weighted_kld"]
+            ev_code = ev["summary"]["heldout_code"]["token_weighted_kld"]
+            score = ev_ood_tw + 0.25 * ev_vis
+            eval_history.append(
+                {
+                    "step": step,
+                    "ood_tw_kld": ev_ood_tw,
+                    "ood_med_kld": ev_ood_med,
+                    "vision_tw_kld": ev_vis,
+                    "code_tw_kld": ev_code,
+                }
+            )
+            log(
+                f"  [{target} Eval step {step}] OOD tw={ev_ood_tw:.5f} (delta={ev_ood_tw - init_ood_tw:+.5f}) "
+                f"med={ev_ood_med:.5f} | Vis tw={ev_vis:.5f} ({ev_vis - init_vis:+.5f}) | Code tw={ev_code:.5f}"
+            )
+            if score < best_score - 1e-6:
+                best_score = score
+                best_step = step
+                best_snap = _snapshot_student_scales(student)
+                torch.save(best_snap, WORK_ROOT / f"best_scales_{target}.pt")
+                no_improve = 0
+            else:
+                no_improve += 1
+
+            if step == smoke_steps:
+                assert len(nonzero_grad_tensors) == len(smods), (
+                    f"[{target}] Smoke gate failed: only {len(nonzero_grad_tensors)}/{len(smods)} scale tensors active"
+                )
+                assert ev_ood_tw < init_ood_tw, (
+                    f"[{target}] Smoke gate failed: OOD tw KLD did not decrease ({init_ood_tw:.5f} -> {ev_ood_tw:.5f})"
+                )
+                log(
+                    f"  [{target} SMOKE GATE PASSED] {len(nonzero_grad_tensors)}/{len(smods)} tensors active, "
+                    f"OOD tw KLD {init_ood_tw:.5f} -> {ev_ood_tw:.5f}"
+                )
+
+            if patience > 0 and no_improve >= patience:
+                log(f"[{target}] Early stopping on OOD plateau after {no_improve} evals without improvement.")
+                break
+
+    # Restore best checkpoint & patch scales directly into output GGUF
+    _restore_student_scales(student, best_snap)
+    out_dir = WORK_ROOT / f"release_{target}"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    tuned_gguf = out_dir / f"Inkling-2-Mini-LA-Quant-{target}.gguf"
+    n_f32_scales = len(best_snap["f32"])
+    patch_audit = export_hf_inkling2_scales_to_gguf(
+        student,
+        base_gguf,
+        tuned_gguf,
+        expected_match_count=len(matched) + n_f32_scales,
+    )
+    log(
+        f"[{target}] Patched {patch_audit['matched_count']} tensors -> {tuned_gguf.name} "
+        f"({tuned_gguf.stat().st_size / 1e9:.3f} GB)"
+    )
+
+    del student, optimizer, scheduler
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    # Fresh disk-verified evaluation (100% GPU-resident!)
+    verify_model = AutoModelForMultimodalLM.from_pretrained(
+        str(UPSTREAM_DIR),
+        dtype=torch.bfloat16,
+        device_map="cpu",
+        low_cpu_mem_usage=True,
+        trust_remote_code=True,
+    )
+    attach_gguf_scales_to_hf_inkling2(
+        verify_model,
+        tuned_gguf,
+        tune_lm_head=True,
+        tune_experts=True,
+        tune_nvfp4_outer_scales=False,
+        load_non_tuned_from_gguf=True,
+        expected_match_count=49,
+        device="cuda:0",
+    )
+    gc.collect()
+    verify_model.to("cuda:0")
+    verify_model.eval()
+    torch.cuda.empty_cache()
+    disk_eval = evaluate_model_on_teacher_cache(verify_model, eval_cache, label=f"{target}_disk_patched")
+    del verify_model
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    san = run_llama_cli_sanity(
+        llama_bin_dir / "llama-cli",
+        tuned_gguf,
+        prompt=DEFAULT_GREEDY_PROMPTS[0][0],
+        expected_anchors=DEFAULT_GREEDY_PROMPTS[0][1],
+        n_predict=512,
+        n_gpu_layers=99,
+    )
+    assert san.passed, f"[{target}] Patched GGUF failed llama-cli greedy sanity: {san.to_dict()}"
+
+    d_ood = disk_eval["summary"]["ood_perfectblend"]
+    d_vis = disk_eval["summary"]["vision_ui"]
+    d_cod = disk_eval["summary"]["heldout_code"]
+    log(
+        f"[{target} DISK-VERIFIED] OOD tw={d_ood['token_weighted_kld']:.5f} med={d_ood['median_kld']:.5f} | "
+        f"Vis tw={d_vis['token_weighted_kld']:.5f} | Code tw={d_cod['token_weighted_kld']:.5f} | sanity=PASS"
+    )
+
+    report = {
+        "target": target,
+        "base_gguf": base_gguf.name,
+        "tuned_gguf": tuned_gguf.name,
+        "size_bytes": tuned_gguf.stat().st_size,
+        "size_gb": round(tuned_gguf.stat().st_size / 1e9, 4),
+        "elapsed_s": round(time.monotonic() - t0, 1),
+        "peak_vram_gib": round(torch.cuda.max_memory_allocated() / (1024 ** 3), 2),
+        "trainable_scale_count": n_trainable,
+        "matched_quant_tensors": len(matched),
+        "patched_f32_outer_scales": n_f32_scales,
+        "best_step": best_step,
+        "initial_eval": init_eval["summary"],
+        "disk_verified_eval": disk_eval["summary"],
+        "disk_verified_per_item": disk_eval["per_item"],
+        "eval_history": eval_history,
+        "sanity_passed": san.passed,
+        "sanity": san.to_dict(),
+    }
+    (out_dir / f"phase3_tuning_report_{target}.json").write_text(
+        json.dumps(report, indent=2) + "\n", encoding="utf-8"
+    )
+    torch.save(best_snap, out_dir / f"best_scales_{target}.pt")
+    write_sha256sums(out_dir)
+
+    if not skip_upload:
+        log(f"[{target}] Uploading tuned GGUF & report to private HF repo {staging_repo}/phase3_{target}...")
+        api = HfApi()
+        api.create_repo(staging_repo, private=True, exist_ok=True)
+        api.upload_folder(
+            folder_path=str(out_dir),
+            repo_id=staging_repo,
+            path_in_repo=f"phase3_{target}",
+            commit_message=f"feat(v200): upload Phase 3 scale-tuned LA-Quant-{target} GGUF & verified OOD KLD",
+        )
+        log(f"[{target}] Upload complete!")
+    return report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="v2.0.0 Unified Phase 2.5 + Phase 3 on A100")
+    parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
+    parser.add_argument("--tokens", type=int, default=500_000)
+    parser.add_argument("--epochs", type=int, default=2)
+    parser.add_argument("--vision-ratio", type=float, default=0.06)
+    parser.add_argument("--teacher-batch-size", type=int, default=8)
+    parser.add_argument("--lr", type=float, default=2e-3)
+    parser.add_argument("--grad-accum", type=int, default=8)
+    parser.add_argument("--micro-batch-size", type=int, default=4)
+    parser.add_argument("--skip-24", action="store_true")
+    parser.add_argument("--skip-upload", action="store_true")
+    args = parser.parse_args()
+
+    WORK_ROOT.mkdir(parents=True, exist_ok=True)
+    if not os.environ.get("HF_TOKEN") and Path("/content/.hf_token").exists():
+        os.environ["HF_TOKEN"] = Path("/content/.hf_token").read_text(encoding="utf-8").strip()
+    assert torch.cuda.is_available(), "CUDA NOT AVAILABLE!"
+    t_all = time.monotonic()
+
+    # 1. Toolchain, upstream 128E, cached imatrix, frozen OOD replies, reference GGUFs
+    llama_bin_dir, convert_py = setup_llama_toolchain(WORK_ROOT / "toolchain")
+    os.environ["LD_LIBRARY_PATH"] = (
+        f"{llama_bin_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{os.environ.get('LD_LIBRARY_PATH', '')}"
+    )
+    log(f"Ensuring upstream {UPSTREAM_REPO}@{UPSTREAM_SHA[:10]}...")
+    snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8)
+
+    p2_dir = WORK_ROOT / "p2_cache"
+    p2_dir.mkdir(parents=True, exist_ok=True)
+    imatrix_gguf = Path(
+        hf_hub_download(
+            repo_id=args.staging_repo,
+            filename="phase2_staging/imatrix_multimodal_v200.gguf",
+            local_dir=str(p2_dir),
+        )
+    )
+    ood_json = Path(
+        hf_hub_download(
+            repo_id=args.staging_repo,
+            filename="phase2_staging/ood_eval_prompts_and_replies.json",
+            local_dir=str(p2_dir),
+        )
+    )
+    ood_replies = json.loads(ood_json.read_text(encoding="utf-8"))
+    dec = build_v200_decontaminator([x["prompt"] for x in ood_replies])
+
+    ref_dir = WORK_ROOT / "ref_ggufs"
+    ref_dir.mkdir(parents=True, exist_ok=True)
+    ref_files: dict[str, Path] = {}
+    for label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
+        repo_id, fname = REF_GGUF_SPECS[label]
+        log(f"Fetching ref GGUF {label} ({fname})...")
+        ref_files[label] = Path(hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(ref_dir)))
+
+    base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
+    if not base_auto_gguf.exists() or base_auto_gguf.stat().st_size < 10_000_000_000:
+        log("Converting upstream Inkling-2-Mini -> base auto GGUF...")
+        subprocess.run(
+            ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+            check=True,
+        )
+
+    # 2. SINGLE teacher load -> eval_cache + calibrated sensitivity profile + train_cache
+    processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
+    eval_cache_path = WORK_ROOT / "teacher_eval_cache_v25.pt"
+    prof_cache_path = WORK_ROOT / "sensitivity_profile_v25.pt"
+    train_cache_path = WORK_ROOT / f"teacher_train_cache_{args.tokens}_k64.pt"
+
+    need_teacher = not (eval_cache_path.exists() and prof_cache_path.exists() and train_cache_path.exists())
+    if need_teacher:
+        teacher = _load_inkling2_model(UPSTREAM_DIR)
+        if eval_cache_path.exists():
+            eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
+        else:
+            eval_cache = build_eval_teacher_cache(
+                teacher, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
+            )
+            torch.save(eval_cache, eval_cache_path)
+            log(f"Saved clean eval cache -> {eval_cache_path}")
+
+        if prof_cache_path.exists():
+            sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
+        else:
+            weighting = LoopAwareWeightingConfig(
+                loop_aware=True, vision_aware=True, pass_compounding_gamma=1.15, vision_alpha=0.25
+            )
+            sens_items, prof_diag = profile_real_inkling2_sensitivity(
+                teacher,
+                processor,
+                dec,
+                WORK_ROOT / "prof_images",
+                weighting=weighting,
+                n_text_per_domain=12,
+                n_vision=16,
+            )
+            torch.save((sens_items, prof_diag), prof_cache_path)
+            log(f"Saved calibrated sensitivity profile -> {prof_cache_path}")
+
+        if train_cache_path.exists():
+            train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
+        else:
+            train_items = build_tuning_corpus(
+                processor,
+                dec,
+                WORK_ROOT / "tune_images",
+                target_tokens=args.tokens,
+                seq_len=512,
+                vision_ratio=args.vision_ratio,
+            )
+            train_cache = cache_training_teacher_logprobs(
+                teacher, train_items, top_k=64, batch_size=args.teacher_batch_size
+            )
+            torch.save(train_cache, train_cache_path)
+            log(f"Saved train teacher cache -> {train_cache_path}")
+
+        del teacher
+        gc.collect()
+        torch.cuda.empty_cache()
+    else:
+        eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
+        sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
+        train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
+
+    # 3. Solve calibrated MCKP allocations & quantize base GGUFs
+    total_params = 26_070_000_000
+    alloc_26 = solve_mckp(
+        sens_items,
+        BUDGET_2_6BPW_BYTES,
+        fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
+        total_params=total_params,
+        loop_aware=True,
+        vision_aware=True,
+        vision_alpha=0.25,
+    )
+    alloc_24 = solve_mckp(
+        sens_items,
+        BUDGET_2_4BPW_BYTES,
+        fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
+        total_params=total_params,
+        loop_aware=True,
+        vision_aware=True,
+        vision_alpha=0.25,
+    )
+    alloc_agn = solve_mckp(
+        sens_items,
+        BUDGET_2_6BPW_BYTES,
+        fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
+        total_params=total_params,
+        loop_aware=False,
+        vision_aware=True,
+        vision_alpha=0.25,
+    )
+    alloc_txt = solve_mckp(
+        sens_items,
+        BUDGET_2_6BPW_BYTES,
+        fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
+        total_params=total_params,
+        loop_aware=True,
+        vision_aware=False,
+        vision_alpha=0.0,
+    )
+
+    log("=== Calibrated LA-Quant 2.6bpw & 2.4bpw Layer Map ===")
+    for l_idx in range(24):
+        gu_k = f"blk.{l_idx}.ffn_gate_up_exps.weight"
+        dn_k = f"blk.{l_idx}.ffn_down_exps.weight"
+        log(
+            f"  blk.{l_idx:02d} | 2.6bpw: {alloc_26.assignments[gu_k]:7s} / {alloc_26.assignments[dn_k]:6s} | "
+            f"2.4bpw: {alloc_24.assignments[gu_k]:7s} / {alloc_24.assignments[dn_k]:6s}"
+        )
+
+    p25_dir = WORK_ROOT / "phase25_staging"
+    p25_dir.mkdir(parents=True, exist_ok=True)
+    alloc_report = {
+        "profiling_diagnostics": prof_diag,
+        "la_quant_2.6bpw": alloc_26.__dict__,
+        "la_quant_2.4bpw": alloc_24.__dict__,
+        "ablation_loop_agnostic_2.6bpw": alloc_agn.__dict__,
+        "ablation_text_only_2.6bpw": alloc_txt.__dict__,
+        "loop_aware_vs_agnostic_diffs": {
+            k: {"loop_aware": alloc_26.assignments[k], "loop_agnostic": alloc_agn.assignments[k]}
+            for k in sorted(alloc_26.assignments)
+            if alloc_26.assignments[k] != alloc_agn.assignments[k]
+        },
+        "vision_aware_vs_text_only_diffs": {
+            k: {"vision_aware": alloc_26.assignments[k], "text_only": alloc_txt.assignments[k]}
+            for k in sorted(alloc_26.assignments)
+            if alloc_26.assignments[k] != alloc_txt.assignments[k]
+        },
+    }
+    (p25_dir / "phase25_allocations.json").write_text(json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8")
+
+    non_moe_rules = build_non_moe_tensor_rules_from_reference(ref_files["unsloth_ud_iq2_xxs"])
+    la_26_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf"
+    la_24_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf"
+
+    q_meta_26 = quantize_allocation_to_gguf(
+        llama_bin_dir=llama_bin_dir,
+        base_auto_gguf=base_auto_gguf,
+        imatrix_path=imatrix_gguf,
+        alloc=alloc_26,
+        non_moe_rules=non_moe_rules,
+        out_gguf=la_26_base,
+        rules_file=WORK_ROOT / "tensor_types_2.6bpw.txt",
+    )
+    assert q_meta_26["sanity_passed"], "LA-Quant-2.6bpw-base failed sanity!"
+    q_meta_24 = quantize_allocation_to_gguf(
+        llama_bin_dir=llama_bin_dir,
+        base_auto_gguf=base_auto_gguf,
+        imatrix_path=imatrix_gguf,
+        alloc=alloc_24,
+        non_moe_rules=non_moe_rules,
+        out_gguf=la_24_base,
+        rules_file=WORK_ROOT / "tensor_types_2.4bpw.txt",
+    )
+    assert q_meta_24["sanity_passed"], "LA-Quant-2.4bpw-base failed sanity!"
+
+    # 4. Gate 2 Paired OOD + Clean Post-Image Vision + Code KLD Audit (100% GPU-resident, Triton-compiled)
+    eval_candidates = [
+        ("unsloth_ud_iq2_xxs", ref_files["unsloth_ud_iq2_xxs"]),
+        ("ora_2.6bpw", ref_files["ora_2.6bpw"]),
+        ("la_quant_2.6bpw_base", la_26_base),
+        ("ora_2.4bpw", ref_files["ora_2.4bpw"]),
+        ("la_quant_2.4bpw_base", la_24_base),
+    ]
+    eval_model = AutoModelForMultimodalLM.from_pretrained(
+        str(UPSTREAM_DIR),
+        dtype=torch.bfloat16,
+        device_map="cpu",
+        low_cpu_mem_usage=True,
+        trust_remote_code=True,
+    )
+    eval_results: dict[str, Any] = {}
+    for label, gpath in eval_candidates:
+        log(f"[Gate2 Eval] {label} ({gpath.name})...")
+        attach_gguf_scales_to_hf_inkling2(
+            eval_model,
+            gpath,
+            tune_lm_head=True,
+            tune_experts=True,
+            tune_nvfp4_outer_scales=False,
+            load_non_tuned_from_gguf=True,
+            expected_match_count=49,
+            device="cuda:0",
+        )
+        gc.collect()
+        eval_model.to("cuda:0")
+        eval_model.eval()
+        torch.cuda.empty_cache()
+        eval_results[label] = evaluate_model_on_teacher_cache(eval_model, eval_cache, label=label)
+    del eval_model
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    paired = {
+        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(
+            eval_results["la_quant_2.6bpw_base"], eval_results["unsloth_ud_iq2_xxs"]
+        ),
+        "la_2.6_base_vs_ora_2.6": paired_kld_comparison(
+            eval_results["la_quant_2.6bpw_base"], eval_results["ora_2.6bpw"]
+        ),
+        "ora_2.6_vs_unsloth_iq2_xxs": paired_kld_comparison(
+            eval_results["ora_2.6bpw"], eval_results["unsloth_ud_iq2_xxs"]
+        ),
+        "la_2.4_base_vs_ora_2.4": paired_kld_comparison(
+            eval_results["la_quant_2.4bpw_base"], eval_results["ora_2.4bpw"]
+        ),
+        "la_2.6_base_vs_ora_2.6_vision": paired_kld_comparison(
+            eval_results["la_quant_2.6bpw_base"], eval_results["ora_2.6bpw"], domain="vision_ui"
+        ),
+    }
+
+    p25_report = {
+        "elapsed_s": round(time.monotonic() - t_all, 1),
+        "quantize_runs": {"la_quant_2.6bpw_base": q_meta_26, "la_quant_2.4bpw_base": q_meta_24},
+        "summary_by_model": {k: v["summary"] for k, v in eval_results.items()},
+        "paired_comparisons": paired,
+        "per_model_results": eval_results,
+    }
+    (p25_dir / "phase25_ood_kld_report.json").write_text(
+        json.dumps(p25_report, indent=2) + "\n", encoding="utf-8"
+    )
+    shutil.copy2(ood_json, p25_dir / "ood_eval_prompts_and_replies.json")
+
+    log("=== Calibrated Gate 2 Summary Table ===")
+    for m, s in p25_report["summary_by_model"].items():
+        log(
+            f"  {m:22s} | OOD tw={s['ood_perfectblend']['token_weighted_kld']:.5f} "
+            f"med={s['ood_perfectblend']['median_kld']:.5f} | "
+            f"Vis tw={s['vision_ui']['token_weighted_kld']:.5f} | "
+            f"Code tw={s['heldout_code']['token_weighted_kld']:.5f}"
+        )
+
+    if not args.skip_upload:
+        api = HfApi()
+        api.create_repo(args.staging_repo, private=True, exist_ok=True)
+        api.upload_folder(
+            folder_path=str(p25_dir),
+            repo_id=args.staging_repo,
+            path_in_repo="phase25_staging",
+            commit_message="feat(v200): upload calibrated Phase 2.5 LA-Quant base GGUFs & Gate 2 OOD/Vision KLD",
+        )
+
+    u_tw = eval_results["unsloth_ud_iq2_xxs"]["summary"]["ood_perfectblend"]["token_weighted_kld"]
+    la_tw = eval_results["la_quant_2.6bpw_base"]["summary"]["ood_perfectblend"]["token_weighted_kld"]
+    assert la_tw <= u_tw * 1.25, (
+        f"Gate 2 failed: LA-Quant-2.6bpw-base OOD tw KLD {la_tw:.5f} > 1.25x Unsloth {u_tw:.5f}"
+    )
+    log(f"[GATE 2 PASSED] LA-Quant-2.6bpw-base OOD tw KLD={la_tw:.5f} vs Unsloth={u_tw:.5f} -> entering Phase 3!")
+
+    # 5. Phase 3 Scale Tuning: LA-Quant-2.6bpw
+    rep_26 = run_phase3_for_target(
+        target="2.6bpw",
+        base_gguf=la_26_base,
+        eval_cache=eval_cache,
+        train_cache=train_cache,
+        llama_bin_dir=llama_bin_dir,
+        staging_repo=args.staging_repo,
+        epochs=args.epochs,
+        lr=args.lr,
+        grad_accum=args.grad_accum,
+        micro_batch_size=args.micro_batch_size,
+        skip_upload=args.skip_upload,
+    )
+
+    # 6. Phase 3 Scale Tuning: LA-Quant-2.4bpw (reuses cached train_cache in 0s!)
+    rep_24 = None
+    if not args.skip_24:
+        rep_24 = run_phase3_for_target(
+            target="2.4bpw",
+            base_gguf=la_24_base,
+            eval_cache=eval_cache,
+            train_cache=train_cache,
+            llama_bin_dir=llama_bin_dir,
+            staging_repo=args.staging_repo,
+            epochs=args.epochs,
+            lr=args.lr,
+            grad_accum=args.grad_accum,
+            micro_batch_size=args.micro_batch_size,
+            skip_upload=args.skip_upload,
+        )
+
+    # Final paired comparison summary against Unsloth & Ora
+    final_paired: dict[str, Any] = {
+        "la_2.6_tuned_vs_unsloth_iq2_xxs": paired_kld_comparison(
+            {"summary": rep_26["disk_verified_eval"], "per_item": rep_26["disk_verified_per_item"]},
+            eval_results["unsloth_ud_iq2_xxs"],
+        ),
+        "la_2.6_tuned_vs_ora_2.6": paired_kld_comparison(
+            {"summary": rep_26["disk_verified_eval"], "per_item": rep_26["disk_verified_per_item"]},
+            eval_results["ora_2.6bpw"],
+        ),
+        "la_2.6_tuned_vs_ora_2.6_vision": paired_kld_comparison(
+            {"summary": rep_26["disk_verified_eval"], "per_item": rep_26["disk_verified_per_item"]},
+            eval_results["ora_2.6bpw"],
+            domain="vision_ui",
+        ),
+    }
+    if rep_24 is not None:
+        final_paired["la_2.4_tuned_vs_ora_2.4"] = paired_kld_comparison(
+            {"summary": rep_24["disk_verified_eval"], "per_item": rep_24["disk_verified_per_item"]},
+            eval_results["ora_2.4bpw"],
+        )
+
+    summary_path = WORK_ROOT / "phase3_final_paired_summary.json"
+    summary_path.write_text(
+        json.dumps(
+            {
+                "elapsed_s": round(time.monotonic() - t_all, 1),
+                "gate2_summary": p25_report["summary_by_model"],
+                "la_2.6_tuned_summary": rep_26["disk_verified_eval"],
+                "la_2.4_tuned_summary": rep_24["disk_verified_eval"] if rep_24 else None,
+                "final_paired_comparisons": final_paired,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    if not args.skip_upload:
+        api = HfApi()
+        api.upload_file(
+            path_or_fileobj=str(summary_path),
+            path_in_repo="phase3_final_paired_summary.json",
+            repo_id=args.staging_repo,
+            commit_message="feat(v200): upload Phase 3 final paired KLD summary vs Unsloth & Ora",
+        )
+    log("=== ALL PHASE 2.5 + PHASE 3 WORK COMPLETE ===")
+    log(json.dumps(final_paired, indent=2))
+
+
+if __name__ == "__main__":
+    main()
