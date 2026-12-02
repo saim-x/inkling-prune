@@ -235,7 +235,7 @@ def compute_or_load_autograd_loop_jacobian(
         got = 0
         for row in ds:
             txt = str(row.get(field, "")).strip()
-            if len(txt) < 400 or dec.is_contaminated(txt):
+            if len(txt) < 400 or dec.check_contamination(txt) is not None:
                 continue
             cal_texts.append(txt[:1200])
             got += 1
