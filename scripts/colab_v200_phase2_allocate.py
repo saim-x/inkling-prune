@@ -822,12 +822,16 @@ def quantize_allocation_to_gguf(
         t0 = time.monotonic()
         subprocess.run(cmd, check=True)
         q2_t0 = time.monotonic()
-        q2_upgrade_info = upgrade_q2_0_tensors_in_gguf(out_gguf, base_auto_gguf)
+        q2_upgrade_info = upgrade_q2_0_tensors_in_gguf(
+            out_gguf, base_auto_gguf, imatrix_path=imatrix_path
+        )
         if q2_upgrade_info["upgraded_count"] > 0:
             cos_vals = [v["cosine"] for v in q2_upgrade_info["tensors"].values()]
+            n_im = sum(1 for v in q2_upgrade_info["tensors"].values() if v.get("imatrix_weighted"))
             log(
-                f"  Upgraded {q2_upgrade_info['upgraded_count']} Q2_0 tensors to signed 4-level optimal "
-                f"in {time.monotonic() - q2_t0:.1f}s (min_cos={min(cos_vals):.5f}, mean_cos={np.mean(cos_vals):.5f})"
+                f"  Upgraded {q2_upgrade_info['upgraded_count']} Q2_0 tensors to imatrix-weighted "
+                f"signed 4-level optimal ({n_im} imatrix-weighted) in {time.monotonic() - q2_t0:.1f}s "
+                f"(min_cos={min(cos_vals):.5f}, mean_cos={np.mean(cos_vals):.5f})"
             )
         elapsed = time.monotonic() - t0
 
