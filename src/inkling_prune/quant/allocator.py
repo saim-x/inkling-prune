@@ -211,24 +211,37 @@ def compute_loop_aware_multiplier(
     *,
     loop_aware: bool = True,
     gamma: float = 1.35,
+    residual_beta: float = 0.0,
+    late_prelude_mult: float = 1.0,
+    coda_mult: float = 1.0,
 ) -> float:
     """Compute pass-compounding multiplier for a physical layer.
 
     When `loop_aware=False`, returns `1.0` for every layer (loop-agnostic ablation).
-    When `loop_aware=True`, Prelude and Coda layers execute once (`1.0`), whereas Loop Core
-    layers execute `P` times with error compounding factor `gamma^(P - 1 - p)` weighted by
-    pass-stratified activation energy `E_p`.
+    When `loop_aware=True` and `residual_beta == 0.0`, uses additive compounding
+    `sum_p (E_p / mean_E) * gamma^(P - 1 - p)` on Loop Core and `1.0` on Prelude/Coda.
+    When `residual_beta > 0.0`, uses sub-linear residual-stream compounding on Loop Core
+    `1.0 + residual_beta * mean_p[(E_p / mean_E) * gamma^(P - 1 - p)]` together with
+    `late_prelude_mult` (layers feeding into the 3x loop) and `coda_mult` (final logit decoder)
+    so Loop Core prioritization never starves Prelude or Coda down to 1-bit cliffs.
     """
     if not loop_aware or layer_idx is None:
         return 1.0
 
     role = spec.layer_role(layer_idx)
-    if role != LayerRole.LOOP_CORE:
+    if role == LayerRole.PRELUDE:
+        if residual_beta > 0.0 and layer_idx >= max(1, spec.core_start // 2):
+            return float(late_prelude_mult)
         return 1.0
+    if role == LayerRole.CODA:
+        return float(coda_mult) if residual_beta > 0.0 else 1.0
 
     num_passes = spec.num_passes
     if not pass_energies:
-        return float(sum(gamma ** (num_passes - 1 - p) for p in range(num_passes)))
+        raw_sum = float(sum(gamma ** (num_passes - 1 - p) for p in range(num_passes)))
+        if residual_beta > 0.0:
+            return float(1.0 + residual_beta * (raw_sum / max(1, num_passes)))
+        return raw_sum
 
     vals = [
         max(0.0, float(pass_energies.get(p, 0.0)))
@@ -238,9 +251,14 @@ def compute_loop_aware_multiplier(
     ]
     mean_e = sum(vals) / max(1, len(vals))
     if not math.isfinite(mean_e) or mean_e <= 1e-12:
-        return float(sum(gamma ** (num_passes - 1 - p) for p in range(num_passes)))
+        raw_sum = float(sum(gamma ** (num_passes - 1 - p) for p in range(num_passes)))
+        if residual_beta > 0.0:
+            return float(1.0 + residual_beta * (raw_sum / max(1, num_passes)))
+        return raw_sum
 
     weighted = sum((vals[p] / mean_e) * (gamma ** (num_passes - 1 - p)) for p in range(num_passes))
+    if residual_beta > 0.0:
+        return float(1.0 + residual_beta * (weighted / max(1, num_passes)))
     return float(weighted)
 
 
@@ -275,7 +293,7 @@ def simulate_quant_error(
     total_rows = w2d_all.shape[0]
 
     eff_bits: float | None = None
-    if type_name not in ("Q2_0", "Q8_0"):
+    if type_name != "Q8_0":
         eff_bits = _ANALYTIC_EFFECTIVE_BITS.get(type_name)
         if eff_bits is None:
             raise ValueError(f"Unsupported format for error simulation: {type_name!r}")
@@ -290,27 +308,14 @@ def simulate_quant_error(
             posinf=0.0,
             neginf=0.0,
         )
-        if type_name == "Q2_0":
-            n_rows = w2d.shape[0]
-            if in_dim % 64 == 0:
-                wb = w2d.reshape(n_rows, in_dim // 64, 64)
-                scale = wb.abs().amax(dim=-1, keepdim=True).clamp_min(1e-8)
-                q = torch.where(wb.abs() >= 0.5 * scale, torch.sign(wb), torch.zeros_like(wb))
-                denom = (q * q).sum(dim=-1, keepdim=True).clamp_min(1.0)
-                d_opt = (wb * q).sum(dim=-1, keepdim=True) / denom
-                wq = (d_opt * q).reshape_as(w2d)
-            else:
-                scale = w2d.abs().amax(dim=-1, keepdim=True).clamp_min(1e-8)
-                q = torch.where(w2d.abs() >= 0.5 * scale, torch.sign(w2d), torch.zeros_like(w2d))
-                wq = (scale * q).reshape_as(w2d)
-        elif type_name == "Q8_0":
+        if type_name == "Q8_0":
             grp = 32 if in_dim % 32 == 0 else in_dim
             wb = w2d.reshape(-1, grp)
             scale = (wb.abs().amax(dim=-1, keepdim=True) / 127.0).clamp_min(1e-8)
             wq = (torch.round(wb / scale).clamp(-127.0, 127.0) * scale).reshape_as(w2d)
         else:
             assert eff_bits is not None
-            grp = 32 if in_dim % 32 == 0 else in_dim
+            grp = 64 if (type_name == "Q2_0" and in_dim % 64 == 0) else (32 if in_dim % 32 == 0 else in_dim)
             wb = w2d.reshape(-1, grp)
             qmax = max(1.0, (2.0 ** (eff_bits - 1.0)) - 0.5)
             rms = torch.sqrt((wb * wb).mean(dim=-1, keepdim=True) + 1e-12)
