@@ -155,9 +155,9 @@ class QuantizedLinearScale(nn.Module):
         w = self.dequantized_weight()
         if self.output_slice is not None:
             w = w[: self.output_slice]
-        b = self.bias.to(w.dtype) if self.bias is not None else None
-        out = nnf.linear(x.float(), w, b)
-        return out.to(x.dtype)
+        w_t = w.to(x.dtype)
+        b = self.bias.to(x.dtype) if self.bias is not None else None
+        return nnf.linear(x, w_t, b)
 
     def export_scales(self) -> tuple[np.ndarray, np.ndarray | None]:
         """Return `(d, dmin)` numpy arrays formatted for `patch_gguf_scales`."""
@@ -252,6 +252,22 @@ class QuantizedMoEWeightScale(nn.Module):
         )
         w = dequantize_blocks_torch(self.raw_blocks[expert_idx], self.type_id, d=d_e, dmin=dmin_e)
         return w.reshape(self.out_features, self.in_features)
+
+    def dequantize_experts(self, expert_ids: torch.Tensor) -> torch.Tensor:
+        """Vectorized batch dequantization for `K` routed experts `(K, out_features, in_features)`."""
+        k = int(expert_ids.numel())
+        flat_b = self.raw_blocks.index_select(0, expert_ids).reshape(-1, self.raw_blocks.shape[-1])
+        d_sel = self.init_d.index_select(0, expert_ids) * self.d_mult.index_select(0, expert_ids)
+        flat_d = d_sel.reshape(-1, *d_sel.shape[2:])
+        if self.dmin_mult is not None and self.init_dmin is not None:
+            dm_sel = self.init_dmin.index_select(0, expert_ids) * self.dmin_mult.index_select(
+                0, expert_ids
+            )
+            flat_dm: torch.Tensor | None = dm_sel.reshape(-1)
+        else:
+            flat_dm = None
+        w = dequantize_blocks_torch(flat_b, self.type_id, d=flat_d, dmin=flat_dm)
+        return w.reshape(k, self.out_features, self.in_features)
 
     def dequantize_all(self) -> torch.Tensor:
         """Dequantize all experts `(n_experts, out_features, in_features)`."""
