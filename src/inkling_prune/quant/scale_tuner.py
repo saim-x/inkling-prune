@@ -99,6 +99,7 @@ class QuantizedLinearScale(nn.Module):
         out_features: int,
         in_features: int,
         bias: torch.Tensor | None = None,
+        output_slice: int | None = None,
     ) -> None:
         super().__init__()
         if type_id not in SUPPORTED_QUANT_TYPES:
@@ -111,6 +112,7 @@ class QuantizedLinearScale(nn.Module):
         self.type_id = type_id
         self.out_features = out_features
         self.in_features = in_features
+        self.output_slice = output_slice
 
         self.register_buffer("raw_blocks", torch.from_numpy(blocks.copy()), persistent=True)
         d_init, dmin_init = extract_scales(blocks, type_id)
@@ -151,6 +153,8 @@ class QuantizedLinearScale(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         w = self.dequantized_weight()
+        if self.output_slice is not None:
+            w = w[: self.output_slice]
         b = self.bias.to(w.dtype) if self.bias is not None else None
         out = nnf.linear(x.float(), w, b)
         return out.to(x.dtype)
