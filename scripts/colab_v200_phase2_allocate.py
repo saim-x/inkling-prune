@@ -69,7 +69,7 @@ from inkling_prune.quant.allocator import (
     solve_mckp,
     tensor_quant_bytes,
 )
-from inkling_prune.quant.gguf_blocks import index_gguf_file
+from inkling_prune.quant.gguf_blocks import index_gguf_file, upgrade_q2_0_tensors_in_gguf
 from inkling_prune.quant.inkling2_adapter import (
     _materialize_param,
     attach_gguf_scales_to_hf_inkling2,
@@ -758,7 +758,7 @@ def build_non_moe_tensor_rules_from_reference(ref_gguf: Path) -> list[str]:
     for name, info in sorted(idx.tensors.items()):
         if "ffn_gate_up_exps" in name or "ffn_down_exps" in name:
             continue
-        if info.type_name in ("F32", "BF16", "F16"):
+        if info.type_name == "F32":
             continue
         rules.append(f"^{re.escape(name)}$={info.type_name.lower()}")
     log(f"Extracted {len(rules)} non-MoE quantization rules from {ref_gguf.name}")
@@ -816,10 +816,19 @@ def quantize_allocation_to_gguf(
     if out_gguf.exists() and out_gguf.stat().st_size > 1_000_000_000:
         log(f"Reusing existing quantized GGUF {out_gguf.name} ({out_gguf.stat().st_size / 1e9:.3f} GB)...")
         elapsed = 0.0
+        q2_upgrade_info: dict[str, Any] = {"upgraded_count": 0, "reused": True}
     else:
         log(f"Quantizing {out_gguf.name} ({len(all_rules)} rules)...")
         t0 = time.monotonic()
         subprocess.run(cmd, check=True)
+        q2_t0 = time.monotonic()
+        q2_upgrade_info = upgrade_q2_0_tensors_in_gguf(out_gguf, base_auto_gguf)
+        if q2_upgrade_info["upgraded_count"] > 0:
+            cos_vals = [v["cosine"] for v in q2_upgrade_info["tensors"].values()]
+            log(
+                f"  Upgraded {q2_upgrade_info['upgraded_count']} Q2_0 tensors to signed 4-level optimal "
+                f"in {time.monotonic() - q2_t0:.1f}s (min_cos={min(cos_vals):.5f}, mean_cos={np.mean(cos_vals):.5f})"
+            )
         elapsed = time.monotonic() - t0
 
     # Verify exact resulting file size and all 48 expert tensor types
@@ -855,6 +864,7 @@ def quantize_allocation_to_gguf(
         "size_gb": round(sz / 1e9, 4),
         "elapsed_s": round(elapsed, 1),
         "matched_expert_tensors": matched,
+        "q2_0_upgrade": q2_upgrade_info,
         "sanity_passed": san.passed,
         "sanity": san.to_dict(),
     }
