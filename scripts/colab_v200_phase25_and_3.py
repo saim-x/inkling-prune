@@ -96,7 +96,8 @@ def _extract_non_expert_state_once(model_dir: Path, cache_path: Path) -> Path:
             parent_path, _, attr = name.rpartition(".")
             parent = full.get_submodule(parent_path) if parent_path else full
             hook = getattr(parent, "_hf_hook", None)
-            assert hook is not None and hook.weights_map is not None
+            assert hook is not None
+            assert hook.weights_map is not None
             t = hook.weights_map[attr]
             state[name] = t.detach().cpu().clone()
         else:
