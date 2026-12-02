@@ -796,10 +796,14 @@ def quantize_allocation_to_gguf(
         "IQ2_XXS",
         str(max(4, os.cpu_count() or 8)),
     ]
-    log(f"Quantizing {out_gguf.name} ({len(all_rules)} rules)...")
-    t0 = time.monotonic()
-    subprocess.run(cmd, check=True)
-    elapsed = time.monotonic() - t0
+    if out_gguf.exists() and out_gguf.stat().st_size > 1_000_000_000:
+        log(f"Reusing existing quantized GGUF {out_gguf.name} ({out_gguf.stat().st_size / 1e9:.3f} GB)...")
+        elapsed = 0.0
+    else:
+        log(f"Quantizing {out_gguf.name} ({len(all_rules)} rules)...")
+        t0 = time.monotonic()
+        subprocess.run(cmd, check=True)
+        elapsed = time.monotonic() - t0
 
     # Verify exact resulting file size and all 48 expert tensor types
     idx = index_gguf_file(out_gguf)
@@ -943,10 +947,13 @@ def main() -> None:
     # 4. Load original 128E teacher (only on GPU if caches missing) -> cache top-256 logprobs + profile sensitivity
     tcache_path = WORK_ROOT / "teacher_eval_cache.pt"
     prof_cache_path = WORK_ROOT / "sensitivity_profile.pt"
+    cos_cache_path = WORK_ROOT / "layout_cosine_audit.json"
     need_gpu_teacher = not (tcache_path.exists() and prof_cache_path.exists())
+    need_cpu_model = not cos_cache_path.exists()
+    model: Any = None
     if need_gpu_teacher:
         model = _load_inkling2_model(UPSTREAM_DIR)
-    else:
+    elif need_cpu_model:
         log("Both teacher eval cache and sensitivity profile exist -> loading CPU-only model for cosine audit...")
         model = AutoModelForMultimodalLM.from_pretrained(
             str(UPSTREAM_DIR),
@@ -955,6 +962,8 @@ def main() -> None:
             low_cpu_mem_usage=True,
             trust_remote_code=True,
         )
+    else:
+        log("Reusing cached teacher eval, sensitivity profile, and layout cosine audit (skipping teacher load)!")
 
     if tcache_path.exists():
         teacher_cache = torch.load(tcache_path, map_location="cpu", weights_only=False)
@@ -1050,24 +1059,36 @@ def main() -> None:
     )
 
     # Verify cosine alignment of our GGUF loader on Unsloth UD-IQ2_XXS while original weights are loaded
-    log("Verifying exact GGUF->HF tensor layout alignment (cosine check on Unsloth UD-IQ2_XXS)...")
-    cos_audit = load_gguf_weights_into_hf_inkling2(
-        model,
-        ref_files["unsloth_ud_iq2_xxs"],
-        verify_against_current=True,
-        min_cosine_threshold=0.75,
-        expected_mapped_count=194,
-        device="cpu",
-    )
-    log(
-        f"  Layout verification PASSED: {cos_audit['matched_count']} tensors | "
-        f"min_cos={cos_audit['min_cosine']} | mean_cos={cos_audit['mean_cosine']}"
-    )
+    if cos_cache_path.exists():
+        cos_audit = json.loads(cos_cache_path.read_text(encoding="utf-8"))
+        log(
+            f"  Reusing cached layout verification: {cos_audit['matched_count']} tensors | "
+            f"min_cos={cos_audit['min_cosine']} | mean_cos={cos_audit['mean_cosine']}"
+        )
+    else:
+        log("Verifying exact GGUF->HF tensor layout alignment (cosine check on Unsloth UD-IQ2_XXS)...")
+        cos_audit = load_gguf_weights_into_hf_inkling2(
+            model,
+            ref_files["unsloth_ud_iq2_xxs"],
+            verify_against_current=True,
+            min_cosine_threshold=0.75,
+            expected_mapped_count=194,
+            device="cpu",
+        )
+        cos_cache_path.write_text(
+            json.dumps({k: v for k, v in cos_audit.items() if k != "mapped_tensors"}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        log(
+            f"  Layout verification PASSED: {cos_audit['matched_count']} tensors | "
+            f"min_cos={cos_audit['min_cosine']} | mean_cos={cos_audit['mean_cosine']}"
+        )
 
     # Free 52 GB BF16 model before running imatrix + quantize
-    del model
-    gc.collect()
-    torch.cuda.empty_cache()
+    if model is not None:
+        del model
+        gc.collect()
+        torch.cuda.empty_cache()
 
     # 5. Build decontaminated multimodal imatrix + quantize LA-Quant base GGUFs
     imatrix_txt = build_multimodal_imatrix_corpus(WORK_ROOT / "imatrix_corpus_v200.txt", dec)
