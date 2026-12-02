@@ -687,9 +687,17 @@ def main() -> None:
         ("ora_2.4bpw", ref_files["ora_2.4bpw"]),
         ("la_quant_2.4bpw_base", la_24_base),
     ]
+    ref_eval_cache_path = WORK_ROOT / "ref_eval_cache_v25.json"
+    ref_eval_cache: dict[str, Any] = {}
+    if ref_eval_cache_path.exists():
+        ref_eval_cache = json.loads(ref_eval_cache_path.read_text(encoding="utf-8"))
     eval_model = _load_gguf_student_skeleton(UPSTREAM_DIR)
     eval_results: dict[str, Any] = {}
     for label, gpath in eval_candidates:
+        if label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw") and label in ref_eval_cache:
+            log(f"[Gate2 Eval] Reusing cached reference eval for {label}...")
+            eval_results[label] = ref_eval_cache[label]
+            continue
         log(f"[Gate2 Eval] {label} ({gpath.name})...")
         attach_gguf_scales_to_hf_inkling2(
             eval_model,
@@ -706,6 +714,9 @@ def main() -> None:
         eval_model.eval()
         torch.cuda.empty_cache()
         eval_results[label] = evaluate_model_on_teacher_cache(eval_model, eval_cache, label=label)
+        if label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
+            ref_eval_cache[label] = eval_results[label]
+            ref_eval_cache_path.write_text(json.dumps(ref_eval_cache, indent=2) + "\n", encoding="utf-8")
     del eval_model
     gc.collect()
     torch.cuda.empty_cache()
