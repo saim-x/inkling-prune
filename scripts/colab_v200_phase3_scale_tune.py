@@ -196,20 +196,21 @@ def cache_training_teacher_logprobs(
                 grp.append(items[j])
                 j += 1
             batch_ids = torch.cat([x["inputs"]["input_ids"] for x in grp], dim=0).to("cuda:0")
-            logits = teacher_model(input_ids=batch_ids, use_cache=False).logits.float()
-            lp = nnf.log_softmax(logits, dim=-1)
-            vals, idxs = torch.topk(lp, k=min(top_k, lp.shape[-1]), dim=-1)
+            logits_bf16 = teacher_model(input_ids=batch_ids, use_cache=False).logits
             for b_i, orig in enumerate(grp):
+                lp_i = nnf.log_softmax(logits_bf16[b_i].float(), dim=-1)
+                vals_i, idxs_i = torch.topk(lp_i, k=min(top_k, lp_i.shape[-1]), dim=-1)
                 cached.append(
                     {
                         "id": orig["id"],
                         "domain": orig["domain"],
                         "is_vision": False,
                         "inputs": orig["inputs"],
-                        "topk_indices": idxs[b_i].cpu().to(torch.int32),
-                        "topk_logprobs": vals[b_i].cpu().to(torch.float16),
+                        "topk_indices": idxs_i.cpu().to(torch.int32),
+                        "topk_logprobs": vals_i.cpu().to(torch.float16),
                     }
                 )
+            del logits_bf16
             i = j
         else:
             dev_in = {k: v.to("cuda:0") for k, v in it["inputs"].items() if isinstance(v, torch.Tensor)}
