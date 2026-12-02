@@ -185,6 +185,15 @@ def load_gguf_weights_into_hf_inkling2(
         deq = dequantize_gguf_tensor_to_torch(
             idx, gguf_name, device=tgt_dev, dtype=target_param.dtype
         )
+        # convert_hf_to_gguf pads output.weight from HF output_vocab_size (200058) to vocab_size (201024)
+        if (
+            gguf_name == "output.weight"
+            and deq.ndim == 2
+            and target_param.ndim == 2
+            and deq.shape[0] > target_param.shape[0]
+            and deq.shape[1] == target_param.shape[1]
+        ):
+            deq = deq[: target_param.shape[0]]
         if tuple(deq.shape) != tuple(target_param.shape):
             raise ValueError(
                 f"Shape mismatch for {gguf_name}: gguf={tuple(deq.shape)} != hf={tuple(target_param.shape)}"
@@ -402,13 +411,19 @@ def attach_gguf_scales_to_hf_inkling2(
         lm_head = model.lm_head
         assert isinstance(lm_head, (nn.Linear, QuantizedLinearScale))
         blocks, info = read_tensor_blocks(idx, tname)
+        gguf_out, gguf_in = tuple(reversed(info.dims))
+        if isinstance(lm_head, QuantizedLinearScale):
+            out_slice = lm_head.output_slice
+        else:
+            out_slice = lm_head.out_features if lm_head.out_features < gguf_out else None
         q_head = QuantizedLinearScale(
             gguf_tensor_name=tname,
             raw_blocks=blocks,
             type_id=info.type_id,
-            out_features=lm_head.out_features,
-            in_features=lm_head.in_features,
+            out_features=gguf_out,
+            in_features=gguf_in,
             bias=lm_head.bias,
+            output_slice=out_slice,
         ).to(device)
         model.lm_head = q_head
         matched_names.append(tname)
