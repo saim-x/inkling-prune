@@ -541,3 +541,14 @@ def test_quantize_q2_0_signed_4level_accuracy() -> None:
     deq = dequantize_blocks_torch(torch.from_numpy(blocks), 42).reshape_as(w)
     cos = float(torch.nn.functional.cosine_similarity(deq.reshape(-1), w.reshape(-1), dim=0).item())
     assert cos > 0.92, f"Expected cosine > 0.92 for signed 4-level Q2_0, got {cos:.5f}"
+
+    # Verify imatrix-weighted Q2_0 strictly lowers weighted MSE when outlier channels exist
+    imp = torch.ones_like(w)
+    imp[:, ::16] = 100.0
+    blocks_w = quantize_q2_0_signed_4level(w, importance=imp)
+    deq_w = dequantize_blocks_torch(torch.from_numpy(blocks_w), 42).reshape_as(w)
+    wmse_unweighted = float((imp * (deq - w).pow(2)).mean().item())
+    wmse_weighted = float((imp * (deq_w - w).pow(2)).mean().item())
+    assert wmse_weighted < wmse_unweighted * 0.85, (
+        f"Expected weighted Q2_0 wMSE ({wmse_weighted:.3e}) << unweighted ({wmse_unweighted:.3e})"
+    )
