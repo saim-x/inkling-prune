@@ -55,7 +55,8 @@ from scripts.colab_v200_phase3_scale_tune import (
 )
 from scripts.colab_wave2_a100 import UPSTREAM_REPO, UPSTREAM_SHA
 from scripts.colab_wave2_gguf_l4 import setup_llama_toolchain
-from transformers import AutoModelForMultimodalLM, AutoProcessor
+from safetensors.torch import load_file as safetensors_load_file
+from transformers import AutoConfig, AutoModelForMultimodalLM, AutoProcessor
 
 from inkling_prune.gguf.sanity import DEFAULT_GREEDY_PROMPTS, run_llama_cli_sanity
 from inkling_prune.healing.router_distill import topk_forward_kl_loss
@@ -75,6 +76,60 @@ UPSTREAM_DIR = Path("/content/upstream_inkling2")
 def log(msg: str) -> None:
     ts = time.strftime("%H:%M:%S", time.gmtime())
     print(f"[{ts} UTC] [v200-P25+P3] {msg}", flush=True)
+
+
+def _load_gguf_student_skeleton(model_dir: Path) -> torch.nn.Module:
+    """Instantiate HF Inkling-2-Mini skipping 48 GB of BF16 MoE expert weights (~4 GB RAM, ~5s load).
+
+    All 48 MoE expert tensors are immediately replaced by compact packed-uint8
+    `QuantizedInkling2Experts` from the GGUF file, so skipping BF16 experts allows running
+    effortlessly on L4 (53 GiB RAM / 24 GB VRAM) as well as A100.
+    """
+    t0 = time.monotonic()
+    cfg = AutoConfig.from_pretrained(str(model_dir), trust_remote_code=True)
+    with torch.device("meta"):
+        model = AutoModelForMultimodalLM.from_config(cfg, trust_remote_code=True)
+
+    index_path = model_dir / "model.safetensors.index.json"
+    weight_map: dict[str, str] = json.loads(index_path.read_text(encoding="utf-8"))["weight_map"]
+    by_shard: dict[str, list[str]] = {}
+    skipped_experts = 0
+    for k, shard in weight_map.items():
+        if ".mlp.experts." in k:
+            skipped_experts += 1
+            continue
+        by_shard.setdefault(shard, []).append(k)
+
+    state: dict[str, torch.Tensor] = {}
+    for shard, keys in sorted(by_shard.items()):
+        shard_tensors = safetensors_load_file(str(model_dir / shard), device="cpu")
+        for k in keys:
+            if k in shard_tensors:
+                state[k] = shard_tensors[k].to(torch.bfloat16) if shard_tensors[k].is_floating_point() else shard_tensors[k]
+        del shard_tensors
+
+    model.load_state_dict(state, strict=False, assign=True)
+    # Materialize any non-persistent buffers (e.g. rotary inv_freq) that were created on meta
+    for name, buf in list(model.named_buffers()):
+        if buf.device.type == "meta":
+            parent_path, _, attr = name.rpartition(".")
+            parent = model.get_submodule(parent_path) if parent_path else model
+            parent.register_buffer(attr, torch.zeros_like(buf, device="cpu"), persistent=False)
+    # Re-init RoPE inv_freq if present on meta-initialized rotary_emb modules
+    for mod in model.modules():
+        if hasattr(mod, "rope_init_fn") and hasattr(mod, "inv_freq"):
+            inv_freq, attn_scaling = mod.rope_init_fn(mod.config, device="cpu")
+            mod.register_buffer("inv_freq", inv_freq, persistent=False)
+            if hasattr(mod, "original_inv_freq"):
+                mod.original_inv_freq = inv_freq
+            if hasattr(mod, "attention_scaling"):
+                mod.attention_scaling = attn_scaling
+
+    log(
+        f"Loaded compact HF skeleton in {time.monotonic() - t0:.1f}s "
+        f"(loaded {len(state)} non-expert tensors, skipped {skipped_experts} BF16 expert tensors)"
+    )
+    return model
 
 
 def run_phase3_for_target(
@@ -97,13 +152,7 @@ def run_phase3_for_target(
     """Run differentiable block-scale KL tuning for one target (`2.6bpw` or `2.4bpw`) and verify from disk."""
     t0 = time.monotonic()
     log(f"=== Starting Phase 3 Scale Tuning: LA-Quant-{target} ===")
-    student = AutoModelForMultimodalLM.from_pretrained(
-        str(UPSTREAM_DIR),
-        dtype=torch.bfloat16,
-        device_map="cpu",
-        low_cpu_mem_usage=True,
-        trust_remote_code=True,
-    )
+    student = _load_gguf_student_skeleton(UPSTREAM_DIR)
     matched = attach_gguf_scales_to_hf_inkling2(
         student,
         base_gguf,
@@ -112,8 +161,10 @@ def run_phase3_for_target(
         tune_nvfp4_outer_scales=True,
         load_non_tuned_from_gguf=True,
         expected_match_count=49,
-        device="cpu",
+        device="cuda:0",
     )
+    meta_left = [n for n, p in student.named_parameters() if p.device.type == "meta"]
+    assert not meta_left, f"Unexpected meta parameters remaining: {meta_left[:5]}"
     gc.collect()
     student.to("cuda:0")
     torch.cuda.empty_cache()
@@ -301,13 +352,7 @@ def run_phase3_for_target(
     torch.cuda.empty_cache()
 
     # Fresh disk-verified evaluation (100% GPU-resident!)
-    verify_model = AutoModelForMultimodalLM.from_pretrained(
-        str(UPSTREAM_DIR),
-        dtype=torch.bfloat16,
-        device_map="cpu",
-        low_cpu_mem_usage=True,
-        trust_remote_code=True,
-    )
+    verify_model = _load_gguf_student_skeleton(UPSTREAM_DIR)
     attach_gguf_scales_to_hf_inkling2(
         verify_model,
         tuned_gguf,
@@ -318,6 +363,8 @@ def run_phase3_for_target(
         expected_match_count=49,
         device="cuda:0",
     )
+    meta_left_v = [n for n, p in verify_model.named_parameters() if p.device.type == "meta"]
+    assert not meta_left_v, f"Unexpected meta parameters in verify_model: {meta_left_v[:5]}"
     gc.collect()
     verify_model.to("cuda:0")
     verify_model.eval()
@@ -610,13 +657,7 @@ def main() -> None:
         ("ora_2.4bpw", ref_files["ora_2.4bpw"]),
         ("la_quant_2.4bpw_base", la_24_base),
     ]
-    eval_model = AutoModelForMultimodalLM.from_pretrained(
-        str(UPSTREAM_DIR),
-        dtype=torch.bfloat16,
-        device_map="cpu",
-        low_cpu_mem_usage=True,
-        trust_remote_code=True,
-    )
+    eval_model = _load_gguf_student_skeleton(UPSTREAM_DIR)
     eval_results: dict[str, Any] = {}
     for label, gpath in eval_candidates:
         log(f"[Gate2 Eval] {label} ({gpath.name})...")
