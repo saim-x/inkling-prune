@@ -523,3 +523,21 @@ def test_patched_tiny_llama_gguf_runs_in_llama_cli(tmp_path: Path) -> None:
         check=False,
     )
     assert proc.returncode == 0, f"llama-cli failed on patched GGUF:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+
+
+def test_quantize_q2_0_signed_4level_accuracy() -> None:
+    """Signed 4-level Q2_0 quantizer must achieve cos > 0.92 and use both negative d and q=3."""
+    from inkling_prune.quant.gguf_blocks import quantize_q2_0_signed_4level
+
+    torch.manual_seed(42)
+    w = torch.randn(512, 64, dtype=torch.float32) * 0.03
+    blocks = quantize_q2_0_signed_4level(w)
+    assert blocks.shape == (512, 18)
+    assert blocks.dtype == np.uint8
+
+    d_f16 = blocks[:, 0:2].view(np.float16).reshape(-1)
+    assert float((d_f16 < 0).mean()) > 0.25, "Expected signed FP16 block scales (~50% negative)"
+
+    deq = dequantize_blocks_torch(torch.from_numpy(blocks), 42).reshape_as(w)
+    cos = float(torch.nn.functional.cosine_similarity(deq.reshape(-1), w.reshape(-1), dim=0).item())
+    assert cos > 0.92, f"Expected cosine > 0.92 for signed 4-level Q2_0, got {cos:.5f}"
