@@ -148,8 +148,8 @@ def run_phase3_for_target(
     lr: float = 2e-3,
     grad_accum: int = 8,
     micro_batch_size: int = 4,
-    eval_every: int = 45,
-    smoke_steps: int = 45,
+    eval_every: int = 30,
+    smoke_steps: int = 30,
     patience: int = 4,
     skip_upload: bool = False,
 ) -> dict[str, Any]:
