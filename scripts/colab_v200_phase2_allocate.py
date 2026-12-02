@@ -1129,7 +1129,8 @@ def main() -> None:
         out_gguf=la_26_path,
         rules_file=WORK_ROOT / "tensor_types_2.6bpw.txt",
     )
-    _push_staging_file(la_26_path, la_26_path.name)
+    if q_meta_26["elapsed_s"] > 0:
+        _push_staging_file(la_26_path, la_26_path.name)
     q_meta_24 = quantize_allocation_to_gguf(
         llama_bin_dir=llama_bin_dir,
         base_auto_gguf=base_auto_gguf,
@@ -1139,7 +1140,8 @@ def main() -> None:
         out_gguf=la_24_path,
         rules_file=WORK_ROOT / "tensor_types_2.4bpw.txt",
     )
-    _push_staging_file(la_24_path, la_24_path.name)
+    if q_meta_24["elapsed_s"] > 0:
+        _push_staging_file(la_24_path, la_24_path.name)
 
     # 6. Exact paired held-out OOD KLD & Vision KLD evaluation across all 6 GGUF models
     #    Load skeleton on CPU (A100 has 81 GiB RAM -> zero meta tensors!), swap in 100% GPU-resident
