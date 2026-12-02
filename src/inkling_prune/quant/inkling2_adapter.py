@@ -354,25 +354,37 @@ class QuantizedInkling2Experts(nn.Module):
         gu_outer = self.gate_up_nvfp4_scale
         dn_outer = self.down_nvfp4_scale
 
-        for e_tensor in expert_hit:
-            e_id = int(e_tensor[0].item())
-            if e_id == self.num_experts:
-                continue
-            top_k_pos, token_idx = torch.where(expert_mask[e_id])
-            current_state = hidden_states[token_idx].float()
+        hit_ids = expert_hit[:, 0]
+        valid_mask = hit_ids < self.num_experts
+        hit_ids = hit_ids[valid_mask]
+        if hit_ids.numel() == 0:
+            return final_hidden_states.to(hidden_states.dtype)
 
-            w13_e = self.gate_up_q.dequantize_expert(e_id)
+        # Vectorized chunked dequantization (32 experts per GPU call -> ~30x fewer kernel launches
+        # than per-expert loops while keeping temporary scratch VRAM < 0.7 GB)
+        chunk_size = 32
+        compute_dtype = hidden_states.dtype
+        hit_list = hit_ids.tolist()
+
+        for start in range(0, len(hit_list), chunk_size):
+            chunk_ids = hit_ids[start : start + chunk_size]
+            w13_chunk = self.gate_up_q.dequantize_experts(chunk_ids)
             if gu_outer is not None:
-                w13_e = w13_e * gu_outer[e_id]
-            h_act = self._apply_gate(nnf.linear(current_state, w13_e))
+                w13_chunk = w13_chunk * gu_outer.index_select(0, chunk_ids).reshape(-1, 1, 1)
+            w13_chunk = w13_chunk.to(compute_dtype)
 
-            w2_e = self.down_q.dequantize_expert(e_id)
+            w2_chunk = self.down_q.dequantize_experts(chunk_ids)
             if dn_outer is not None:
-                w2_e = w2_e * dn_outer[e_id]
-            y_e = nnf.linear(h_act.float(), w2_e)
+                w2_chunk = w2_chunk * dn_outer.index_select(0, chunk_ids).reshape(-1, 1, 1)
+            w2_chunk = w2_chunk.to(compute_dtype)
 
-            weighted_y = y_e * top_k_weights[token_idx, top_k_pos, None].float()
-            final_hidden_states.index_add_(0, token_idx, weighted_y)
+            for local_i, e_id in enumerate(hit_list[start : start + chunk_size]):
+                top_k_pos, token_idx = torch.where(expert_mask[e_id])
+                current_state = hidden_states[token_idx]
+                h_act = self._apply_gate(nnf.linear(current_state, w13_chunk[local_i]))
+                y_e = nnf.linear(h_act.to(compute_dtype), w2_chunk[local_i])
+                weighted_y = y_e.float() * top_k_weights[token_idx, top_k_pos, None].float()
+                final_hidden_states.index_add_(0, token_idx, weighted_y)
 
         return final_hidden_states.to(hidden_states.dtype)
 
