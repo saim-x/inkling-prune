@@ -59,11 +59,19 @@ from transformers import AutoConfig, AutoModelForMultimodalLM, AutoProcessor
 from inkling_prune.gguf.sanity import DEFAULT_GREEDY_PROMPTS, run_llama_cli_sanity
 from inkling_prune.healing.router_distill import topk_forward_kl_loss
 from inkling_prune.pruning.manifest import write_sha256sums
-from inkling_prune.quant.allocator import LoopAwareWeightingConfig, solve_mckp
+from inkling_prune.quant.allocator import (
+    LoopAwareWeightingConfig,
+    QuantOption,
+    TensorSensitivity,
+    solve_mckp,
+)
+from inkling_prune.quant.gguf_blocks import _read_unscaled_tensor_fp32, index_gguf_file
 from inkling_prune.quant.inkling2_adapter import (
     QuantizedInkling2Experts,
     attach_gguf_scales_to_hf_inkling2,
+    dequantize_gguf_tensor_to_torch,
     export_hf_inkling2_scales_to_gguf,
+    get_hf_llm_layers,
 )
 from inkling_prune.quant.scale_tuner import collect_scale_modules
 
@@ -149,6 +157,191 @@ def _load_gguf_student_skeleton(model_dir: Path) -> torch.nn.Module:
 
     log(f"Loaded exact compact HF skeleton in {time.monotonic() - t0:.1f}s ({len(state)} non-expert tensors)")
     return model
+
+
+def compute_or_load_autograd_loop_jacobian(
+    *,
+    cache_path: Path,
+    probe_gguf: Path,
+    imatrix_gguf: Path,
+    base_auto_gguf: Path,
+    processor: Any,
+    dec: Any,
+    staging_repo: str,
+    p2_dir: Path,
+    skip_upload: bool = False,
+) -> dict[str, Any]:
+    """Measure exact autograd Loop-Jacobian norms (`sum_{p in passes} ||dL/dy_L^(p)||^2`)
+    and true un-normalized output energies (`E_down = mean_e sum W^2 * H_in`) across all 24 layers.
+    """
+    if not cache_path.exists():
+        try:
+            dl = hf_hub_download(
+                repo_id=staging_repo,
+                filename=f"phase25_staging/{cache_path.name}",
+                local_dir=str(p2_dir),
+            )
+            shutil.copy2(dl, cache_path)
+            log(f"Reused HF-checkpointed {cache_path.name} -> {cache_path}")
+        except Exception:
+            pass
+
+    if cache_path.exists():
+        return dict(torch.load(cache_path, map_location="cpu", weights_only=False))
+
+    import torch.nn.functional as nnf
+    from datasets import load_dataset
+
+    log("Computing exact autograd Loop-Jacobian norms & un-normalized output energies...")
+    t0 = time.monotonic()
+    probe = _load_gguf_student_skeleton(UPSTREAM_DIR)
+    attach_gguf_scales_to_hf_inkling2(
+        probe,
+        probe_gguf,
+        tune_lm_head=True,
+        tune_experts=True,
+        tune_nvfp4_outer_scales=False,
+        load_non_tuned_from_gguf=True,
+        expected_match_count=49,
+        device="cuda:0",
+    )
+    for p in probe.parameters():
+        p.requires_grad_(False)
+    probe.to("cuda:0").train()
+    if hasattr(probe, "gradient_checkpointing_enable"):
+        probe.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+
+    layers = get_hf_llm_layers(probe)
+    grad_e_down = {l_idx: 0.0 for l_idx in range(24)}
+    pass_counts = {l_idx: 0 for l_idx in range(24)}
+    handles = []
+    for l_idx, layer in enumerate(layers):
+        def _make_bwd(li: int) -> Any:
+            def _hook(_mod: Any, _grad_in: Any, grad_out: Any) -> None:
+                g_out = grad_out[0] if isinstance(grad_out, tuple) else grad_out
+                if g_out is not None:
+                    grad_e_down[li] += float(g_out.detach().float().pow(2).sum(dim=-1).mean().item())
+                    pass_counts[li] += 1
+            return _hook
+        handles.append(layer.mlp.register_full_backward_hook(_make_bwd(l_idx)))
+
+    tok = processor.tokenizer
+    cal_texts: list[str] = []
+    for ds_name, cfg, split, field, target_n in (
+        ("HuggingFaceFW/fineweb-edu", "sample-10BT", "train", "text", 6),
+        ("nvidia/OpenCodeInstruct", None, "train", "output", 6),
+    ):
+        ds = load_dataset(ds_name, cfg, split=split, streaming=True)
+        got = 0
+        for row in ds:
+            txt = str(row.get(field, "")).strip()
+            if len(txt) < 400 or dec.is_contaminated(txt):
+                continue
+            cal_texts.append(txt[:1200])
+            got += 1
+            if got >= target_n:
+                break
+
+    n_used = 0
+    for txt in cal_texts:
+        ids = tok(txt, return_tensors="pt", truncation=True, max_length=128)["input_ids"].cuda()
+        if ids.shape[1] < 32:
+            continue
+        emb = probe.get_input_embeddings()(ids).detach().requires_grad_(True)
+        out = probe(inputs_embeds=emb, use_cache=False)
+        logits = out.logits[:, :-1, :].float()
+        targets = ids[:, 1:]
+        loss = nnf.cross_entropy(logits.reshape(-1, logits.shape[-1]), targets.reshape(-1))
+        loss.backward()
+        n_used += 1
+        del emb, out, logits, loss
+        torch.cuda.empty_cache()
+
+    for h in handles:
+        h.remove()
+    del probe
+    gc.collect()
+    torch.cuda.empty_cache()
+
+    idx_im = index_gguf_file(imatrix_gguf)
+    idx_b = index_gguf_file(base_auto_gguf)
+    dn_energy: dict[int, float] = {}
+    gu_energy: dict[int, float] = {}
+    for l_idx in range(24):
+        for suffix, dst_map in (("ffn_down_exps.weight", dn_energy), ("ffn_gate_up_exps.weight", gu_energy)):
+            tname = f"blk.{l_idx}.{suffix}"
+            s2 = _read_unscaled_tensor_fp32(idx_im, f"{tname}.in_sum2", device="cpu")
+            cnt = _read_unscaled_tensor_fp32(idx_im, f"{tname}.counts", device="cpu").clamp_min(1.0)
+            h_in = s2 / cnt
+            w = dequantize_gguf_tensor_to_torch(idx_b, tname, device="cpu", dtype=torch.float32)
+            dst_map[l_idx] = float((w.pow(2).sum(dim=1) * h_in).sum().item() / 128.0)
+
+    profile = {
+        "n_cal_seqs": n_used,
+        "elapsed_s": round(time.monotonic() - t0, 1),
+        "grad2_sum": {l_idx: grad_e_down[l_idx] / max(1, n_used) for l_idx in range(24)},
+        "pass_counts": {l_idx: max(1, round(pass_counts[l_idx] / max(1, n_used))) for l_idx in range(24)},
+        "dn_energy": dn_energy,
+        "gu_energy": gu_energy,
+    }
+    torch.save(profile, cache_path)
+    log(f"Saved exact autograd Loop-Jacobian profile ({n_used} seqs, {profile['elapsed_s']}s) -> {cache_path}")
+    if not skip_upload:
+        HfApi().upload_file(
+            path_or_fileobj=str(cache_path),
+            path_in_repo=f"phase25_staging/{cache_path.name}",
+            repo_id=staging_repo,
+            commit_message="chore(v200): checkpoint exact autograd Loop-Jacobian sensitivity profile",
+        )
+    return profile
+
+
+def apply_loop_jacobian_sensitivities(
+    sens_items: list[TensorSensitivity],
+    jacobian_profile: dict[str, Any],
+    *,
+    swiglu_gain: float = 1.5,
+) -> list[TensorSensitivity]:
+    """Scale relative quantization errors by exact second-order Taylor KL sensitivity `J_L * E_L`.
+
+    Stores per-pass sensitivity in `options` and `loop_multiplier = float(pass_counts[l])`
+    so `solve_mckp(..., loop_aware=True)` uses the exact autograd 3-pass sum while
+    `solve_mckp(..., loop_aware=False)` produces the exact single-pass loop-agnostic ablation.
+    """
+    grad2_sum = jacobian_profile["grad2_sum"]
+    pass_counts = jacobian_profile["pass_counts"]
+    dn_energy = jacobian_profile["dn_energy"]
+    out: list[TensorSensitivity] = []
+    for it in sens_items:
+        l_idx = it.layer_idx
+        n_passes = float(max(1, pass_counts[l_idx]))
+        per_pass_scale = (float(grad2_sum[l_idx]) / n_passes) * float(dn_energy[l_idx])
+        if it.category == "ffn_gate_up_exps":
+            per_pass_scale *= swiglu_gain
+        new_opts = tuple(
+            QuantOption(
+                type_name=o.type_name,
+                type_id=o.type_id,
+                bpw=o.bpw,
+                n_bytes=o.n_bytes,
+                text_error=o.text_error * per_pass_scale,
+                vision_error=o.vision_error * per_pass_scale,
+            )
+            for o in it.options
+        )
+        out.append(
+            TensorSensitivity(
+                name=it.name,
+                layer_idx=l_idx,
+                region=it.region,
+                category=it.category,
+                n_elements=it.n_elements,
+                pass_energies=it.pass_energies,
+                loop_multiplier=n_passes,
+                options=new_opts,
+            )
+        )
+    return out
 
 
 def run_phase3_for_target(
@@ -585,10 +778,31 @@ def main() -> None:
         eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
         sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
 
-    # 3. Solve calibrated MCKP allocations & quantize base GGUFs
+    # 3. Measure/reuse exact autograd Loop-Jacobian sensitivities & solve MCKP allocations
+    p25_dir = WORK_ROOT / "phase25_staging"
+    p25_dir.mkdir(parents=True, exist_ok=True)
+    la_26_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf"
+    la_24_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf"
+
+    # Use our own existing LA-Quant base GGUF if present as the autograd probe;
+    # otherwise fall back to base_auto_gguf (never peeking at competitor GGUFs).
+    probe_gguf = la_26_base if la_26_base.exists() and la_26_base.stat().st_size > 1_000_000_000 else base_auto_gguf
+    jac_profile = compute_or_load_autograd_loop_jacobian(
+        cache_path=WORK_ROOT / "loop_jacobian_profile_v25.pt",
+        probe_gguf=probe_gguf,
+        imatrix_gguf=imatrix_gguf,
+        base_auto_gguf=base_auto_gguf,
+        processor=processor,
+        dec=dec,
+        staging_repo=args.staging_repo,
+        p2_dir=p2_dir,
+        skip_upload=args.skip_upload,
+    )
+    jac_sens_items = apply_loop_jacobian_sensitivities(sens_items, jac_profile, swiglu_gain=1.5)
+
     total_params = 26_070_000_000
     alloc_26 = solve_mckp(
-        sens_items,
+        jac_sens_items,
         BUDGET_2_6BPW_BYTES,
         fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
         total_params=total_params,
@@ -597,7 +811,7 @@ def main() -> None:
         vision_alpha=0.25,
     )
     alloc_24 = solve_mckp(
-        sens_items,
+        jac_sens_items,
         BUDGET_2_4BPW_BYTES,
         fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
         total_params=total_params,
@@ -606,7 +820,7 @@ def main() -> None:
         vision_alpha=0.25,
     )
     alloc_agn = solve_mckp(
-        sens_items,
+        jac_sens_items,
         BUDGET_2_6BPW_BYTES,
         fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
         total_params=total_params,
@@ -615,7 +829,7 @@ def main() -> None:
         vision_alpha=0.25,
     )
     alloc_txt = solve_mckp(
-        sens_items,
+        jac_sens_items,
         BUDGET_2_6BPW_BYTES,
         fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
         total_params=total_params,
@@ -624,7 +838,7 @@ def main() -> None:
         vision_alpha=0.0,
     )
 
-    log("=== Calibrated LA-Quant 2.6bpw & 2.4bpw Layer Map ===")
+    log("=== Calibrated LA-Quant 2.6bpw & 2.4bpw Layer Map (Autograd Loop-Jacobian MCKP) ===")
     for l_idx in range(24):
         gu_k = f"blk.{l_idx}.ffn_gate_up_exps.weight"
         dn_k = f"blk.{l_idx}.ffn_down_exps.weight"
@@ -633,10 +847,11 @@ def main() -> None:
             f"2.4bpw: {alloc_24.assignments[gu_k]:7s} / {alloc_24.assignments[dn_k]:6s}"
         )
 
-    p25_dir = WORK_ROOT / "phase25_staging"
-    p25_dir.mkdir(parents=True, exist_ok=True)
     alloc_report = {
+        "method": "autograd_loop_jacobian_v2_imatrix_q2_0",
+        "swiglu_gain": 1.5,
         "profiling_diagnostics": prof_diag,
+        "loop_jacobian_profile": jac_profile,
         "la_quant_2.6bpw": alloc_26.__dict__,
         "la_quant_2.4bpw": alloc_24.__dict__,
         "ablation_loop_agnostic_2.6bpw": alloc_agn.__dict__,
@@ -655,8 +870,17 @@ def main() -> None:
     (p25_dir / "phase25_allocations.json").write_text(json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8")
 
     non_moe_rules = build_non_moe_tensor_rules_from_reference(ref_files["unsloth_ud_iq2_xxs"])
-    la_26_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf"
-    la_24_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf"
+
+    # Invalidate any stale base GGUF on disk whose tensor types no longer match the new allocation
+    for cand_path, cand_alloc in ((la_26_base, alloc_26), (la_24_base, alloc_24)):
+        if cand_path.exists() and cand_path.stat().st_size > 1_000_000_000:
+            idx_old = index_gguf_file(cand_path)
+            if any(
+                idx_old.tensors.get(tn) is None or idx_old.tensors[tn].type_name != qt
+                for tn, qt in cand_alloc.assignments.items()
+            ):
+                log(f"Removing stale {cand_path.name} (allocation updated)...")
+                cand_path.unlink()
 
     q_meta_26 = quantize_allocation_to_gguf(
         llama_bin_dir=llama_bin_dir,
