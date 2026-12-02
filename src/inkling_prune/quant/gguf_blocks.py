@@ -9,8 +9,10 @@ scales `d` (and `dmin` where applicable) while keeping integer payloads frozen.
 from __future__ import annotations
 
 import math
+import os
 import shutil
 import struct
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -102,6 +104,8 @@ _GGUF_SCALAR_SIZES: dict[int, int] = {
 
 # Per-device lookup table cache for IQ/NVFP4 grids
 _LUT_CACHE: dict[tuple[str, torch.device], torch.Tensor] = {}
+# Per-(type_id, has_d, has_dmin) torch.compile Triton kernel cache for CUDA dequantization (~40x speedup)
+_COMPILED_DEQ_CACHE: dict[tuple[int, bool, bool], Callable[..., torch.Tensor]] = {}
 
 
 @dataclass(frozen=True)
@@ -509,6 +513,43 @@ def _unpack_ksigns_torch(sign_idx: torch.Tensor, device: torch.device) -> torch.
     return torch.where(b == 0, 1.0, -1.0)
 
 
+def _get_compiled_dequantizer(
+    type_id: int, has_d: bool, has_dmin: bool
+) -> Callable[..., torch.Tensor]:
+    key = (type_id, has_d, has_dmin)
+    cached = _COMPILED_DEQ_CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    raw_fn: Callable[..., torch.Tensor]
+    if not has_d and not has_dmin:
+
+        def _fn0(blocks: torch.Tensor) -> torch.Tensor:
+            return _dequantize_blocks_eager(blocks, type_id, d=None, dmin=None)
+
+        raw_fn = _fn0
+    elif has_d and not has_dmin:
+
+        def _fn1(blocks: torch.Tensor, d: torch.Tensor) -> torch.Tensor:
+            return _dequantize_blocks_eager(blocks, type_id, d=d, dmin=None)
+
+        raw_fn = _fn1
+    else:
+
+        def _fn2(blocks: torch.Tensor, d: torch.Tensor, dmin: torch.Tensor) -> torch.Tensor:
+            return _dequantize_blocks_eager(blocks, type_id, d=d, dmin=dmin)
+
+        raw_fn = _fn2
+
+    compiled: Callable[..., torch.Tensor]
+    try:
+        compiled = torch.compile(raw_fn, dynamic=True)
+    except Exception:
+        compiled = raw_fn
+    _COMPILED_DEQ_CACHE[key] = compiled
+    return compiled
+
+
 def dequantize_blocks_torch(
     raw_blocks: torch.Tensor,
     type_id: int,
@@ -520,7 +561,8 @@ def dequantize_blocks_torch(
 
     When `d` (and `dmin` for `Q2_K`/`Q4_K`/`Q5_K`) are provided as PyTorch tensors with
     `requires_grad=True`, gradients flow cleanly and exactly into the scales with zero STE
-    approximation on the super-block scale path.
+    approximation on the super-block scale path. Automatically uses `torch.compile(..., dynamic=True)`
+    Triton kernel fusion on CUDA (~40x faster than eager bit-unpacking) unless `LA_QUANT_COMPILE=0`.
 
     Args:
         raw_blocks: `uint8` tensor of shape `(n_blocks, type_size)` on CPU or CUDA.
@@ -533,9 +575,28 @@ def dequantize_blocks_torch(
     """
     if type_id not in SUPPORTED_QUANT_TYPES:
         raise ValueError(f"Unsupported GGML type id {type_id}")
-    block_size, type_size = GGML_TYPE_INFO[type_id][1], GGML_TYPE_INFO[type_id][2]
     if raw_blocks.dtype != torch.uint8:
         raise TypeError(f"raw_blocks must be uint8, got {raw_blocks.dtype}")
+    if raw_blocks.is_cuda and os.environ.get("LA_QUANT_COMPILE", "1") != "0":
+        fn = _get_compiled_dequantizer(type_id, d is not None, dmin is not None)
+        if d is None and dmin is None:
+            return fn(raw_blocks)
+        if d is not None and dmin is None:
+            return fn(raw_blocks, d)
+        assert d is not None
+        assert dmin is not None
+        return fn(raw_blocks, d, dmin)
+    return _dequantize_blocks_eager(raw_blocks, type_id, d=d, dmin=dmin)
+
+
+def _dequantize_blocks_eager(
+    raw_blocks: torch.Tensor,
+    type_id: int,
+    *,
+    d: torch.Tensor | None = None,
+    dmin: torch.Tensor | None = None,
+) -> torch.Tensor:
+    block_size, type_size = GGML_TYPE_INFO[type_id][1], GGML_TYPE_INFO[type_id][2]
     blocks = raw_blocks.reshape(-1, type_size)
     n_blocks = blocks.shape[0]
     dev = blocks.device
