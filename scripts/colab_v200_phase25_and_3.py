@@ -212,8 +212,8 @@ def compute_or_load_autograd_loop_jacobian(
         probe.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
 
     layers = get_hf_llm_layers(probe)
-    grad_e_down = {l_idx: 0.0 for l_idx in range(24)}
-    pass_counts = {l_idx: 0 for l_idx in range(24)}
+    grad_e_down = dict.fromkeys(range(24), 0.0)
+    pass_counts = dict.fromkeys(range(24), 0)
     handles = []
     for l_idx, layer in enumerate(layers):
         def _make_bwd(li: int) -> Any:
