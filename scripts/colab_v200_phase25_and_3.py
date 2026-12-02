@@ -32,7 +32,6 @@ from typing import Any
 
 import torch
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download
-from safetensors.torch import load_file as safetensors_load_file
 from scripts.colab_v200_phase2_allocate import (
     BUDGET_2_4BPW_BYTES,
     BUDGET_2_6BPW_BYTES,
@@ -82,44 +81,62 @@ def log(msg: str) -> None:
     print(f"[{ts} UTC] [v200-P25+P3] {msg}", flush=True)
 
 
-def _load_gguf_student_skeleton(model_dir: Path) -> torch.nn.Module:
-    """Instantiate HF Inkling-2-Mini skipping 48 GB of BF16 MoE expert weights (~4 GB RAM, ~5s load).
+def _extract_non_expert_state_once(model_dir: Path, cache_path: Path) -> Path:
+    """Save exact transformers-remapped non-expert weights (~3.2 GB) once using disk offload."""
+    if cache_path.exists() and cache_path.stat().st_size > 500_000_000:
+        return cache_path
+    t0 = time.monotonic()
+    log("Extracting exact transformers-remapped non-expert skeleton weights (one-time ~90s)...")
+    full = _load_inkling2_model(model_dir)
+    state: dict[str, torch.Tensor] = {}
+    for name, param in full.named_parameters():
+        if ".mlp.experts." in name or name == "lm_head.weight":
+            continue
+        if param.device.type == "meta":
+            parent_path, _, attr = name.rpartition(".")
+            parent = full.get_submodule(parent_path) if parent_path else full
+            hook = getattr(parent, "_hf_hook", None)
+            assert hook is not None and hook.weights_map is not None
+            t = hook.weights_map[attr]
+            state[name] = t.detach().cpu().clone()
+        else:
+            state[name] = param.detach().cpu().clone()
+    for name, buf in full.named_buffers():
+        if ".mlp.experts." in name:
+            continue
+        if buf.device.type != "meta":
+            state[name] = buf.detach().cpu().clone()
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    torch.save(state, cache_path)
+    del full
+    gc.collect()
+    torch.cuda.empty_cache()
+    log(
+        f"Saved exact non-expert skeleton ({len(state)} tensors, "
+        f"{cache_path.stat().st_size / 1e9:.2f} GB) in {time.monotonic() - t0:.1f}s -> {cache_path}"
+    )
+    return cache_path
 
-    All 48 MoE expert tensors are immediately replaced by compact packed-uint8
-    `QuantizedInkling2Experts` from the GGUF file, so skipping BF16 experts allows running
-    effortlessly on L4 (53 GiB RAM / 24 GB VRAM) as well as A100.
-    """
+
+def _load_gguf_student_skeleton(model_dir: Path) -> torch.nn.Module:
+    """Instantiate HF Inkling-2-Mini skipping 48 GB of BF16 MoE expert weights (~3.5 GB RAM, ~2s load)."""
+    cache_path = _extract_non_expert_state_once(model_dir, WORK_ROOT / "non_expert_state.pt")
     t0 = time.monotonic()
     cfg = AutoConfig.from_pretrained(str(model_dir), trust_remote_code=True)
     with torch.device("meta"):
         model = AutoModelForMultimodalLM.from_config(cfg, trust_remote_code=True)
 
-    index_path = model_dir / "model.safetensors.index.json"
-    weight_map: dict[str, str] = json.loads(index_path.read_text(encoding="utf-8"))["weight_map"]
-    by_shard: dict[str, list[str]] = {}
-    skipped_experts = 0
-    for k, shard in weight_map.items():
-        if ".mlp.experts." in k:
-            skipped_experts += 1
-            continue
-        by_shard.setdefault(shard, []).append(k)
+    state: dict[str, torch.Tensor] = torch.load(cache_path, map_location="cpu", weights_only=False)
+    res = model.load_state_dict(state, strict=False, assign=True)
+    bad_missing = [k for k in res.missing_keys if ".mlp.experts." not in k and k != "lm_head.weight"]
+    assert not bad_missing, f"Unexpected missing non-expert keys: {bad_missing[:10]}"
 
-    state: dict[str, torch.Tensor] = {}
-    for shard, keys in sorted(by_shard.items()):
-        shard_tensors = safetensors_load_file(str(model_dir / shard), device="cpu")
-        for k in keys:
-            if k in shard_tensors:
-                state[k] = shard_tensors[k].to(torch.bfloat16) if shard_tensors[k].is_floating_point() else shard_tensors[k]
-        del shard_tensors
-
-    model.load_state_dict(state, strict=False, assign=True)
-    # Materialize any non-persistent buffers (e.g. rotary inv_freq) that were created on meta
+    # Materialize any remaining non-persistent buffers (e.g. rotary inv_freq) created on meta
     for name, buf in list(model.named_buffers()):
         if buf.device.type == "meta":
             parent_path, _, attr = name.rpartition(".")
             parent = model.get_submodule(parent_path) if parent_path else model
             parent.register_buffer(attr, torch.zeros_like(buf, device="cpu"), persistent=False)
-    # Re-init RoPE inv_freq if present on meta-initialized rotary_emb modules
     for mod in model.modules():
         if hasattr(mod, "rope_init_fn") and hasattr(mod, "inv_freq"):
             inv_freq, attn_scaling = mod.rope_init_fn(mod.config, device="cpu")
@@ -129,10 +146,7 @@ def _load_gguf_student_skeleton(model_dir: Path) -> torch.nn.Module:
             if hasattr(mod, "attention_scaling"):
                 mod.attention_scaling = attn_scaling
 
-    log(
-        f"Loaded compact HF skeleton in {time.monotonic() - t0:.1f}s "
-        f"(loaded {len(state)} non-expert tensors, skipped {skipped_experts} BF16 expert tensors)"
-    )
+    log(f"Loaded exact compact HF skeleton in {time.monotonic() - t0:.1f}s ({len(state)} non-expert tensors)")
     return model
 
 
