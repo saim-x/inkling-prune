@@ -228,7 +228,7 @@ def cache_training_teacher_logprobs(
                 }
             )
             i += 1
-        if len(cached) % 200 == 0 or len(cached) == n:
+        if len(cached) % 25 == 0 or len(cached) == n:
             log(f"  Cached train teacher logprobs: {len(cached)}/{n} ({time.monotonic() - t0:.1f}s)")
     return cached
 
