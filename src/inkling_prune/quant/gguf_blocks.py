@@ -1131,4 +1131,7 @@ def upgrade_q2_0_tensors_in_gguf(
             }
             del w_raw, w_deq
 
+    if dev.startswith("cuda") and torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
     return {"upgraded_count": len(q2_names), "tensors": report}
