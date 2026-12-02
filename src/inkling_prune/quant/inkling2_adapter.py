@@ -190,11 +190,13 @@ def load_gguf_weights_into_hf_inkling2(
                 f"Shape mismatch for {gguf_name}: gguf={tuple(deq.shape)} != hf={tuple(target_param.shape)}"
             )
         if verify_against_current:
-            # Sample up to 65536 elements deterministically for fast cosine check
-            a = target_param.detach().float().reshape(-1)
-            b = deq.detach().float().reshape(-1)
-            step = max(1, a.numel() // 65536)
-            cos = float(nnf.cosine_similarity(a[::step], b[::step], dim=0).item())
+            # Sample up to 65536 elements deterministically on CPU for fast zero-VRAM cosine check
+            a_flat = target_param.detach().reshape(-1)
+            b_flat = deq.detach().reshape(-1)
+            step = max(1, a_flat.numel() // 65536)
+            a = a_flat[::step].cpu().float()
+            b = b_flat[::step].cpu().float()
+            cos = float(nnf.cosine_similarity(a, b, dim=0).item())
             cos_scores[gguf_name] = round(cos, 5)
             assert cos >= min_cosine_threshold, (
                 f"Layout/scale mismatch on {gguf_name}: cosine={cos:.4f} < {min_cosine_threshold}"
