@@ -84,9 +84,9 @@ def plot_layer_allocation_map(
 
     for ax_idx, (title, slot_idx) in enumerate((("ffn_gate_up_exps (16.3B params)", 1), ("ffn_down_exps (8.2B params)", 3))):
         ax = axes[ax_idx]
-        ax.axvspan(-0.5, 5.5, color="#eff6ff", alpha=0.85, label="Prelude (blk.0–5)" if ax_idx == 0 else None)
-        ax.axvspan(5.5, 17.5, color="#fef3c7", alpha=0.55, label="3× Loop Core (blk.6–17)" if ax_idx == 0 else None)
-        ax.axvspan(17.5, 23.5, color="#f0fdf4", alpha=0.85, label="Coda (blk.18–23)" if ax_idx == 0 else None)
+        ax.axvspan(-0.5, 5.5, color="#eff6ff", alpha=0.85, label="Prelude (blk.0-5)" if ax_idx == 0 else None)
+        ax.axvspan(5.5, 17.5, color="#fef3c7", alpha=0.55, label="3x Loop Core (blk.6-17)" if ax_idx == 0 else None)
+        ax.axvspan(17.5, 23.5, color="#f0fdf4", alpha=0.85, label="Coda (blk.18-23)" if ax_idx == 0 else None)
         for m_i, entry in enumerate(models_data):
             ax.plot(
                 x,
