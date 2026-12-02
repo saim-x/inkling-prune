@@ -32,6 +32,7 @@ from typing import Any
 
 import torch
 from huggingface_hub import HfApi, hf_hub_download, snapshot_download
+from safetensors.torch import load_file as safetensors_load_file
 from scripts.colab_v200_phase2_allocate import (
     BUDGET_2_4BPW_BYTES,
     BUDGET_2_6BPW_BYTES,
@@ -55,7 +56,6 @@ from scripts.colab_v200_phase3_scale_tune import (
 )
 from scripts.colab_wave2_a100 import UPSTREAM_REPO, UPSTREAM_SHA
 from scripts.colab_wave2_gguf_l4 import setup_llama_toolchain
-from safetensors.torch import load_file as safetensors_load_file
 from transformers import AutoConfig, AutoModelForMultimodalLM, AutoProcessor
 
 from inkling_prune.gguf.sanity import DEFAULT_GREEDY_PROMPTS, run_llama_cli_sanity
