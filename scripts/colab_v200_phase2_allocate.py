@@ -940,9 +940,22 @@ def main() -> None:
         ood_replies_path.write_text(json.dumps(ood_replies, indent=2) + "\n", encoding="utf-8")
         _push_staging_file(ood_replies_path, "ood_eval_prompts_and_replies.json")
 
-    # 4. Load original 128E teacher -> cache top-256 teacher logprobs + profile Loop-Aware/Vision sensitivity
-    model = _load_inkling2_model(UPSTREAM_DIR)
+    # 4. Load original 128E teacher (only on GPU if caches missing) -> cache top-256 logprobs + profile sensitivity
     tcache_path = WORK_ROOT / "teacher_eval_cache.pt"
+    prof_cache_path = WORK_ROOT / "sensitivity_profile.pt"
+    need_gpu_teacher = not (tcache_path.exists() and prof_cache_path.exists())
+    if need_gpu_teacher:
+        model = _load_inkling2_model(UPSTREAM_DIR)
+    else:
+        log("Both teacher eval cache and sensitivity profile exist -> loading CPU-only model for cosine audit...")
+        model = AutoModelForMultimodalLM.from_pretrained(
+            str(UPSTREAM_DIR),
+            dtype=torch.bfloat16,
+            device_map="cpu",
+            low_cpu_mem_usage=True,
+            trust_remote_code=True,
+        )
+
     if tcache_path.exists():
         teacher_cache = torch.load(tcache_path, map_location="cpu", weights_only=False)
         log(f"Reusing cached teacher eval top-256 logprobs ({len(teacher_cache)} items) from {tcache_path}")
@@ -956,7 +969,6 @@ def main() -> None:
     weighting = LoopAwareWeightingConfig(
         loop_aware=True, vision_aware=True, pass_compounding_gamma=1.35, vision_alpha=0.25
     )
-    prof_cache_path = WORK_ROOT / "sensitivity_profile.pt"
     if prof_cache_path.exists():
         log(f"Reusing cached sensitivity profile from {prof_cache_path}")
         sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
@@ -1045,6 +1057,7 @@ def main() -> None:
         verify_against_current=True,
         min_cosine_threshold=0.75,
         expected_mapped_count=194,
+        device="cpu",
     )
     log(
         f"  Layout verification PASSED: {cos_audit['matched_count']} tensors | "
