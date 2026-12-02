@@ -414,7 +414,7 @@ def _load_inkling2_model(model_dir: Path) -> nn.Module:
             trust_remote_code=True,
         )
     else:
-        gpu_gib = max(14, int(props.total_memory / (1024**3)) - 4)
+        gpu_gib = max(14, int(props.total_memory / (1024**3)) - 6)
         avail_ram_gib = int(psutil.virtual_memory().available / (1024**3))
         cpu_gib = max(36, avail_ram_gib - 6)
         offload_dir = WORK_ROOT / "hf_offload"
