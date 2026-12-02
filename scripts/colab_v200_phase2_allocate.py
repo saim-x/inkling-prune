@@ -846,6 +846,10 @@ def quantize_allocation_to_gguf(
         f"{out_gguf.name} size {sz / 1e9:.3f} GB exceeded budget {alloc.budget_bytes / 1e9:.3f} GB"
     )
 
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
     san = run_llama_cli_sanity(
         llama_bin_dir / "llama-cli",
         out_gguf,
