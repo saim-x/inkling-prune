@@ -139,6 +139,8 @@ def run_llama_cli_sanity(
         str(model_gguf),
         "-ngl",
         str(n_gpu_layers),
+        "-c",
+        "4096",
         "-fa",
         "on",
         "--jinja",
@@ -155,6 +157,7 @@ def run_llama_cli_sanity(
         cmd,
         check=True,
         text=True,
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         timeout=timeout_sec,
     )
