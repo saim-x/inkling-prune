@@ -513,6 +513,36 @@ def _unpack_ksigns_torch(sign_idx: torch.Tensor, device: torch.device) -> torch.
     return torch.where(b == 0, 1.0, -1.0)
 
 
+_ALL_LUT_NAMES: tuple[str, ...] = (
+    "ksigns",
+    "iq4nl_kvalues",
+    "nvfp4_kvalues",
+    "iq2xxs_grid",
+    "iq2xs_grid",
+    "iq2s_grid",
+    "iq3xxs_grid",
+    "iq3s_grid",
+    "iq1s_grid",
+    "shifts_0_4",
+    "shifts_0_2_4_6",
+    "shifts_0_3_6_9",
+    "shifts_0_7_14_21",
+    "shifts_arange_8",
+    "shifts_even_16",
+    "shifts_12_8_4_0",
+)
+_WARMED_LUT_DEVICES: set[torch.device] = set()
+
+
+def _ensure_luts_on_device(device: torch.device) -> None:
+    """Pre-populate all lookup tables on `device` outside torch.compile to prevent Dynamo numpy tracing."""
+    if device in _WARMED_LUT_DEVICES:
+        return
+    for name in _ALL_LUT_NAMES:
+        _get_lut(name, device)
+    _WARMED_LUT_DEVICES.add(device)
+
+
 def _get_compiled_dequantizer(
     type_id: int, has_d: bool, has_dmin: bool
 ) -> Callable[..., torch.Tensor]:
@@ -578,6 +608,7 @@ def dequantize_blocks_torch(
     if raw_blocks.dtype != torch.uint8:
         raise TypeError(f"raw_blocks must be uint8, got {raw_blocks.dtype}")
     if raw_blocks.is_cuda and os.environ.get("LA_QUANT_COMPILE", "1") != "0":
+        _ensure_luts_on_device(raw_blocks.device)
         fn = _get_compiled_dequantizer(type_id, d is not None, dmin is not None)
         if d is None and dmin is None:
             return fn(raw_blocks)
