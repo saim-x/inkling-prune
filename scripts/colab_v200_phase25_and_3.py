@@ -148,8 +148,8 @@ def run_phase3_for_target(
     lr: float = 2e-3,
     grad_accum: int = 8,
     micro_batch_size: int = 4,
-    eval_every: int = 60,
-    smoke_steps: int = 50,
+    eval_every: int = 45,
+    smoke_steps: int = 45,
     patience: int = 4,
     skip_upload: bool = False,
 ) -> dict[str, Any]:
@@ -504,6 +504,20 @@ def main() -> None:
     prof_cache_path = WORK_ROOT / "sensitivity_profile_v25.pt"
     train_cache_path = WORK_ROOT / f"teacher_train_cache_{args.tokens}_k64.pt"
 
+    # Try pulling pre-checkpointed eval_cache / sensitivity_profile from private HF staging if present
+    api_chk = HfApi()
+    for hf_name, local_p in (
+        ("phase25_staging/teacher_eval_cache_v25.pt", eval_cache_path),
+        ("phase25_staging/sensitivity_profile_v25.pt", prof_cache_path),
+    ):
+        if not local_p.exists():
+            try:
+                dl = hf_hub_download(repo_id=args.staging_repo, filename=hf_name, local_dir=str(p2_dir))
+                shutil.copy2(dl, local_p)
+                log(f"Reused HF-checkpointed {hf_name} -> {local_p}")
+            except Exception:
+                pass
+
     need_teacher = not (eval_cache_path.exists() and prof_cache_path.exists() and train_cache_path.exists())
     if need_teacher:
         teacher = _load_inkling2_model(UPSTREAM_DIR)
@@ -515,6 +529,13 @@ def main() -> None:
             )
             torch.save(eval_cache, eval_cache_path)
             log(f"Saved clean eval cache -> {eval_cache_path}")
+            if not args.skip_upload:
+                api_chk.upload_file(
+                    path_or_fileobj=str(eval_cache_path),
+                    path_in_repo="phase25_staging/teacher_eval_cache_v25.pt",
+                    repo_id=args.staging_repo,
+                    commit_message="chore(v200): checkpoint clean v2.5 teacher eval cache",
+                )
 
         if prof_cache_path.exists():
             sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
@@ -533,6 +554,13 @@ def main() -> None:
             )
             torch.save((sens_items, prof_diag), prof_cache_path)
             log(f"Saved calibrated sensitivity profile -> {prof_cache_path}")
+            if not args.skip_upload:
+                api_chk.upload_file(
+                    path_or_fileobj=str(prof_cache_path),
+                    path_in_repo="phase25_staging/sensitivity_profile_v25.pt",
+                    repo_id=args.staging_repo,
+                    commit_message="chore(v200): checkpoint calibrated v2.5 sensitivity profile",
+                )
 
         if train_cache_path.exists():
             train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
