@@ -331,11 +331,18 @@ def build_eval_teacher_cache(
         msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}]
         txt = processor.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
         proc_out = processor(text=[txt], images=[img], return_tensors="pt")
+        # Score only post-image text tokens (avoid scoring unconstrained visual patch placeholders)
+        image_token_id = int(getattr(model.config, "image_token_id", 200054))
+        ids_1d = proc_out["input_ids"][0]
+        img_pos = (ids_1d == image_token_id).nonzero(as_tuple=False).reshape(-1)
+        vis_start = int(img_pos[-1].item()) + 1 if img_pos.numel() > 0 else 0
+        if vis_start >= int(ids_1d.numel()) - 2:
+            vis_start = 0
         eval_items.append(
             {
                 "id": f"vision_ui_{i:02d}",
                 "domain": "vision_ui",
-                "score_start": 0,
+                "score_start": vis_start,
                 "inputs": dict(proc_out),
             }
         )
@@ -470,10 +477,17 @@ def evaluate_model_on_teacher_cache(
 
     summary: dict[str, Any] = {}
     for dom, vals in sorted(by_domain.items()):
+        dom_recs = [v for v in per_item.values() if v["domain"] == dom]
+        tot_toks = sum(int(v["n_tokens"]) for v in dom_recs)
+        tw_kld = (
+            sum(float(v["kld"]) * int(v["n_tokens"]) for v in dom_recs) / max(1, tot_toks)
+        )
         summary[dom] = {
             "n_items": len(vals),
+            "total_tokens": tot_toks,
             "mean_kld": round(float(np.mean(vals)), 6),
             "median_kld": round(float(np.median(vals)), 6),
+            "token_weighted_kld": round(float(tw_kld), 6),
         }
     return {"label": label, "summary": summary, "per_item": per_item}
 
@@ -674,6 +688,9 @@ def profile_real_inkling2_sensitivity(
             merged_pe,
             loop_aware=weighting.loop_aware,
             gamma=weighting.pass_compounding_gamma,
+            residual_beta=0.65,
+            late_prelude_mult=1.25,
+            coda_mult=1.35,
         )
 
         # Gate+Up (ne[0]=2304, divisible by 256)
