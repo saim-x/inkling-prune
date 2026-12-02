@@ -38,7 +38,6 @@ from scripts.colab_v200_phase2_allocate import (
     BUDGET_2_6BPW_BYTES,
     DEFAULT_STAGING_REPO,
     FIXED_NON_EXPERT_OVERHEAD_BYTES,
-    REF_GGUF_SPECS,
     _load_inkling2_model,
     build_eval_teacher_cache,
     build_non_moe_tensor_rules_from_reference,
@@ -71,6 +70,11 @@ from inkling_prune.quant.scale_tuner import collect_scale_modules
 
 WORK_ROOT = Path("/content/v200_p25_p3")
 UPSTREAM_DIR = Path("/content/upstream_inkling2")
+REF_GGUF_SPECS: dict[str, tuple[str, str]] = {
+    "unsloth_ud_iq2_xxs": ("unsloth/Inkling-2-Mini-GGUF", "Inkling-2-Mini-UD-IQ2_XXS.gguf"),
+    "ora_2.6bpw": ("oracomputing/Inkling-2-Mini-Ora-GGUF", "Inkling-2-Mini-Ora-2.6bpw.gguf"),
+    "ora_2.4bpw": ("oracomputing/Inkling-2-Mini-Ora-GGUF", "Inkling-2-Mini-Ora-2.4bpw.gguf"),
+}
 
 
 def log(msg: str) -> None:
