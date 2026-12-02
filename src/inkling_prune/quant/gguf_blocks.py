@@ -573,6 +573,9 @@ def _get_compiled_dequantizer(
 
     compiled: Callable[..., torch.Tensor]
     try:
+        dynamo_cfg = getattr(getattr(torch, "_dynamo", None), "config", None)
+        if dynamo_cfg is not None and getattr(dynamo_cfg, "cache_size_limit", 8) < 64:
+            dynamo_cfg.cache_size_limit = 64
         compiled = torch.compile(raw_fn, dynamic=True)
     except Exception:
         compiled = raw_fn
