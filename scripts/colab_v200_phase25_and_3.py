@@ -148,8 +148,8 @@ def run_phase3_for_target(
     lr: float = 2e-3,
     grad_accum: int = 8,
     micro_batch_size: int = 4,
-    eval_every: int = 30,
-    smoke_steps: int = 30,
+    eval_every: int = 25,
+    smoke_steps: int = 25,
     patience: int = 4,
     skip_upload: bool = False,
 ) -> dict[str, Any]:
@@ -518,8 +518,8 @@ def main() -> None:
             except Exception:
                 pass
 
-    need_teacher = not (eval_cache_path.exists() and prof_cache_path.exists() and train_cache_path.exists())
-    if need_teacher:
+    need_p25_teacher = not (eval_cache_path.exists() and prof_cache_path.exists())
+    if need_p25_teacher:
         teacher = _load_inkling2_model(UPSTREAM_DIR)
         if eval_cache_path.exists():
             eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
@@ -562,30 +562,13 @@ def main() -> None:
                     commit_message="chore(v200): checkpoint calibrated v2.5 sensitivity profile",
                 )
 
-        if train_cache_path.exists():
-            train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
-        else:
-            train_items = build_tuning_corpus(
-                processor,
-                dec,
-                WORK_ROOT / "tune_images",
-                target_tokens=args.tokens,
-                seq_len=512,
-                vision_ratio=args.vision_ratio,
-            )
-            train_cache = cache_training_teacher_logprobs(
-                teacher, train_items, top_k=64, batch_size=args.teacher_batch_size
-            )
-            torch.save(train_cache, train_cache_path)
-            log(f"Saved train teacher cache -> {train_cache_path}")
-
         del teacher
         gc.collect()
         torch.cuda.empty_cache()
     else:
+        log("Reusing cached eval_cache & sensitivity_profile -> proceeding directly to quantization & Gate 2!")
         eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
         sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
-        train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
 
     # 3. Solve calibrated MCKP allocations & quantize base GGUFs
     total_params = 26_070_000_000
@@ -767,6 +750,47 @@ def main() -> None:
         f"Gate 2 failed: LA-Quant-2.6bpw-base OOD tw KLD {la_tw:.5f} > 1.25x Unsloth {u_tw:.5f}"
     )
     log(f"[GATE 2 PASSED] LA-Quant-2.6bpw-base OOD tw KLD={la_tw:.5f} vs Unsloth={u_tw:.5f} -> entering Phase 3!")
+
+    # 4.5 Build (or reuse) Phase 3 teacher train logprobs cache ONLY after Gate 2 passes!
+    if not train_cache_path.exists():
+        try:
+            dl_tc = hf_hub_download(
+                repo_id=args.staging_repo,
+                filename=f"phase25_staging/{train_cache_path.name}",
+                local_dir=str(p2_dir),
+            )
+            shutil.copy2(dl_tc, train_cache_path)
+            log(f"Reused HF-checkpointed train cache -> {train_cache_path}")
+        except Exception:
+            pass
+    if train_cache_path.exists():
+        train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
+        log(f"Loaded cached train teacher logprobs ({len(train_cache)} items) from {train_cache_path}")
+    else:
+        teacher = _load_inkling2_model(UPSTREAM_DIR)
+        train_items = build_tuning_corpus(
+            processor,
+            dec,
+            WORK_ROOT / "tune_images",
+            target_tokens=args.tokens,
+            seq_len=512,
+            vision_ratio=args.vision_ratio,
+        )
+        train_cache = cache_training_teacher_logprobs(
+            teacher, train_items, top_k=64, batch_size=args.teacher_batch_size
+        )
+        torch.save(train_cache, train_cache_path)
+        log(f"Saved train teacher cache -> {train_cache_path}")
+        del teacher
+        gc.collect()
+        torch.cuda.empty_cache()
+        if not args.skip_upload:
+            api_chk.upload_file(
+                path_or_fileobj=str(train_cache_path),
+                path_in_repo=f"phase25_staging/{train_cache_path.name}",
+                repo_id=args.staging_repo,
+                commit_message=f"chore(v200): checkpoint Phase 3 teacher train cache ({args.tokens} tokens)",
+            )
 
     # 5. Phase 3 Scale Tuning: LA-Quant-2.6bpw
     rep_26 = run_phase3_for_target(
