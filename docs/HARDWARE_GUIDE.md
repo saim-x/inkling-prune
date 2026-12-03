@@ -33,6 +33,9 @@ This guide covers running `Inkling-2-Mini-LA-REAP-64E-Coder-IQ4_XS.gguf` (`v1.1.
 | **`64E-General IQ4_XS` (v1.0.0 General)** | 7.74 GB | 48.7 tok/s (`10,201 MiB` VRAM) | 50.9 tok/s (`11,780 MiB`* VRAM, `55.3%` accept) | 1.07–1.29 GB | **5/5 (100%) @ 3.01 s/step** |
 | **`64E-General LA-Q4_Mix` (Core 4/5-bit)** | 8.86 GB | 42.1 tok/s (`10,673 MiB` VRAM) | 46.6 tok/s (`12,047 MiB`* VRAM, `51.6%` accept) | 1.24–1.47 GB | **5/5 (100%) @ 15.48 s/step** |
 | *Ref: Unpruned 128E `UD-IQ2_XXS` (2-bit)* | *8.49 GB* | *47.3 tok/s (`10,744 MiB` VRAM)* | *50.4 tok/s (`11,983 MiB`* VRAM, `48.2%` accept)* | *1.50–1.60 GB* | *5/5 (100%) @ 2.90 s/step* |
+| *Ref: Unpruned 128E `Ora 2.6bpw` (2.6-bit)* | *8.45 GB* | *47.4 tok/s (`10,797 MiB` VRAM)* | *51.6 tok/s (`12,031 MiB`* VRAM, `48.1%` accept)* | *1.38–1.59 GB* | *5/5 (100%) @ 2.70 s/step (`coords`: 5/5 @ 4.96s)* |
+| *Ref: Unpruned 128E `Ora 2.4bpw` (2.4-bit)* | *7.76 GB* | *49.0 tok/s (`9,802 MiB` VRAM)* | ***55.7 tok/s** (`11,238 MiB`* VRAM, `52.8%` accept)* | *1.32–1.53 GB* | *5/5 (100%) @ 2.80 s/step (`coords`: 5/5 @ 5.12s)* |
+| **`v2.0.0` `LA-Quant 2.6bpw / 2.4bpw` *(Staging)*** | **8.44 / 7.74 GB** | *100% VRAM-native (`b12818+`, zero patches)* | *DSpark + `mmproj-F16` + 64K ctx verified* | *< 1.6 GB (`-lm none`)* | *Vision KLD -13.6% / -18.6% vs Ora pre-tuning* |
 
 *\*Includes Windows 11 DWM desktop idle VRAM (`~546–910 MiB`). On `64E-Coder-IQ4_XS`, even **64K context (`llama-bench -d 65536`)** uses only **`10,415 MiB` VRAM** (`1.87 GB` free inside 12 GB!). On Linux headless servers without desktop VRAM overhead, `LA-Q4_Mix` also stays comfortably under `11.5 GB`.*
 
