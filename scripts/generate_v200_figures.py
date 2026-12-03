@@ -184,7 +184,7 @@ def plot_paired_ood_kld(
         axes[2].set_xticks([0, 5, 6, 11, 16, 17, 18, 22, 23])
         axes[2].set_xticklabels(["L0", "L5", "L6", "L11", "L16", "L17", "L18", "L22", "L23"], fontsize=8.5)
         axes[2].set_xlabel("Physical Layer (Prelude / 3x Loop / Coda)")
-        axes[2].set_ylabel("Autograd Loop-Jacobian Sensitivity (×1e-4)")
+        axes[2].set_ylabel("Autograd Loop-Jacobian Sensitivity (x1e-4)")
         axes[2].set_title("Exact Autograd Loop-Jacobian J_L · E_L", fontsize=10, fontweight="bold")
         axes[2].grid(axis="y", alpha=0.28)
 
