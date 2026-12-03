@@ -73,7 +73,7 @@ from inkling_prune.quant.inkling2_adapter import (
     export_hf_inkling2_scales_to_gguf,
     get_hf_llm_layers,
 )
-from inkling_prune.quant.scale_tuner import collect_scale_modules
+from inkling_prune.quant.scale_tuner import collect_scale_modules, compute_scale_anchor_loss
 
 WORK_ROOT = Path("/content/v200_p25_p3")
 UPSTREAM_DIR = Path("/content/upstream_inkling2")
@@ -531,6 +531,7 @@ def run_phase3_for_target(
     init_eval_cached: dict[str, Any] | None = None,
     epochs: int = 2,
     lr: float = 3e-3,
+    scale_anchor_wd: float = 1e-2,
     grad_accum: int = 8,
     micro_batch_size: int = 1,
     eval_every: int = 20,
@@ -672,6 +673,12 @@ def run_phase3_for_target(
             if mod.d_mult.grad is not None and float(mod.d_mult.grad.abs().max().item()) > 0.0:
                 nonzero_grad_tensors.add(name)
 
+        anchor_val = 0.0
+        if scale_anchor_wd > 0.0:
+            anchor_loss = compute_scale_anchor_loss(student)
+            anchor_val = float(anchor_loss.detach().item())
+            (scale_anchor_wd * anchor_loss).backward()
+
         torch.nn.utils.clip_grad_norm_(trainable_params, 1.0)
         optimizer.step()
         scheduler.step()
@@ -687,7 +694,7 @@ def run_phase3_for_target(
             sec_per_step = (time.monotonic() - t_train) / step
             log(
                 f"  [{target}] Step {step:4d}/{total_steps} | train_kld={step_loss:.5f} | "
-                f"lr={scheduler.get_last_lr()[0]:.5f} | {sec_per_step:.2f} s/step | "
+                f"anchor={anchor_val:.6f} | lr={scheduler.get_last_lr()[0]:.5f} | {sec_per_step:.2f} s/step | "
                 f"peak_vram={peak_gib:.2f} GiB | grads={len(nonzero_grad_tensors)}/{len(smods)}"
             )
 
@@ -809,6 +816,7 @@ def run_phase3_for_target(
         "elapsed_s": round(time.monotonic() - t0, 1),
         "peak_vram_gib": round(torch.cuda.max_memory_allocated() / (1024 ** 3), 2),
         "trainable_scale_count": n_trainable,
+        "scale_anchor_wd": scale_anchor_wd,
         "matched_quant_tensors": len(matched),
         "patched_f32_outer_scales": n_f32_scales,
         "best_step": best_step,
@@ -847,6 +855,7 @@ def main() -> None:
     parser.add_argument("--vision-ratio", type=float, default=0.06)
     parser.add_argument("--teacher-batch-size", type=int, default=8)
     parser.add_argument("--lr", type=float, default=2e-3)
+    parser.add_argument("--scale-anchor-wd", type=float, default=1e-2)
     parser.add_argument("--grad-accum", type=int, default=8)
     parser.add_argument("--micro-batch-size", type=int, default=4)
     parser.add_argument("--skip-24", action="store_true")
@@ -1322,6 +1331,7 @@ def main() -> None:
         init_eval_cached=eval_results["la_quant_2.6bpw_base"],
         epochs=args.epochs,
         lr=args.lr,
+        scale_anchor_wd=args.scale_anchor_wd,
         grad_accum=args.grad_accum,
         micro_batch_size=args.micro_batch_size,
         skip_upload=args.skip_upload,
@@ -1346,6 +1356,7 @@ def main() -> None:
             init_eval_cached=eval_results["la_quant_2.4bpw_base"],
             epochs=args.epochs,
             lr=args.lr,
+            scale_anchor_wd=args.scale_anchor_wd,
             grad_accum=args.grad_accum,
             micro_batch_size=args.micro_batch_size,
             skip_upload=args.skip_upload,
