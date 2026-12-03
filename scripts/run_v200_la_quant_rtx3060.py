@@ -132,7 +132,12 @@ def main() -> None:
         "--models",
         nargs="+",
         default=["la_quant_2.6bpw", "la_quant_2.4bpw"],
-        choices=["la_quant_2.6bpw", "la_quant_2.4bpw"],
+        choices=[
+            "la_quant_2.6bpw",
+            "la_quant_2.4bpw",
+            "la_quant_2.6bpw_base",
+            "la_quant_2.4bpw_base",
+        ],
     )
     parser.add_argument("--coding-on-24", action="store_true")
     parser.add_argument("--skip-coding", action="store_true")
@@ -163,6 +168,8 @@ def main() -> None:
     specs: dict[str, tuple[Path, bool]] = {
         "la_quant_2.6bpw": (LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.6bpw.gguf", True),
         "la_quant_2.4bpw": (LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.4bpw.gguf", args.coding_on_24),
+        "la_quant_2.6bpw_base": (LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf", True),
+        "la_quant_2.4bpw_base": (LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf", args.coding_on_24),
     }
 
     for tag in args.models:
