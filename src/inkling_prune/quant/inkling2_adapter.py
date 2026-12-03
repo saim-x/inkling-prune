@@ -364,10 +364,14 @@ class QuantizedInkling2Experts(nn.Module):
         if hit_ids.numel() == 0:
             return final_hidden_states.to(hidden_states.dtype)
 
-        # Vectorized chunked dequantization: 32 experts in eval/inference for max throughput;
-        # 8 experts with per-chunk activation checkpointing during training so peak backward
-        # VRAM stays < 0.5 GiB per layer instead of holding all 128 experts (~6 GiB) at once.
-        use_chunk_ckpt = bool(self.training and torch.is_grad_enabled())
+        # Vectorized chunked dequantization: 32 experts in eval/inference or >=48 GB GPUs (A100 80GB)
+        # for max throughput; 8 experts with per-chunk activation checkpointing on <=24 GB GPUs (L4)
+        # so peak backward VRAM stays < 0.5 GiB per layer instead of holding all 128 experts (~6 GiB).
+        low_vram_gpu = (
+            hidden_states.is_cuda
+            and torch.cuda.get_device_properties(hidden_states.device).total_memory < 48_000_000_000
+        )
+        use_chunk_ckpt = bool(self.training and torch.is_grad_enabled() and low_vram_gpu)
         chunk_size = 8 if use_chunk_ckpt else 32
         compute_dtype = hidden_states.dtype
         hit_list = hit_ids.tolist()
