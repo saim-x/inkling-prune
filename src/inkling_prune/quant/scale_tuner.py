@@ -464,6 +464,7 @@ class ScaleTuningConfig:
     min_lr_ratio: float = 0.1
     warmup_steps: int = 5
     weight_decay: float = 0.0
+    scale_anchor_wd: float = 1e-2
     temperature: float = 1.0
     grad_clip_norm: float = 1.0
     vision_loss_weight: float = 1.0
@@ -515,6 +516,30 @@ def evaluate_cached_kld(
         total_kl += float(kl.item()) * bsz
         total_items += bsz
     return total_kl / max(1, total_items)
+
+
+def compute_scale_anchor_loss(model: nn.Module) -> torch.Tensor:
+    """Compute mean L2 anchor penalty toward identity (`mult == 1.0`) across all trainable scale tensors.
+
+    Regularizes `(d_mult - 1.0)^2`, `(dmin_mult - 1.0)^2`, and any trainable NVFP4 outer scale
+    multipliers (`gate_up_outer_mult`, `down_outer_mult`) so tuning ~235M scales on 120K-500K
+    tokens cannot overfit the training cache.
+    """
+    terms: list[torch.Tensor] = []
+    for mod in collect_scale_modules(model).values():
+        if mod.d_mult.requires_grad:
+            terms.append((mod.d_mult - 1.0).pow(2).mean())
+        if mod.dmin_mult is not None and mod.dmin_mult.requires_grad:
+            terms.append((mod.dmin_mult - 1.0).pow(2).mean())
+    for sub in model.modules():
+        for attr in ("gate_up_outer_mult", "down_outer_mult"):
+            p = getattr(sub, attr, None)
+            if isinstance(p, nn.Parameter) and p.requires_grad:
+                terms.append((p - 1.0).pow(2).mean())
+    if not terms:
+        dev = next(model.parameters(), torch.tensor(0.0)).device
+        return torch.zeros((), device=dev, dtype=torch.float32)
+    return torch.stack(terms).mean()
 
 
 def _snapshot_scale_state(scale_modules: dict[str, ScaleModule]) -> dict[str, tuple[torch.Tensor, torch.Tensor | None]]:
@@ -655,6 +680,9 @@ def run_block_scale_distillation(
             )
             if has_d_grad or has_dm_grad:
                 nonzero_grad_tensors.add(name)
+
+        if cfg.scale_anchor_wd > 0.0:
+            (cfg.scale_anchor_wd * compute_scale_anchor_loss(student_model)).backward()
 
         torch.nn.utils.clip_grad_norm_(trainable_params, cfg.grad_clip_norm)
         optimizer.step()
