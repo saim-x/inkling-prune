@@ -675,6 +675,11 @@ def main() -> None:
     parser.add_argument("--micro-batch-size", type=int, default=4)
     parser.add_argument("--skip-24", action="store_true")
     parser.add_argument("--skip-upload", action="store_true")
+    parser.add_argument(
+        "--phase3-only",
+        action="store_true",
+        help="Skip base_auto conversion, ref GGUFs, and Gate 2 by pulling verified Phase 2.5 artifacts from HF staging.",
+    )
     args = parser.parse_args()
 
     WORK_ROOT.mkdir(parents=True, exist_ok=True)
@@ -693,13 +698,11 @@ def main() -> None:
 
     p2_dir = WORK_ROOT / "p2_cache"
     p2_dir.mkdir(parents=True, exist_ok=True)
-    imatrix_gguf = Path(
-        hf_hub_download(
-            repo_id=args.staging_repo,
-            filename="phase2_staging/imatrix_multimodal_v200.gguf",
-            local_dir=str(p2_dir),
-        )
-    )
+    p25_dir = WORK_ROOT / "phase25_staging"
+    p25_dir.mkdir(parents=True, exist_ok=True)
+    la_26_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf"
+    la_24_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf"
+
     ood_json = Path(
         hf_hub_download(
             repo_id=args.staging_repo,
@@ -710,339 +713,362 @@ def main() -> None:
     ood_replies = json.loads(ood_json.read_text(encoding="utf-8"))
     dec = build_v200_decontaminator([x["prompt"] for x in ood_replies])
 
-    ref_dir = WORK_ROOT / "ref_ggufs"
-    ref_dir.mkdir(parents=True, exist_ok=True)
-    ref_files: dict[str, Path] = {}
-    for label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
-        repo_id, fname = REF_GGUF_SPECS[label]
-        log(f"Fetching ref GGUF {label} ({fname})...")
-        ref_files[label] = Path(hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(ref_dir)))
-
-    base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
-    if not base_auto_gguf.exists() or base_auto_gguf.stat().st_size < 10_000_000_000:
-        log("Converting upstream Inkling-2-Mini -> base auto GGUF...")
-        subprocess.run(
-            ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
-            check=True,
-        )
-
-    # 2. SINGLE teacher load -> eval_cache + calibrated sensitivity profile + train_cache
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
     eval_cache_path = WORK_ROOT / "teacher_eval_cache_v25.pt"
     prof_cache_path = WORK_ROOT / "sensitivity_profile_v25.pt"
     train_cache_path = WORK_ROOT / f"teacher_train_cache_{args.tokens}_k64.pt"
-
-    # Try pulling pre-checkpointed eval_cache / sensitivity_profile from private HF staging if present
     api_chk = HfApi()
-    for hf_name, local_p in (
-        ("phase25_staging/teacher_eval_cache_v25.pt", eval_cache_path),
-        ("phase25_staging/sensitivity_profile_v25.pt", prof_cache_path),
-    ):
-        if not local_p.exists():
-            try:
-                dl = hf_hub_download(repo_id=args.staging_repo, filename=hf_name, local_dir=str(p2_dir))
-                shutil.copy2(dl, local_p)
-                log(f"Reused HF-checkpointed {hf_name} -> {local_p}")
-            except Exception:
-                pass
 
-    need_p25_teacher = not (eval_cache_path.exists() and prof_cache_path.exists())
-    if need_p25_teacher:
-        teacher = _load_inkling2_model(UPSTREAM_DIR)
-        if eval_cache_path.exists():
-            eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
-        else:
-            eval_cache = build_eval_teacher_cache(
-                teacher, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
-            )
-            torch.save(eval_cache, eval_cache_path)
-            log(f"Saved clean eval cache -> {eval_cache_path}")
-            if not args.skip_upload:
-                api_chk.upload_file(
-                    path_or_fileobj=str(eval_cache_path),
-                    path_in_repo="phase25_staging/teacher_eval_cache_v25.pt",
-                    repo_id=args.staging_repo,
-                    commit_message="chore(v200): checkpoint clean v2.5 teacher eval cache",
-                )
-
-        if prof_cache_path.exists():
-            sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
-        else:
-            weighting = LoopAwareWeightingConfig(
-                loop_aware=True, vision_aware=True, pass_compounding_gamma=1.15, vision_alpha=0.25
-            )
-            sens_items, prof_diag = profile_real_inkling2_sensitivity(
-                teacher,
-                processor,
-                dec,
-                WORK_ROOT / "prof_images",
-                weighting=weighting,
-                n_text_per_domain=12,
-                n_vision=16,
-            )
-            torch.save((sens_items, prof_diag), prof_cache_path)
-            log(f"Saved calibrated sensitivity profile -> {prof_cache_path}")
-            if not args.skip_upload:
-                api_chk.upload_file(
-                    path_or_fileobj=str(prof_cache_path),
-                    path_in_repo="phase25_staging/sensitivity_profile_v25.pt",
-                    repo_id=args.staging_repo,
-                    commit_message="chore(v200): checkpoint calibrated v2.5 sensitivity profile",
-                )
-
-        del teacher
-        gc.collect()
-        torch.cuda.empty_cache()
-    else:
-        log("Reusing cached eval_cache & sensitivity_profile -> proceeding directly to quantization & Gate 2!")
-        eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
-        sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
-
-    # 3. Measure/reuse exact autograd Loop-Jacobian sensitivities & solve MCKP allocations
-    p25_dir = WORK_ROOT / "phase25_staging"
-    p25_dir.mkdir(parents=True, exist_ok=True)
-    la_26_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf"
-    la_24_base = p25_dir / "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf"
-
-    # Use our own existing LA-Quant base GGUF if present as the autograd probe;
-    # otherwise fall back to base_auto_gguf (never peeking at competitor GGUFs).
-    probe_gguf = la_26_base if la_26_base.exists() and la_26_base.stat().st_size > 1_000_000_000 else base_auto_gguf
-    jac_profile = compute_or_load_autograd_loop_jacobian(
-        cache_path=WORK_ROOT / "loop_jacobian_profile_v25.pt",
-        probe_gguf=probe_gguf,
-        imatrix_gguf=imatrix_gguf,
-        base_auto_gguf=base_auto_gguf,
-        processor=processor,
-        dec=dec,
-        staging_repo=args.staging_repo,
-        p2_dir=p2_dir,
-        skip_upload=args.skip_upload,
-    )
-    jac_sens_items = apply_loop_jacobian_sensitivities(sens_items, jac_profile, swiglu_gain=1.5)
-
-    total_params = 26_070_000_000
-    alloc_26 = solve_mckp(
-        jac_sens_items,
-        BUDGET_2_6BPW_BYTES,
-        fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
-        total_params=total_params,
-        loop_aware=True,
-        vision_aware=True,
-        vision_alpha=0.25,
-    )
-    alloc_24 = solve_mckp(
-        jac_sens_items,
-        BUDGET_2_4BPW_BYTES,
-        fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
-        total_params=total_params,
-        loop_aware=True,
-        vision_aware=True,
-        vision_alpha=0.25,
-    )
-    alloc_agn = solve_mckp(
-        jac_sens_items,
-        BUDGET_2_6BPW_BYTES,
-        fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
-        total_params=total_params,
-        loop_aware=False,
-        vision_aware=True,
-        vision_alpha=0.25,
-    )
-    alloc_txt = solve_mckp(
-        jac_sens_items,
-        BUDGET_2_6BPW_BYTES,
-        fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
-        total_params=total_params,
-        loop_aware=True,
-        vision_aware=False,
-        vision_alpha=0.0,
-    )
-
-    log("=== Calibrated LA-Quant 2.6bpw & 2.4bpw Layer Map (Autograd Loop-Jacobian MCKP) ===")
-    for l_idx in range(24):
-        gu_k = f"blk.{l_idx}.ffn_gate_up_exps.weight"
-        dn_k = f"blk.{l_idx}.ffn_down_exps.weight"
-        log(
-            f"  blk.{l_idx:02d} | 2.6bpw: {alloc_26.assignments[gu_k]:7s} / {alloc_26.assignments[dn_k]:6s} | "
-            f"2.4bpw: {alloc_24.assignments[gu_k]:7s} / {alloc_24.assignments[dn_k]:6s}"
-        )
-
-    alloc_report = {
-        "method": "autograd_loop_jacobian_v2_imatrix_q2_0",
-        "swiglu_gain": 1.5,
-        "profiling_diagnostics": prof_diag,
-        "loop_jacobian_profile": jac_profile,
-        "la_quant_2.6bpw": alloc_26.__dict__,
-        "la_quant_2.4bpw": alloc_24.__dict__,
-        "ablation_loop_agnostic_2.6bpw": alloc_agn.__dict__,
-        "ablation_text_only_2.6bpw": alloc_txt.__dict__,
-        "loop_aware_vs_agnostic_diffs": {
-            k: {"loop_aware": alloc_26.assignments[k], "loop_agnostic": alloc_agn.assignments[k]}
-            for k in sorted(alloc_26.assignments)
-            if alloc_26.assignments[k] != alloc_agn.assignments[k]
-        },
-        "vision_aware_vs_text_only_diffs": {
-            k: {"vision_aware": alloc_26.assignments[k], "text_only": alloc_txt.assignments[k]}
-            for k in sorted(alloc_26.assignments)
-            if alloc_26.assignments[k] != alloc_txt.assignments[k]
-        },
-    }
-    (p25_dir / "phase25_allocations.json").write_text(json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8")
-
-    non_moe_rules = build_non_moe_tensor_rules_from_reference(ref_files["unsloth_ud_iq2_xxs"])
-
-    # Invalidate any stale base GGUF on disk whose tensor types no longer match the new allocation
-    for cand_path, cand_alloc in ((la_26_base, alloc_26), (la_24_base, alloc_24)):
-        if cand_path.exists() and cand_path.stat().st_size > 1_000_000_000:
-            idx_old = index_gguf_file(cand_path)
-            if any(
-                idx_old.tensors.get(tn) is None or idx_old.tensors[tn].type_name != qt
-                for tn, qt in cand_alloc.assignments.items()
-            ):
-                log(f"Removing stale {cand_path.name} (allocation updated)...")
-                cand_path.unlink()
-
-    q_meta_26 = quantize_allocation_to_gguf(
-        llama_bin_dir=llama_bin_dir,
-        base_auto_gguf=base_auto_gguf,
-        imatrix_path=imatrix_gguf,
-        alloc=alloc_26,
-        non_moe_rules=non_moe_rules,
-        out_gguf=la_26_base,
-        rules_file=WORK_ROOT / "tensor_types_2.6bpw.txt",
-    )
-    assert q_meta_26["sanity_passed"], "LA-Quant-2.6bpw-base failed sanity!"
-    q_meta_24 = quantize_allocation_to_gguf(
-        llama_bin_dir=llama_bin_dir,
-        base_auto_gguf=base_auto_gguf,
-        imatrix_path=imatrix_gguf,
-        alloc=alloc_24,
-        non_moe_rules=non_moe_rules,
-        out_gguf=la_24_base,
-        rules_file=WORK_ROOT / "tensor_types_2.4bpw.txt",
-    )
-    assert q_meta_24["sanity_passed"], "LA-Quant-2.4bpw-base failed sanity!"
-
-    # 4. Gate 2 Paired OOD + Clean Post-Image Vision + Code KLD Audit (100% GPU-resident, Triton-compiled)
-    eval_candidates = [
-        ("unsloth_ud_iq2_xxs", ref_files["unsloth_ud_iq2_xxs"]),
-        ("ora_2.6bpw", ref_files["ora_2.6bpw"]),
-        ("la_quant_2.6bpw_base", la_26_base),
-        ("ora_2.4bpw", ref_files["ora_2.4bpw"]),
-        ("la_quant_2.4bpw_base", la_24_base),
-    ]
-    existing_p25_report_path = p25_dir / "phase25_ood_kld_report.json"
-    reused_full_gate2 = False
-    eval_results: dict[str, Any] = {}
-    if existing_p25_report_path.exists() and not any(
-        m.get("reused") is False for m in (q_meta_26.get("q2_0_upgrade", {}), q_meta_24.get("q2_0_upgrade", {}))
-    ):
-        prev_rep = json.loads(existing_p25_report_path.read_text(encoding="utf-8"))
-        prev_pm = prev_rep.get("per_model_results", {})
-        if (
-            prev_rep.get("allocation_method") == "autograd_loop_jacobian_v2_imatrix_q2_0"
-            or (
-                all(lbl in prev_pm for lbl, _ in eval_candidates)
-                and q_meta_26.get("elapsed_s", 1.0) == 0.0
-                and q_meta_24.get("elapsed_s", 1.0) == 0.0
-            )
+    if args.phase3_only:
+        log("[--phase3-only] Pulling verified Phase 2.5 base GGUFs, eval cache & Gate 2 report from private HF staging...")
+        for hf_rel, dst in (
+            ("phase25_staging/teacher_eval_cache_v25.pt", eval_cache_path),
+            ("phase25_staging/Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf", la_26_base),
+            ("phase25_staging/Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf", la_24_base),
+            ("phase25_staging/phase25_ood_kld_report.json", p25_dir / "phase25_ood_kld_report.json"),
         ):
-            eval_results = prev_pm
-            reused_full_gate2 = True
-            log("[Gate2 Eval] Reusing already-verified 5-model Gate 2 KLD report from disk (0s)!")
-
-    if not reused_full_gate2:
-        ref_eval_cache_path = WORK_ROOT / "ref_eval_cache_v25.json"
-        ref_eval_cache: dict[str, Any] = {}
-        if ref_eval_cache_path.exists():
-            ref_eval_cache = json.loads(ref_eval_cache_path.read_text(encoding="utf-8"))
-        eval_model = _load_gguf_student_skeleton(UPSTREAM_DIR)
-        for label, gpath in eval_candidates:
-            if label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw") and label in ref_eval_cache:
-                log(f"[Gate2 Eval] Reusing cached reference eval for {label}...")
-                eval_results[label] = ref_eval_cache[label]
-                continue
-            log(f"[Gate2 Eval] {label} ({gpath.name})...")
-            attach_gguf_scales_to_hf_inkling2(
-                eval_model,
-                gpath,
-                tune_lm_head=True,
-                tune_experts=True,
-                tune_nvfp4_outer_scales=False,
-                load_non_tuned_from_gguf=True,
-                expected_match_count=49,
-                device="cuda:0",
+            if not dst.exists() or dst.stat().st_size == 0:
+                dl = hf_hub_download(repo_id=args.staging_repo, filename=hf_rel, local_dir=str(p2_dir))
+                shutil.copy2(dl, dst)
+                log(f"  Pulled {hf_rel} -> {dst} ({dst.stat().st_size / 1e6:.1f} MB)")
+        eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
+        p25_report = json.loads((p25_dir / "phase25_ood_kld_report.json").read_text(encoding="utf-8"))
+        eval_results = p25_report["per_model_results"]
+        log("=== Loaded Verified Gate 2 Summary Table (from private HF staging) ===")
+        for m, s in p25_report["summary_by_model"].items():
+            log(
+                f"  {m:22s} | OOD tw={s['ood_perfectblend']['token_weighted_kld']:.5f} "
+                f"med={s['ood_perfectblend']['median_kld']:.5f} | "
+                f"Vis tw={s['vision_ui']['token_weighted_kld']:.5f} | "
+                f"Code tw={s['heldout_code']['token_weighted_kld']:.5f}"
             )
+    else:
+        imatrix_gguf = Path(
+            hf_hub_download(
+                repo_id=args.staging_repo,
+                filename="phase2_staging/imatrix_multimodal_v200.gguf",
+                local_dir=str(p2_dir),
+            )
+        )
+
+        ref_dir = WORK_ROOT / "ref_ggufs"
+        ref_dir.mkdir(parents=True, exist_ok=True)
+        ref_files: dict[str, Path] = {}
+        for label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
+            repo_id, fname = REF_GGUF_SPECS[label]
+            log(f"Fetching ref GGUF {label} ({fname})...")
+            ref_files[label] = Path(hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(ref_dir)))
+
+        base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
+        if not base_auto_gguf.exists() or base_auto_gguf.stat().st_size < 10_000_000_000:
+            log("Converting upstream Inkling-2-Mini -> base auto GGUF...")
+            subprocess.run(
+                ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+                check=True,
+            )
+
+        # 2. SINGLE teacher load -> eval_cache + calibrated sensitivity profile
+        for hf_name, local_p in (
+            ("phase25_staging/teacher_eval_cache_v25.pt", eval_cache_path),
+            ("phase25_staging/sensitivity_profile_v25.pt", prof_cache_path),
+        ):
+            if not local_p.exists():
+                try:
+                    dl = hf_hub_download(repo_id=args.staging_repo, filename=hf_name, local_dir=str(p2_dir))
+                    shutil.copy2(dl, local_p)
+                    log(f"Reused HF-checkpointed {hf_name} -> {local_p}")
+                except Exception:
+                    pass
+
+        need_p25_teacher = not (eval_cache_path.exists() and prof_cache_path.exists())
+        if need_p25_teacher:
+            teacher = _load_inkling2_model(UPSTREAM_DIR)
+            if eval_cache_path.exists():
+                eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
+            else:
+                eval_cache = build_eval_teacher_cache(
+                    teacher, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
+                )
+                torch.save(eval_cache, eval_cache_path)
+                log(f"Saved clean eval cache -> {eval_cache_path}")
+                if not args.skip_upload:
+                    api_chk.upload_file(
+                        path_or_fileobj=str(eval_cache_path),
+                        path_in_repo="phase25_staging/teacher_eval_cache_v25.pt",
+                        repo_id=args.staging_repo,
+                        commit_message="chore(v200): checkpoint clean v2.5 teacher eval cache",
+                    )
+
+            if prof_cache_path.exists():
+                sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
+            else:
+                weighting = LoopAwareWeightingConfig(
+                    loop_aware=True, vision_aware=True, pass_compounding_gamma=1.15, vision_alpha=0.25
+                )
+                sens_items, prof_diag = profile_real_inkling2_sensitivity(
+                    teacher,
+                    processor,
+                    dec,
+                    WORK_ROOT / "prof_images",
+                    weighting=weighting,
+                    n_text_per_domain=12,
+                    n_vision=16,
+                )
+                torch.save((sens_items, prof_diag), prof_cache_path)
+                log(f"Saved calibrated sensitivity profile -> {prof_cache_path}")
+                if not args.skip_upload:
+                    api_chk.upload_file(
+                        path_or_fileobj=str(prof_cache_path),
+                        path_in_repo="phase25_staging/sensitivity_profile_v25.pt",
+                        repo_id=args.staging_repo,
+                        commit_message="chore(v200): checkpoint calibrated v2.5 sensitivity profile",
+                    )
+
+            del teacher
             gc.collect()
-            eval_model.to("cuda:0")
-            eval_model.eval()
             torch.cuda.empty_cache()
-            eval_results[label] = evaluate_model_on_teacher_cache(eval_model, eval_cache, label=label)
-            if label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
-                ref_eval_cache[label] = eval_results[label]
-                ref_eval_cache_path.write_text(json.dumps(ref_eval_cache, indent=2) + "\n", encoding="utf-8")
-        del eval_model
-        gc.collect()
-        torch.cuda.empty_cache()
+        else:
+            log("Reusing cached eval_cache & sensitivity_profile -> proceeding directly to quantization & Gate 2!")
+            eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
+            sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
 
-    paired = {
-        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(
-            eval_results["la_quant_2.6bpw_base"], eval_results["unsloth_ud_iq2_xxs"]
-        ),
-        "la_2.6_base_vs_ora_2.6": paired_kld_comparison(
-            eval_results["la_quant_2.6bpw_base"], eval_results["ora_2.6bpw"]
-        ),
-        "ora_2.6_vs_unsloth_iq2_xxs": paired_kld_comparison(
-            eval_results["ora_2.6bpw"], eval_results["unsloth_ud_iq2_xxs"]
-        ),
-        "la_2.4_base_vs_ora_2.4": paired_kld_comparison(
-            eval_results["la_quant_2.4bpw_base"], eval_results["ora_2.4bpw"]
-        ),
-        "la_2.6_base_vs_ora_2.6_vision": paired_kld_comparison(
-            eval_results["la_quant_2.6bpw_base"], eval_results["ora_2.6bpw"], domain="vision_ui"
-        ),
-    }
+        # 3. Measure/reuse exact autograd Loop-Jacobian sensitivities & solve MCKP allocations
+        probe_gguf = la_26_base if la_26_base.exists() and la_26_base.stat().st_size > 1_000_000_000 else base_auto_gguf
+        jac_profile = compute_or_load_autograd_loop_jacobian(
+            cache_path=WORK_ROOT / "loop_jacobian_profile_v25.pt",
+            probe_gguf=probe_gguf,
+            imatrix_gguf=imatrix_gguf,
+            base_auto_gguf=base_auto_gguf,
+            processor=processor,
+            dec=dec,
+            staging_repo=args.staging_repo,
+            p2_dir=p2_dir,
+            skip_upload=args.skip_upload,
+        )
+        jac_sens_items = apply_loop_jacobian_sensitivities(sens_items, jac_profile, swiglu_gain=1.5)
 
-    p25_report = {
-        "elapsed_s": round(time.monotonic() - t_all, 1),
-        "quantize_runs": {"la_quant_2.6bpw_base": q_meta_26, "la_quant_2.4bpw_base": q_meta_24},
-        "summary_by_model": {k: v["summary"] for k, v in eval_results.items()},
-        "paired_comparisons": paired,
-        "per_model_results": eval_results,
-    }
-    (p25_dir / "phase25_ood_kld_report.json").write_text(
-        json.dumps(p25_report, indent=2) + "\n", encoding="utf-8"
-    )
-    shutil.copy2(ood_json, p25_dir / "ood_eval_prompts_and_replies.json")
+        total_params = 26_070_000_000
+        alloc_26 = solve_mckp(
+            jac_sens_items,
+            BUDGET_2_6BPW_BYTES,
+            fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
+            total_params=total_params,
+            loop_aware=True,
+            vision_aware=True,
+            vision_alpha=0.25,
+        )
+        alloc_24 = solve_mckp(
+            jac_sens_items,
+            BUDGET_2_4BPW_BYTES,
+            fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
+            total_params=total_params,
+            loop_aware=True,
+            vision_aware=True,
+            vision_alpha=0.25,
+        )
+        alloc_agn = solve_mckp(
+            jac_sens_items,
+            BUDGET_2_6BPW_BYTES,
+            fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
+            total_params=total_params,
+            loop_aware=False,
+            vision_aware=True,
+            vision_alpha=0.25,
+        )
+        alloc_txt = solve_mckp(
+            jac_sens_items,
+            BUDGET_2_6BPW_BYTES,
+            fixed_overhead_bytes=FIXED_NON_EXPERT_OVERHEAD_BYTES,
+            total_params=total_params,
+            loop_aware=True,
+            vision_aware=False,
+            vision_alpha=0.0,
+        )
 
-    log("=== Calibrated Gate 2 Summary Table ===")
-    for m, s in p25_report["summary_by_model"].items():
+        log("=== Calibrated LA-Quant 2.6bpw & 2.4bpw Layer Map (Autograd Loop-Jacobian MCKP) ===")
+        for l_idx in range(24):
+            gu_k = f"blk.{l_idx}.ffn_gate_up_exps.weight"
+            dn_k = f"blk.{l_idx}.ffn_down_exps.weight"
+            log(
+                f"  blk.{l_idx:02d} | 2.6bpw: {alloc_26.assignments[gu_k]:7s} / {alloc_26.assignments[dn_k]:6s} | "
+                f"2.4bpw: {alloc_24.assignments[gu_k]:7s} / {alloc_24.assignments[dn_k]:6s}"
+            )
+
+        alloc_report = {
+            "method": "autograd_loop_jacobian_v2_imatrix_q2_0",
+            "swiglu_gain": 1.5,
+            "profiling_diagnostics": prof_diag,
+            "loop_jacobian_profile": jac_profile,
+            "la_quant_2.6bpw": alloc_26.__dict__,
+            "la_quant_2.4bpw": alloc_24.__dict__,
+            "ablation_loop_agnostic_2.6bpw": alloc_agn.__dict__,
+            "ablation_text_only_2.6bpw": alloc_txt.__dict__,
+            "loop_aware_vs_agnostic_diffs": {
+                k: {"loop_aware": alloc_26.assignments[k], "loop_agnostic": alloc_agn.assignments[k]}
+                for k in sorted(alloc_26.assignments)
+                if alloc_26.assignments[k] != alloc_agn.assignments[k]
+            },
+            "vision_aware_vs_text_only_diffs": {
+                k: {"vision_aware": alloc_26.assignments[k], "text_only": alloc_txt.assignments[k]}
+                for k in sorted(alloc_26.assignments)
+                if alloc_26.assignments[k] != alloc_txt.assignments[k]
+            },
+        }
+        (p25_dir / "phase25_allocations.json").write_text(json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8")
+
+        non_moe_rules = build_non_moe_tensor_rules_from_reference(ref_files["unsloth_ud_iq2_xxs"])
+
+        for cand_path, cand_alloc in ((la_26_base, alloc_26), (la_24_base, alloc_24)):
+            if cand_path.exists() and cand_path.stat().st_size > 1_000_000_000:
+                idx_old = index_gguf_file(cand_path)
+                if any(
+                    idx_old.tensors.get(tn) is None or idx_old.tensors[tn].type_name != qt
+                    for tn, qt in cand_alloc.assignments.items()
+                ):
+                    log(f"Removing stale {cand_path.name} (allocation updated)...")
+                    cand_path.unlink()
+
+        q_meta_26 = quantize_allocation_to_gguf(
+            llama_bin_dir=llama_bin_dir,
+            base_auto_gguf=base_auto_gguf,
+            imatrix_path=imatrix_gguf,
+            alloc=alloc_26,
+            non_moe_rules=non_moe_rules,
+            out_gguf=la_26_base,
+            rules_file=WORK_ROOT / "tensor_types_2.6bpw.txt",
+        )
+        assert q_meta_26["sanity_passed"], "LA-Quant-2.6bpw-base failed sanity!"
+        q_meta_24 = quantize_allocation_to_gguf(
+            llama_bin_dir=llama_bin_dir,
+            base_auto_gguf=base_auto_gguf,
+            imatrix_path=imatrix_gguf,
+            alloc=alloc_24,
+            non_moe_rules=non_moe_rules,
+            out_gguf=la_24_base,
+            rules_file=WORK_ROOT / "tensor_types_2.4bpw.txt",
+        )
+        assert q_meta_24["sanity_passed"], "LA-Quant-2.4bpw-base failed sanity!"
+
+        # 4. Gate 2 Paired OOD + Clean Post-Image Vision + Code KLD Audit
+        eval_candidates = [
+            ("unsloth_ud_iq2_xxs", ref_files["unsloth_ud_iq2_xxs"]),
+            ("ora_2.6bpw", ref_files["ora_2.6bpw"]),
+            ("la_quant_2.6bpw_base", la_26_base),
+            ("ora_2.4bpw", ref_files["ora_2.4bpw"]),
+            ("la_quant_2.4bpw_base", la_24_base),
+        ]
+        existing_p25_report_path = p25_dir / "phase25_ood_kld_report.json"
+        reused_full_gate2 = False
+        eval_results = {}
+        if existing_p25_report_path.exists() and not any(
+            m.get("reused") is False for m in (q_meta_26.get("q2_0_upgrade", {}), q_meta_24.get("q2_0_upgrade", {}))
+        ):
+            prev_rep = json.loads(existing_p25_report_path.read_text(encoding="utf-8"))
+            prev_pm = prev_rep.get("per_model_results", {})
+            if (
+                prev_rep.get("allocation_method") == "autograd_loop_jacobian_v2_imatrix_q2_0"
+                or (
+                    all(lbl in prev_pm for lbl, _ in eval_candidates)
+                    and q_meta_26.get("elapsed_s", 1.0) == 0.0
+                    and q_meta_24.get("elapsed_s", 1.0) == 0.0
+                )
+            ):
+                eval_results = prev_pm
+                reused_full_gate2 = True
+                log("[Gate2 Eval] Reusing already-verified 5-model Gate 2 KLD report from disk (0s)!")
+
+        if not reused_full_gate2:
+            ref_eval_cache_path = WORK_ROOT / "ref_eval_cache_v25.json"
+            ref_eval_cache: dict[str, Any] = {}
+            if ref_eval_cache_path.exists():
+                ref_eval_cache = json.loads(ref_eval_cache_path.read_text(encoding="utf-8"))
+            eval_model = _load_gguf_student_skeleton(UPSTREAM_DIR)
+            for label, gpath in eval_candidates:
+                if label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw") and label in ref_eval_cache:
+                    log(f"[Gate2 Eval] Reusing cached reference eval for {label}...")
+                    eval_results[label] = ref_eval_cache[label]
+                    continue
+                log(f"[Gate2 Eval] {label} ({gpath.name})...")
+                attach_gguf_scales_to_hf_inkling2(
+                    eval_model,
+                    gpath,
+                    tune_lm_head=True,
+                    tune_experts=True,
+                    tune_nvfp4_outer_scales=False,
+                    load_non_tuned_from_gguf=True,
+                    expected_match_count=49,
+                    device="cuda:0",
+                )
+                gc.collect()
+                eval_model.to("cuda:0")
+                eval_model.eval()
+                torch.cuda.empty_cache()
+                eval_results[label] = evaluate_model_on_teacher_cache(eval_model, eval_cache, label=label)
+                if label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
+                    ref_eval_cache[label] = eval_results[label]
+                    ref_eval_cache_path.write_text(json.dumps(ref_eval_cache, indent=2) + "\n", encoding="utf-8")
+            del eval_model
+            gc.collect()
+            torch.cuda.empty_cache()
+
+        paired = {
+            "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(
+                eval_results["la_quant_2.6bpw_base"], eval_results["unsloth_ud_iq2_xxs"]
+            ),
+            "la_2.6_base_vs_ora_2.6": paired_kld_comparison(
+                eval_results["la_quant_2.6bpw_base"], eval_results["ora_2.6bpw"]
+            ),
+            "ora_2.6_vs_unsloth_iq2_xxs": paired_kld_comparison(
+                eval_results["ora_2.6bpw"], eval_results["unsloth_ud_iq2_xxs"]
+            ),
+            "la_2.4_base_vs_ora_2.4": paired_kld_comparison(
+                eval_results["la_quant_2.4bpw_base"], eval_results["ora_2.4bpw"]
+            ),
+            "la_2.6_base_vs_ora_2.6_vision": paired_kld_comparison(
+                eval_results["la_quant_2.6bpw_base"], eval_results["ora_2.6bpw"], domain="vision_ui"
+            ),
+        }
+
+        p25_report = {
+            "elapsed_s": round(time.monotonic() - t_all, 1),
+            "quantize_runs": {"la_quant_2.6bpw_base": q_meta_26, "la_quant_2.4bpw_base": q_meta_24},
+            "summary_by_model": {k: v["summary"] for k, v in eval_results.items()},
+            "paired_comparisons": paired,
+            "per_model_results": eval_results,
+        }
+        (p25_dir / "phase25_ood_kld_report.json").write_text(
+            json.dumps(p25_report, indent=2) + "\n", encoding="utf-8"
+        )
+        shutil.copy2(ood_json, p25_dir / "ood_eval_prompts_and_replies.json")
+
+        log("=== Calibrated Gate 2 Summary Table ===")
+        for m, s in p25_report["summary_by_model"].items():
+            log(
+                f"  {m:22s} | OOD tw={s['ood_perfectblend']['token_weighted_kld']:.5f} "
+                f"med={s['ood_perfectblend']['median_kld']:.5f} | "
+                f"Vis tw={s['vision_ui']['token_weighted_kld']:.5f} | "
+                f"Code tw={s['heldout_code']['token_weighted_kld']:.5f}"
+            )
+
+        if not args.skip_upload and not reused_full_gate2:
+            api = HfApi()
+            api.create_repo(args.staging_repo, private=True, exist_ok=True)
+            api.upload_folder(
+                folder_path=str(p25_dir),
+                repo_id=args.staging_repo,
+                path_in_repo="phase25_staging",
+                commit_message="feat(v200): upload calibrated Phase 2.5 LA-Quant base GGUFs & Gate 2 OOD/Vision KLD",
+            )
+
+        u_tw = eval_results["unsloth_ud_iq2_xxs"]["summary"]["ood_perfectblend"]["token_weighted_kld"]
+        la_tw = eval_results["la_quant_2.6bpw_base"]["summary"]["ood_perfectblend"]["token_weighted_kld"]
+        assert la_tw <= 0.15, (
+            f"Gate 2 pre-tuning sanity failed: LA-Quant-2.6bpw-base OOD tw KLD {la_tw:.5f} > 0.15"
+        )
         log(
-            f"  {m:22s} | OOD tw={s['ood_perfectblend']['token_weighted_kld']:.5f} "
-            f"med={s['ood_perfectblend']['median_kld']:.5f} | "
-            f"Vis tw={s['vision_ui']['token_weighted_kld']:.5f} | "
-            f"Code tw={s['heldout_code']['token_weighted_kld']:.5f}"
+            f"[GATE 2 SANITY PASSED] LA-Quant-2.6bpw-base pre-tuning OOD tw KLD={la_tw:.5f} "
+            f"(Unsloth={u_tw:.5f}) -> entering Phase 3 Block-Scale KL Tuning!"
         )
-
-    if not args.skip_upload and not reused_full_gate2:
-        api = HfApi()
-        api.create_repo(args.staging_repo, private=True, exist_ok=True)
-        api.upload_folder(
-            folder_path=str(p25_dir),
-            repo_id=args.staging_repo,
-            path_in_repo="phase25_staging",
-            commit_message="feat(v200): upload calibrated Phase 2.5 LA-Quant base GGUFs & Gate 2 OOD/Vision KLD",
-        )
-
-    u_tw = eval_results["unsloth_ud_iq2_xxs"]["summary"]["ood_perfectblend"]["token_weighted_kld"]
-    la_tw = eval_results["la_quant_2.6bpw_base"]["summary"]["ood_perfectblend"]["token_weighted_kld"]
-    assert la_tw <= 0.15, (
-        f"Gate 2 pre-tuning sanity failed: LA-Quant-2.6bpw-base OOD tw KLD {la_tw:.5f} > 0.15"
-    )
-    log(
-        f"[GATE 2 SANITY PASSED] LA-Quant-2.6bpw-base pre-tuning OOD tw KLD={la_tw:.5f} "
-        f"(Unsloth={u_tw:.5f}) -> entering Phase 3 Block-Scale KL Tuning!"
-    )
 
     # 4.5 Build (or reuse) Phase 3 teacher train logprobs cache ONLY after Gate 2 passes!
     if not train_cache_path.exists():
@@ -1061,6 +1087,19 @@ def main() -> None:
         log(f"Loaded cached train teacher logprobs ({len(train_cache)} items) from {train_cache_path}")
     else:
         teacher = _load_inkling2_model(UPSTREAM_DIR)
+        # Save compact non-expert skeleton directly from the already-loaded teacher (~3s vs 2m reload)
+        skeleton_cache = WORK_ROOT / "non_expert_state.pt"
+        if not skeleton_cache.exists() or skeleton_cache.stat().st_size < 1_000_000_000:
+            non_exp: dict[str, torch.Tensor] = {}
+            for k, v in teacher.state_dict().items():
+                if ".mlp.experts." in k or k.endswith("lm_head.weight"):
+                    continue
+                if v.device.type != "meta":
+                    non_exp[k] = v.detach().to("cpu", dtype=v.dtype).clone()
+            if len(non_exp) >= 1000:
+                torch.save(non_exp, skeleton_cache)
+                log(f"Cached {len(non_exp)} non-expert tensors from teacher -> {skeleton_cache}")
+            del non_exp
         train_items = build_tuning_corpus(
             processor,
             dec,
