@@ -21,6 +21,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as nnf
+import torch.utils.checkpoint
 
 from inkling_prune.quant.gguf_blocks import (
     SUPPORTED_QUANT_TYPES,
@@ -357,40 +358,62 @@ class QuantizedInkling2Experts(nn.Module):
             )
             expert_hit = torch.greater(expert_mask.sum(dim=(-1, -2)), 0).nonzero()
 
-        gu_outer = self.gate_up_nvfp4_scale
-        dn_outer = self.down_nvfp4_scale
-
         hit_ids = expert_hit[:, 0]
         valid_mask = hit_ids < self.num_experts
         hit_ids = hit_ids[valid_mask]
         if hit_ids.numel() == 0:
             return final_hidden_states.to(hidden_states.dtype)
 
-        # Vectorized chunked dequantization (32 experts per GPU call -> ~30x fewer kernel launches
-        # than per-expert loops while keeping temporary scratch VRAM < 0.7 GB)
-        chunk_size = 32
+        # Vectorized chunked dequantization: 32 experts in eval/inference for max throughput;
+        # 8 experts with per-chunk activation checkpointing during training so peak backward
+        # VRAM stays < 0.5 GiB per layer instead of holding all 128 experts (~6 GiB) at once.
+        use_chunk_ckpt = bool(self.training and torch.is_grad_enabled())
+        chunk_size = 8 if use_chunk_ckpt else 32
         compute_dtype = hidden_states.dtype
         hit_list = hit_ids.tolist()
 
         for start in range(0, len(hit_list), chunk_size):
             chunk_ids = hit_ids[start : start + chunk_size]
-            w13_chunk = self.gate_up_q.dequantize_experts(chunk_ids)
-            if gu_outer is not None:
-                w13_chunk = w13_chunk * gu_outer.index_select(0, chunk_ids).reshape(-1, 1, 1)
-            w13_chunk = w13_chunk.to(compute_dtype)
-
-            w2_chunk = self.down_q.dequantize_experts(chunk_ids)
-            if dn_outer is not None:
-                w2_chunk = w2_chunk * dn_outer.index_select(0, chunk_ids).reshape(-1, 1, 1)
-            w2_chunk = w2_chunk.to(compute_dtype)
-
-            for local_i, e_id in enumerate(hit_list[start : start + chunk_size]):
+            sub_eids = hit_list[start : start + chunk_size]
+            # Precompute routing index tuples outside checkpoint (non-differentiable index ops)
+            routing_slices: list[tuple[int, torch.Tensor, torch.Tensor]] = []
+            for local_i, e_id in enumerate(sub_eids):
                 top_k_pos, token_idx = torch.where(expert_mask[e_id])
-                current_state = hidden_states[token_idx]
-                h_act = self._apply_gate(nnf.linear(current_state, w13_chunk[local_i]))
-                y_e = nnf.linear(h_act.to(compute_dtype), w2_chunk[local_i])
-                weighted_y = y_e.float() * top_k_weights[token_idx, top_k_pos, None].float()
-                final_hidden_states.index_add_(0, token_idx, weighted_y)
+                routing_slices.append((local_i, top_k_pos, token_idx))
+
+            def _run_chunk(
+                h_in: torch.Tensor,
+                c_ids: torch.Tensor = chunk_ids,
+                r_slices: list[tuple[int, torch.Tensor, torch.Tensor]] = routing_slices,
+            ) -> torch.Tensor:
+                gu_o = self.gate_up_nvfp4_scale
+                dn_o = self.down_nvfp4_scale
+                w13_c = self.gate_up_q.dequantize_experts(c_ids)
+                if gu_o is not None:
+                    w13_c = w13_c * gu_o.index_select(0, c_ids).reshape(-1, 1, 1)
+                w13_c = w13_c.to(compute_dtype)
+
+                w2_c = self.down_q.dequantize_experts(c_ids)
+                if dn_o is not None:
+                    w2_c = w2_c * dn_o.index_select(0, c_ids).reshape(-1, 1, 1)
+                w2_c = w2_c.to(compute_dtype)
+
+                chunk_out = torch.zeros_like(h_in, dtype=torch.float32)
+                for loc_i, tk_pos, tok_idx in r_slices:
+                    cur_state = h_in[tok_idx]
+                    h_act = self._apply_gate(nnf.linear(cur_state, w13_c[loc_i]))
+                    y_e = nnf.linear(h_act.to(compute_dtype), w2_c[loc_i])
+                    weighted_y = y_e.float() * top_k_weights[tok_idx, tk_pos, None].float()
+                    chunk_out.index_add_(0, tok_idx, weighted_y)
+                return chunk_out
+
+            if use_chunk_ckpt:
+                chunk_delta = torch.utils.checkpoint.checkpoint(
+                    _run_chunk, hidden_states, use_reentrant=False
+                )
+            else:
+                chunk_delta = _run_chunk(hidden_states)
+            final_hidden_states = final_hidden_states + chunk_delta
 
         return final_hidden_states.to(hidden_states.dtype)
 
