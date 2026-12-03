@@ -18,6 +18,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as nnf
+import torch.utils.checkpoint
 
 from inkling_prune.arch.synthetic import SyntheticInkling2Model, SyntheticInkling2MoE, _softcap
 from inkling_prune.healing.cache_teacher import TeacherLogprobCache, _extract_logits
@@ -151,13 +152,21 @@ class QuantizedLinearScale(nn.Module):
         w = dequantize_blocks_torch(self.raw_blocks, self.type_id, d=self.d, dmin=self.dmin)
         return w.reshape(self.out_features, self.in_features)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def _linear_impl(self, x: torch.Tensor) -> torch.Tensor:
         w = self.dequantized_weight()
         if self.output_slice is not None:
             w = w[: self.output_slice]
         w_t = w.to(x.dtype)
         b = self.bias.to(x.dtype) if self.bias is not None else None
         return nnf.linear(x, w_t, b)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        if self.training and torch.is_grad_enabled() and self.out_features * self.in_features >= 50_000_000:
+            out: torch.Tensor = torch.utils.checkpoint.checkpoint(
+                self._linear_impl, x, use_reentrant=False
+            )
+            return out
+        return self._linear_impl(x)
 
     def export_scales(self) -> tuple[np.ndarray, np.ndarray | None]:
         """Return `(d, dmin)` numpy arrays formatted for `patch_gguf_scales`."""
