@@ -209,3 +209,53 @@ Following `v1.0.1`, we ran two targeted empirical investigations: (a) mapping th
 4. **DSpark Context Sizing & Windows 12 GB Flags:** Always specify explicit `-c 16384` (or `8192`/`32768`) with `-np 1 -lm none --cache-type-k q8_0 --cache-type-v q8_0 --cache-ram 0` on 12 GB VRAM / 16 GB RAM Windows desktops. Without `-lm none`, Windows `mmap` inflates process RSS to `~9.7 GB`; with `-lm none -np 1`, process RSS stays at **`0.98–1.32 GB`** across 4K–16K serving on `64E-Coder-IQ4_XS`.
 5. **Browser Grounding Mode (`som` vs `coords`):** Across all `LA-REAP-64E` checkpoints, Set-of-Marks (`som`) achieves **`5/5 (100%)`** (`64E-Coder-IQ4_XS`: **`2.89 s/step`**; `64E-General-IQ4_XS`: `3.01 s/step`), whereas raw uncalibrated `(x, y)` pixel regression (`coords`) degrades under 50% pruning (`0/5`–`2/5`). Production browser agents using `LA-REAP-64E` checkpoints should always use Set-of-Marks or DOM-box grounding.
 
+---
+
+## 9. `v2.0.0` (`LA-Quant`): Loop-Aware Mixed-Precision Quantization & Differentiable GGUF Block-Scale Tuning
+
+Our Wave 2 (`v1.1.0`) boundary analysis established that on mid-training-pruned MoEs (`384 → 128` experts), keeping all `128` experts intact at ~`2.4–2.6 bpw` (`7.74–8.49 GB`) strictly preserves raw task accuracy compared to `50%` expert pruning at 4-bit (`88.4%` vs `61.6%` HumanEval-164, `82.0%` vs `46.0%` MBPP-100, `33.5%` vs `18.0%` MMLU-Pro). `v2.0.0` introduces **`LA-Quant`**, a 100% open-source, reproducible Apache-2.0 framework (`src/inkling_prune/quant/`) combining **Exact Autograd Loop-Jacobian MCKP Bit Allocation**, **Imatrix-Weighted Signed 4-Level Optimal `Q2_0` Quantization**, and **Differentiable GGUF Block-Scale Forward-KL Distillation** for zero-patch mainline `llama.cpp b12818+` GGUFs.
+
+### 9.1 Three Key Empirical & Systems Discoveries
+
+1. **Mainline `llama-quantize b12818` `Q2_0` Unsigned-Ternary Bug & Signed 4-Level Fix:**
+   Forensic tensor-by-tensor comparison of `llama-quantize b12818` output against Unsloth `UD-IQ2_XXS` and Ora `2.6bpw` revealed that mainline `quantize_row_q2_0` enforces unsigned `d > 0`, emits zero `q = 3` codes, and zeroes `77.6%` of weights (`cos = 0.685`, `+24%` RMS inflation, exploding pre-tuning OOD KLD to `0.21244`), whereas `ggml`'s `Q2_0` dequantizer (`w = d * (q - 1)`, `q ∈ {0, 1, 2, 3}`) supports signed FP16 `±d` 4-level quantization (`{-d, 0, +d, +2d}` and `{+d, 0, -d, -2d}`). In addition, `llama-quantize ... IQ2_XXS` silently degraded 32 tiny `BF16` attention control tensors (`attn_sink_proj`, `attn_k_conv_proj`, `attn_v_conv_proj`, `< 4 MB` total) unless explicitly pinned to `=bf16`.
+   - Our GPU-accelerated **Imatrix-Weighted Signed 4-Level Optimal `Q2_0` solver** (`quantize_q2_0_signed_4level` / `upgrade_q2_0_tensors_in_gguf`, preserving `.scale` dynamic range on `blk.0..19` and weighting by `in_sum2 / counts + 0.05 * mean`) runs in `~3.3 s/layer` on L4, lifts `Q2_0` cosine from `0.685 → 0.928–0.936`, and achieves **`-9.2%` to `-13.5%` lower weighted MSE than Unsloth `Q2_0`** (`-20.9%` lower than Ora `Q2_0`), cutting pre-tuning OOD KLD more than in half (`0.21244 → 0.10280`).
+2. **80× Layer-to-Layer Activation-Energy Profile & Exact Autograd Loop-Jacobian (`J_L · E_L`):**
+   Un-normalized activation-weight output energies (`E_L = mean_e sum W^2 * H_in`) vary by **80×** across Inkling-2-Mini's 24 physical layers (`L06 = 22.7` at Loop Core entry rising monotonically to `L17 = 1805.2` at Loop Core exit, and `L18 = 1453.9` at Coda entry, with up to `7,111×` max/median outlier channels). Measuring exact second-order Taylor KL sensitivity via PyTorch autograd backward hooks across all 3 loop passes (`J_L = sum_{p in passes(L)} ||dL/dy_L^(p)||^2` × `E_L`, with SwiGLU bilinear gain `1.5`, strictly on 13-gram-decontaminated calibration text) identifies the true sensitivity peaks from first principles: **`L23` (`7.01e-4`, #1)**, **`L17` (`6.88e-4`, #2)**, **`L22` (`4.13e-4`, #3)**, **`L16` (`3.96e-4`, #4)**, and **`L15` (`3.19e-4`, #5)** vs early Prelude **`L00` (`4.06e-5`, 17× lower)**.
+   - Exact MCKP solving (`solve_mckp`, `results/v200/phase25_allocations.json`) shifts **20 of 48** MoE expert tensors relative to a loop-agnostic solver, automatically allocating **`IQ2_S / NVFP4` (`4.5 bpw`) to Loop Core exit `L16–L17`** and **`IQ2_S / IQ4_NL` (`4.5 bpw`) to Coda exit `L22–L23`** (a protection neither Unsloth nor Ora applies to `L22–L23`), while fitting inside **`8.438 GB`** (`2.6bpw`) and **`7.738 GB`** (`2.4bpw`).
+   - In a controlled 4-quarter layer-swap ablation on held-out OOD replies, our `LA-Quant-2.6bpw-base` Coda (`L18..23`) **already beats Unsloth `UD-IQ2_XXS`'s Coda** (`0.06633` vs `0.06692` OOD-6 KLD).
+3. **Bit-Exact Differentiable GGML Engine & 40.7× Triton Acceleration:**
+   `src/inkling_prune/quant/gguf_blocks.py` implements exact PyTorch differentiable dequantization and in-place binary GGUF scale patching across **17 GGML types** (`Q8_0`, `Q2_K`..`Q6_K`, `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ3_XXS`, `IQ3_S`, `IQ4_NL`, `IQ4_XS`, `NVFP4`, `Q2_0`), verified to **`0.000e+00` max diff** against compiled `ggml-base.dll` (`tests/test_la_quant.py`). Pre-warmed CUDA LUTs + `@torch.compile(dynamic=True)` cut 48-layer dequantization from `15.17 s → 0.44 s` (**40.7×**), and 8-expert chunked + `lm_head` activation checkpointing fits full 49-tensor (`235.38M` FP32 super-block scales) forward-KL backpropagation inside **`18.99 GiB` VRAM** on an L4 24 GB GPU with `49/49` (`100%`) scale tensors receiving gradients.
+
+![LA-Quant Per-Layer Bit Allocation Map](figures/v200_layer_allocation_map.png)
+
+### 9.2 Phase 2.5 Paired Held-Out KLD Audit (Pre-Tuning Base GGUFs vs Released Baselines)
+
+Evaluated identically across all 5 GGUFs against cached top-256 unpruned 128E teacher logprobs (`results/v200/phase25_ood_kld_report.json`): 64 frozen OOD replies from `mlabonne/open-perfectblend` (13-gram decontaminated), 12 clean post-image Vision UI grounding prompts, and 16 held-out Code prompts:
+
+| Model | Size (GB) | OOD-64 Token-Weighted KLD ↓ | OOD-64 Median KLD ↓ | Vision UI-12 KLD ↓ | Held-Out Code-16 KLD ↓ | Status |
+|---|---:|---:|---:|---:|---:|---|
+| Unsloth `UD-IQ2_XXS` (ref) | 8.486 | **0.06712** | **0.04893** | **0.92880** | **0.01530** | Released baseline |
+| Ora `2.6bpw` (scale-tuned ref) | 8.449 | 0.07322 | 0.06429 | 1.45852 | 0.01805 | Released KL-tuned baseline |
+| **`LA-Quant-2.6bpw-base`** *(pre-tuning)* | **8.438** | 0.10280 | 0.09516 | **1.26086** *(-13.6% vs Ora)* | 0.02328 | Pre-tuning base (Phase 3 ready) |
+| Ora `2.4bpw` (scale-tuned ref) | 7.764 | 0.08146 | 0.06304 | 1.73393 | 0.02327 | Released KL-tuned baseline |
+| **`LA-Quant-2.4bpw-base`** *(pre-tuning)* | **7.738** | 0.13442 | 0.11335 | **1.41090** *(-18.6% vs Ora)* | 0.03004 | Pre-tuning base (Phase 3 ready) |
+
+- **Pre-Tuning Vision Advantage:** Even before Phase 3 block-scale KL tuning, `LA-Quant-2.6bpw-base` beats Ora `2.6bpw` on **91.7% (11/12)** of Vision UI prompts (`mean_diff = -0.19770`, 95% bootstrap CI `[-0.26203, -0.12899]`), and `LA-Quant-2.4bpw-base` cuts Vision KLD by **-18.6%** vs Ora `2.4bpw`.
+- **Phase 3 Block-Scale KL Distillation Status (Staged for Fast A100 Completion):** Our 100% GPU-resident lossless L4 teacher (`_FrozenGGUFExperts`, exact upstream `NVFP4` on `L00..19` + `Q8_0` on `L20..23`, `18.76 GB` VRAM) cached and checkpointed the 120K-token 13-gram-decontaminated multimodal training corpus (`phase25_staging/teacher_train_cache_120000_k64.pt`, `84.84 MB`) to private HF staging (`saimcodes/Inkling-2-Mini-LA-Quant-GGUF`), and Phase 3 training verified `49/49` active scale-tensor gradients at `18.99 GiB` VRAM (`step 10/52`, `train_kld = 0.17681`). Because Colab `A100` and `G4` returned `503 Service Unavailable` throughout the run, Phase 3 on L4 (`266 s/step`) was paused cleanly at our **`37.02` compute-unit reserve floor** (`0` active sessions). Once Colab A100 availability returns, `--phase3-only` resumes directly from the cached `84.84 MB` `teacher_train_cache_120000_k64.pt` to finish 2-epoch block-scale KL tuning for `LA-Quant-2.6bpw` & `LA-Quant-2.4bpw` in ~25 minutes (~3.2 units).
+
+![LA-Quant Paired OOD KLD and Autograd Loop-Jacobian Profile](figures/v200_paired_ood_kld.png)
+
+### 9.3 Ground-Truth RTX 3060 12 GB + 16 GB RAM Baselines (`Ora` & `LA-Quant`, `llama.cpp b12818`)
+
+All local 12 GB measurements use identical flags (`-ngl 99 -np 1 -lm none -fa on -ctk q8_0 -ctv q8_0 --cache-ram 0 --jinja`) with `mmproj-F16.gguf` + `dspark-Inkling-2-Mini-Q8_0.gguf` and native `/completion` `Thinking effort level` prompts (`results/v200/baseline_ora_rtx3060.json`, `results/v200/la_quant_rtx3060.json`):
+
+| Model (RTX 3060 12 GB, `b12818`) | Size | `4K` pp/tg | `64K` pp/tg (VRAM) | DSpark `n=2` (Accept, VRAM) | Playwright `1280x800` `som` / `coords` | HumanEval-164 (`eff=0`) | MBPP-100 (`eff=0`) | Tool-100 Unc. / Gram. | GSM8K-60 (`eff=0.2`) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Unsloth `UD-IQ2_XXS` | 8.49 GB | — | — | 50.4 tok/s (48.2%, 11983 MiB) | 5/5 (2.90s) / 5/5 (5.29s) | **88.4%** | **82.0%** | 100% / 100% | **93.3%** |
+| Ora `2.6bpw` | 8.45 GB | 937.7 / 47.9 | 336.8 / 34.4 (11461 MiB) | 51.6 tok/s (48.1%, 12031 MiB) | 5/5 (2.70s) / 5/5 (4.96s) | 87.8% | 78.0% | 100% / 100% | 91.7% |
+| Ora `2.4bpw` | 7.76 GB | 997.7 / 49.8 | 342.2 / 35.4 (10454 MiB) | **55.7 tok/s** (52.8%, 11238 MiB) | 5/5 (2.80s) / 5/5 (5.12s) | — | — | — | — |
+| `LA-REAP-64E-Coder IQ4_XS` (`v1.1`) | 7.74 GB | 1090.1 / 52.2 | 352.5 / 36.7 (10415 MiB) | 54.0 tok/s (56.5%, 11199 MiB) | 5/5 (2.89s) / 1/5 (15.58s) | 61.6% | 46.0% | 75% / 100% | 25.0% |
+<!-- V200_LOCAL_RTX3060_ROWS -->
+
+
