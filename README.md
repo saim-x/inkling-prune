@@ -202,11 +202,33 @@ llama-server \
 
 ![DSpark Speculative Decoding Speedup](docs/figures/dspark_speedup.png)
 
+## `v2.0.0` (`LA-Quant` — Staging): Open-Source Loop-Aware Quantization & Differentiable GGUF Block-Scale Tuning
+
+Building on our Wave 2 (`v1.1.0`) finding that unpruned 128E 2.4–2.6 bpw GGUFs preserve maximum raw accuracy inside 12 GB VRAM, `v2.0.0` adds **`LA-Quant`** (`src/inkling_prune/quant/`) — a 100% open-source, reproducible Apache-2.0 mixed-precision GGUF quantizer and block-scale KL-distillation engine for mainline `llama.cpp b12818+`:
+
+- **Bit-Exact Differentiable GGML Engine (`17` Types, `0.000e+00` Parity, `40.7×` Triton Speedup):** Exact PyTorch dequantization and in-place binary scale patching across `Q8_0`, `Q2_K`–`Q6_K`, `IQ1_S`, `IQ1_M`, `IQ2_XXS`, `IQ2_XS`, `IQ2_S`, `IQ3_XXS`, `IQ3_S`, `IQ4_NL`, `IQ4_XS`, `NVFP4`, and `Q2_0`, verified bit-exact against `ggml-base.dll` (`tests/test_la_quant.py`).
+- **Fixed Mainline `llama-quantize b12818` `Q2_0` Bug + `BF16` Attention Control Preservation:** Diagnosed `quantize_row_q2_0`'s unsigned-ternary collapse (`d > 0`, zero `q = 3`, `77.6%` zeros, `cos = 0.685`) and built a GPU **Imatrix-Weighted Signed 4-Level Optimal `Q2_0` solver** (`cos = 0.928–0.936`, **`-9.2%` to `-13.5%` lower weighted MSE than Unsloth `Q2_0`**, **`-20.9%` lower than Ora `Q2_0`**), cutting pre-tuning OOD KLD from `0.21244 → 0.10280`.
+- **Exact Autograd Loop-Jacobian MCKP (`J_L · E_L`):** Uncovered an **80× layer-to-layer activation-energy span** across Inkling-2-Mini's 24 layers and proved via exact 3-pass autograd backward hooks that Loop Core exit (`L16–L17`) and Coda exit (`L22–L23`) dominate output KL sensitivity (`17×` Prelude `L00`). MCKP shifts `20/48` expert tensors vs loop-agnostic allocation, automatically protecting `L16–L17` (`IQ2_S / NVFP4`) and `L22–L23` (`IQ2_S / IQ4_NL`) inside **`8.438 GB`** (`2.6bpw`) and **`7.738 GB`** (`2.4bpw`).
+- **Pre-Tuning Vision & Coda Wins:** Even before Phase 3 block-scale KL tuning, `LA-Quant-2.6bpw-base` beats Ora `2.6bpw` on **91.7% (11/12)** of Vision UI prompts (`1.26086` vs `1.45852`, **`-13.6%`**), `LA-Quant-2.4bpw-base` beats Ora `2.4bpw` on Vision UI by **`-18.6%`** (`1.41090` vs `1.73393`), and our Coda (`L18..23`) beats Unsloth `UD-IQ2_XXS` (`0.06633` vs `0.06692`).
+- **Phase 3 Block-Scale KL Distillation Staged for A100 Resume:** `49/49` scale tensors (`235.38M` FP32 scales) verified end-to-end at `18.99 GiB` VRAM, with `teacher_train_cache_120000_k64.pt` (`84.84 MB`) permanently checkpointed in private HF staging (`saimcodes/Inkling-2-Mini-LA-Quant-GGUF`, kept **private** pending Phase 3 completion once Colab A100 503 clears & user sign-off).
+
+| Model (`results/v200/phase25_ood_kld_report.json`) | Size (GB) | OOD-64 tw KLD ↓ | OOD-64 Med KLD ↓ | Vision UI-12 KLD ↓ | Code-16 KLD ↓ | Stage |
+|---|---:|---:|---:|---:|---:|---|
+| Unsloth `UD-IQ2_XXS` | 8.486 | **0.06712** | **0.04893** | **0.92880** | **0.01530** | Released baseline |
+| Ora `2.6bpw` (KL-tuned) | 8.449 | 0.07322 | 0.06429 | 1.45852 | 0.01805 | Released baseline |
+| **`LA-Quant-2.6bpw-base`** *(pre-tuning)* | **8.438** | 0.10280 | 0.09516 | **1.26086** | 0.02328 | Pre-tuning base (staged privately) |
+| Ora `2.4bpw` (KL-tuned) | 7.764 | 0.08146 | 0.06304 | 1.73393 | 0.02327 | Released baseline |
+| **`LA-Quant-2.4bpw-base`** *(pre-tuning)* | **7.738** | 0.13442 | 0.11335 | **1.41090** | 0.03004 | Pre-tuning base (staged privately) |
+
+![LA-Quant Per-Layer Bit Allocation Map](docs/figures/v200_layer_allocation_map.png)
+
+![LA-Quant Paired OOD KLD and Autograd Loop-Jacobian Profile](docs/figures/v200_paired_ood_kld.png)
+
 ## Documentation
 
-- [Technical Report](docs/TECHNICAL_REPORT.md) — Pass-stratified LA-REAP math, Layer 17 specialization discovery, `128E → 96E → 80E → 64E` sparsity cliff, `64E-Coder` specialist findings, `llama-server b12818` reasoning-effort root cause, and honest limitations.
-- [12 GB Hardware Deployment Guide](docs/HARDWARE_GUIDE.md) — Exact RTX 3060 12 GB + 16 GB RAM flags for Windows 11 and Linux across `64E-Coder-IQ4_XS`, `64E-IQ4_XS`, and `LA-Q4_Mix`.
-- [Reproducibility & Compute Provenance](docs/REPRODUCIBILITY.md) — Exact pinned commits (`Inkling-2-Mini`, `llama.cpp b12818`), 13-gram decontamination logs, and complete Wave 1 + Wave 2 Colab compute ledger.
+- [Technical Report](docs/TECHNICAL_REPORT.md) — Pass-stratified LA-REAP math, Layer 17 specialization discovery, `128E → 96E → 80E → 64E` sparsity cliff, `64E-Coder` specialist findings, `v2.0.0` `LA-Quant` (`Q2_0` signed 4-level fix, Autograd Loop-Jacobian MCKP, Gate 2 KLD & Ora RTX 3060 baselines), and honest limitations.
+- [12 GB Hardware Deployment Guide](docs/HARDWARE_GUIDE.md) — Exact RTX 3060 12 GB + 16 GB RAM flags for Windows 11 and Linux across `64E-Coder-IQ4_XS`, `64E-IQ4_XS`, `LA-Q4_Mix`, `Ora 2.6/2.4bpw`, and `LA-Quant`.
+- [Reproducibility & Compute Provenance](docs/REPRODUCIBILITY.md) — Exact pinned commits (`Inkling-2-Mini`, `llama.cpp b12818`), 13-gram decontamination logs, and complete `v1.0.0` – `v2.0.0` Colab compute ledger.
 
 ## License & Attribution
 
