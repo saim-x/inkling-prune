@@ -115,14 +115,21 @@ def plot_layer_allocation_map(
 
 def plot_paired_ood_kld(
     p25_report_json: Path,
-    p3_report_json: Path,
+    p3_report_json: Path | None,
+    alloc_json: Path | None,
     out_png: Path,
 ) -> Path:
-    """Plot paired per-reply OOD KLD scatter (LA-Quant-2.6 vs Unsloth & Ora) + tuning trajectory."""
+    """Plot paired per-reply OOD KLD scatter (LA-Quant-2.6 vs Unsloth & Ora) + Loop-Jacobian or Phase 3 trajectory."""
     p25 = json.loads(p25_report_json.read_text(encoding="utf-8"))
-    p3 = json.loads(p3_report_json.read_text(encoding="utf-8"))
+    has_p3 = bool(p3_report_json is not None and p3_report_json.exists())
+    p3 = json.loads(p3_report_json.read_text(encoding="utf-8")) if (has_p3 and p3_report_json is not None) else None
 
-    la_items = p3["disk_verified_per_item"]
+    if p3 is not None:
+        la_items = p3["disk_verified_per_item"]
+        la_label = "LA-Quant-2.6bpw (Tuned)"
+    else:
+        la_items = p25["per_model_results"]["la_quant_2.6bpw_base"]["per_item"]
+        la_label = "LA-Quant-2.6bpw-base (Pre-Tuning)"
     u_items = p25["per_model_results"]["unsloth_ud_iq2_xxs"]["per_item"]
     o_items = p25["per_model_results"]["ora_2.6bpw"]["per_item"]
 
@@ -131,7 +138,7 @@ def plot_paired_ood_kld(
     u_v = np.array([u_items[k]["kld"] for k in ood_ids])
     o_v = np.array([o_items[k]["kld"] for k in ood_ids])
 
-    fig, axes = plt.subplots(1, 3, figsize=(15.2, 4.6), dpi=180)
+    fig, axes = plt.subplots(1, 3, figsize=(15.4, 4.7), dpi=180)
 
     for ax, ref_v, ref_name, col in (
         (axes[0], u_v, "Unsloth UD-IQ2_XXS", "#2563eb"),
@@ -144,26 +151,42 @@ def plot_paired_ood_kld(
         ax.set_xlim(0, hi)
         ax.set_ylim(0, hi)
         ax.set_xlabel(f"{ref_name} Per-Reply KLD (↓)")
-        ax.set_ylabel("LA-Quant-2.6bpw Per-Reply KLD (↓)")
-        ax.set_title(f"vs {ref_name} ({wins}/{len(ood_ids)} = {100.0*wins/len(ood_ids):.1f}% closer)", fontsize=10, fontweight="bold")
+        ax.set_ylabel(f"{la_label} KLD (↓)")
+        ax.set_title(f"OOD-64 vs {ref_name} ({wins}/{len(ood_ids)} closer)", fontsize=10, fontweight="bold")
         ax.grid(alpha=0.28)
         ax.legend(loc="upper left", fontsize=8.5)
 
-    hist = p3.get("eval_history", [])
-    steps = [h["step"] for h in hist]
-    ood_tw = [h.get("ood_tw_kld", h.get("ood_kld", 0.0)) for h in hist]
-    axes[2].plot(steps, ood_tw, marker="o", linewidth=2.2, color="#059669", label="LA-Quant-2.6bpw OOD KLD")
-    u_tw = p25["summary_by_model"]["unsloth_ud_iq2_xxs"]["ood_perfectblend"].get("token_weighted_kld")
-    o_tw = p25["summary_by_model"]["ora_2.6bpw"]["ood_perfectblend"].get("token_weighted_kld")
-    if u_tw is not None:
-        axes[2].axhline(u_tw, linestyle="--", color="#2563eb", linewidth=1.3, label=f"Unsloth ({u_tw:.4f})")
-    if o_tw is not None:
-        axes[2].axhline(o_tw, linestyle=":", color="#d97706", linewidth=1.5, label=f"Ora 2.6 ({o_tw:.4f})")
-    axes[2].set_xlabel("Phase 3 Distillation Step")
-    axes[2].set_ylabel("Held-Out OOD Token-Weighted KLD (↓)")
-    axes[2].set_title("Block-Scale KL Distillation Trajectory", fontsize=10, fontweight="bold")
-    axes[2].grid(alpha=0.28)
-    axes[2].legend(loc="upper right", fontsize=8.2)
+    if p3 is not None:
+        hist = p3.get("eval_history", [])
+        steps = [h["step"] for h in hist]
+        ood_tw = [h.get("ood_tw_kld", h.get("ood_kld", 0.0)) for h in hist]
+        axes[2].plot(steps, ood_tw, marker="o", linewidth=2.2, color="#059669", label="LA-Quant-2.6bpw OOD KLD")
+        u_tw = p25["summary_by_model"]["unsloth_ud_iq2_xxs"]["ood_perfectblend"].get("token_weighted_kld")
+        o_tw = p25["summary_by_model"]["ora_2.6bpw"]["ood_perfectblend"].get("token_weighted_kld")
+        if u_tw is not None:
+            axes[2].axhline(u_tw, linestyle="--", color="#2563eb", linewidth=1.3, label=f"Unsloth ({u_tw:.4f})")
+        if o_tw is not None:
+            axes[2].axhline(o_tw, linestyle=":", color="#d97706", linewidth=1.5, label=f"Ora 2.6 ({o_tw:.4f})")
+        axes[2].set_xlabel("Phase 3 Distillation Step")
+        axes[2].set_ylabel("Held-Out OOD Token-Weighted KLD (↓)")
+        axes[2].set_title("Block-Scale KL Distillation Trajectory", fontsize=10, fontweight="bold")
+        axes[2].grid(alpha=0.28)
+        axes[2].legend(loc="upper right", fontsize=8.2)
+    elif alloc_json is not None and alloc_json.exists():
+        alloc = json.loads(alloc_json.read_text(encoding="utf-8"))
+        jp = alloc.get("loop_jacobian_profile", {})
+        g2 = jp.get("grad2_sum", {})
+        de = jp.get("dn_energy", {})
+        xs = np.arange(24)
+        vals = [float(g2.get(str(i), g2.get(i, 0.0))) * float(de.get(str(i), de.get(i, 0.0))) * 1e4 for i in range(24)]
+        bar_cols = ["#93c5fd" if i < 6 else ("#f59e0b" if i < 18 else "#10b981") for i in range(24)]
+        axes[2].bar(xs, vals, color=bar_cols, edgecolor="white", linewidth=0.5)
+        axes[2].set_xticks([0, 5, 6, 11, 16, 17, 18, 22, 23])
+        axes[2].set_xticklabels(["L0", "L5", "L6", "L11", "L16", "L17", "L18", "L22", "L23"], fontsize=8.5)
+        axes[2].set_xlabel("Physical Layer (Prelude / 3x Loop / Coda)")
+        axes[2].set_ylabel("Autograd Loop-Jacobian Sensitivity (×1e-4)")
+        axes[2].set_title("Exact Autograd Loop-Jacobian J_L · E_L", fontsize=10, fontweight="bold")
+        axes[2].grid(axis="y", alpha=0.28)
 
     fig.tight_layout()
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -203,30 +226,36 @@ def plot_unified_pareto(
                 }
             )
 
-    if "ora_2.6bpw" in ora and "coding_eval" in ora["ora_2.6bpw"]:
-        oc = ora["ora_2.6bpw"]["coding_eval"]
-        pts.append(
-            {
-                "label": "Ora 2.6bpw\n(8.45 GB)",
-                "size_gb": float(ora["ora_2.6bpw"]["size_gb"]),
-                "he": float(oc["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
-                "mbpp": float(oc["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
-                "color": "#d97706",
-            }
-        )
+    if "ora_2.6bpw" in ora:
+        oc = ora["ora_2.6bpw"].get("coding_eval") or ora["ora_2.6bpw"].get("coding_and_tool")
+        if oc:
+            pts.append(
+                {
+                    "label": "Ora 2.6bpw\n(8.45 GB)",
+                    "size_gb": float(ora["ora_2.6bpw"]["size_gb"]),
+                    "he": float(oc["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
+                    "mbpp": float(oc["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
+                    "color": "#d97706",
+                }
+            )
 
-    if "la_quant_2.6bpw" in la and "coding_eval" in la["la_quant_2.6bpw"]:
-        lc = la["la_quant_2.6bpw"]["coding_eval"]
-        pts.append(
-            {
-                "label": f"LA-Quant 2.6bpw (v2.0)\n({la['la_quant_2.6bpw']['size_gb']:.2f} GB)",
-                "size_gb": float(la["la_quant_2.6bpw"]["size_gb"]),
-                "he": float(lc["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
-                "mbpp": float(lc["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
-                "color": "#059669",
-                "star": True,
-            }
-        )
+    for la_key, la_lbl in (
+        ("la_quant_2.6bpw", "LA-Quant 2.6bpw (v2.0)"),
+        ("la_quant_2.6bpw_base", "LA-Quant 2.6bpw-base\n(Pre-Tuning)"),
+    ):
+        if la_key in la and ("coding_eval" in la[la_key] or "coding_and_tool" in la[la_key]):
+            lc = la[la_key].get("coding_eval") or la[la_key].get("coding_and_tool")
+            pts.append(
+                {
+                    "label": f"{la_lbl}\n({la[la_key]['size_gb']:.2f} GB)",
+                    "size_gb": float(la[la_key]["size_gb"]),
+                    "he": float(lc["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
+                    "mbpp": float(lc["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
+                    "color": "#059669",
+                    "star": True,
+                }
+            )
+            break
 
     fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.2), dpi=180)
     for ax, metric_key, title in (
@@ -279,8 +308,8 @@ def main() -> None:
     if forensics.exists() and alloc.exists():
         out1 = plot_layer_allocation_map(forensics, alloc, FIGURES_DIR / "v200_layer_allocation_map.png")
         print(f"Generated {out1}")
-    if p25.exists() and p3.exists():
-        out2 = plot_paired_ood_kld(p25, p3, FIGURES_DIR / "v200_paired_ood_kld.png")
+    if p25.exists():
+        out2 = plot_paired_ood_kld(p25, p3 if p3.exists() else None, alloc if alloc.exists() else None, FIGURES_DIR / "v200_paired_ood_kld.png")
         print(f"Generated {out2}")
     if v110.exists() and ora.exists() and la.exists():
         out3 = plot_unified_pareto(v110, ora, la, FIGURES_DIR / "v200_unified_pareto.png")
