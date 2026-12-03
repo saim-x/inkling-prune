@@ -13,6 +13,7 @@ Surgical root-cause fix for the `L00..17` base gap + Phase 3 L2-anchored Block-S
    final KLD, `llama-cli` sanity, and private HF upload.
 """
 
+# ruff: noqa: E402
 from __future__ import annotations
 
 import argparse
@@ -21,9 +22,15 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+for _p in (str(_REPO_ROOT / "src"), str(_REPO_ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 import numpy as np
 import torch
@@ -330,20 +337,31 @@ def main() -> None:
             check=True,
         )
 
-    rich_imatrix = build_rich_decontaminated_imatrix(
-        llama_bin_dir=llama_bin_dir,
-        base_auto_gguf=base_auto_gguf,
-        dec=dec,
-        out_imatrix=WORK_ROOT / "imatrix_rich_v200.gguf",
-        n_chunks=args.imatrix_chunks,
-    )
-    if not args.skip_upload:
-        api.upload_file(
-            path_or_fileobj=str(rich_imatrix),
-            path_in_repo="phase25_staging/imatrix_rich_v200.gguf",
-            repo_id=args.staging_repo,
-            commit_message="feat(v200): upload rich 400-chunk balanced decontaminated imatrix",
-        )
+    rich_imatrix = WORK_ROOT / "imatrix_rich_v200.gguf"
+    if not rich_imatrix.exists() or rich_imatrix.stat().st_size < 50_000_000:
+        try:
+            dl_im = hf_hub_download(
+                repo_id=args.staging_repo,
+                filename="phase25_staging/imatrix_rich_v200.gguf",
+                local_dir=str(p2_dir),
+            )
+            shutil.copy2(dl_im, rich_imatrix)
+            log(f"Reused HF-checkpointed rich imatrix -> {rich_imatrix} ({rich_imatrix.stat().st_size / 1e6:.1f} MB)")
+        except Exception:
+            rich_imatrix = build_rich_decontaminated_imatrix(
+                llama_bin_dir=llama_bin_dir,
+                base_auto_gguf=base_auto_gguf,
+                dec=dec,
+                out_imatrix=rich_imatrix,
+                n_chunks=args.imatrix_chunks,
+            )
+            if not args.skip_upload:
+                api.upload_file(
+                    path_or_fileobj=str(rich_imatrix),
+                    path_in_repo="phase25_staging/imatrix_rich_v200.gguf",
+                    repo_id=args.staging_repo,
+                    commit_message="feat(v200): upload rich balanced decontaminated imatrix",
+                )
 
     # Step C.2: Outlier-Aware True-Q2_0 + Autograd Loop-Jacobian MCKP
     oa_items, oa_diag = build_outlier_aware_jacobian_sensitivities(
@@ -489,6 +507,18 @@ def main() -> None:
     # Step D: Build/pull Phase 3 train_cache on A100 80 GB & tune LA-Quant-2.6bpw (with --scale-anchor-wd)
     train_cache_path = WORK_ROOT / f"teacher_train_cache_{args.tokens}_k64.pt"
     if not train_cache_path.exists():
+        for hf_rel in (
+            f"phase25_v3/{train_cache_path.name}",
+            f"phase25_staging/{train_cache_path.name}",
+        ):
+            try:
+                dl_tc = hf_hub_download(repo_id=args.staging_repo, filename=hf_rel, local_dir=str(p2_dir))
+                shutil.copy2(dl_tc, train_cache_path)
+                log(f"Reused HF-checkpointed train cache {hf_rel} -> {train_cache_path} ({train_cache_path.stat().st_size / 1e6:.1f} MB)")
+                break
+            except Exception:
+                pass
+    if not train_cache_path.exists():
         # Cache fresh diverse balanced tokens on 100% GPU-resident A100 80 GB (~2.5 min!)
         log(f"Caching {args.tokens:,} balanced multimodal training tokens on 100% GPU-resident A100 80 GB...")
         teacher = _load_inkling2_model(UPSTREAM_DIR)
@@ -528,8 +558,8 @@ def main() -> None:
         scale_anchor_wd=args.scale_anchor_wd,
         grad_accum=args.grad_accum,
         micro_batch_size=args.micro_batch_size,
-        eval_every=15,
-        smoke_steps=15,
+        eval_every=10,
+        smoke_steps=10,
         patience=3,
         skip_upload=args.skip_upload,
     )
@@ -537,8 +567,8 @@ def main() -> None:
     # Check A100 wall-clock budget before building & tuning LA-Quant-2.4bpw
     elapsed_min = (time.monotonic() - t_start) / 60.0
     rep_24 = None
-    if elapsed_min <= args.max_a100_minutes - 10.0:
-        log(f"Budget allows LA-Quant-2.4bpw ({elapsed_min:.1f} min elapsed < {args.max_a100_minutes - 10.0:.1f} min)...")
+    if elapsed_min <= args.max_a100_minutes - 8.5:
+        log(f"Budget allows LA-Quant-2.4bpw ({elapsed_min:.1f} min elapsed <= {args.max_a100_minutes - 8.5:.1f} min)...")
         q_meta_24 = quantize_allocation_to_gguf(
             llama_bin_dir=llama_bin_dir,
             base_auto_gguf=base_auto_gguf,
@@ -561,8 +591,8 @@ def main() -> None:
             scale_anchor_wd=args.scale_anchor_wd,
             grad_accum=args.grad_accum,
             micro_batch_size=args.micro_batch_size,
-            eval_every=15,
-            smoke_steps=15,
+            eval_every=10,
+            smoke_steps=10,
             patience=3,
             skip_upload=args.skip_upload,
         )
