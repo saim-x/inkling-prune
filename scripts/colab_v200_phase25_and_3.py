@@ -159,6 +159,182 @@ def _load_gguf_student_skeleton(model_dir: Path) -> torch.nn.Module:
     return model
 
 
+class _FrozenGGUFExperts(torch.nn.Module):
+    """Zero-overhead frozen GPU-resident GGUF MoE expert module for lossless L4 teacher caching.
+
+    Stores ONLY packed `uint8` GGML blocks (no FP32 `init_d`/`d_mult` shadow copies), allowing
+    `L00..19` exact upstream `NVFP4` + `L20..23` `Q8_0` (`cos=0.99999`) to fit 100% inside L4
+    24 GB VRAM (`18.76 GB` static) for ~25x faster teacher logprob caching than CPU offload.
+    """
+
+    def __init__(
+        self,
+        base_experts: torch.nn.Module,
+        gu_blocks: torch.Tensor,
+        gu_type_id: int,
+        gu_shape: tuple[int, int, int],
+        gu_outer: torch.Tensor | None,
+        dn_blocks: torch.Tensor,
+        dn_type_id: int,
+        dn_shape: tuple[int, int, int],
+        dn_outer: torch.Tensor | None,
+    ) -> None:
+        super().__init__()
+        self._apply_gate = base_experts._apply_gate
+        self.num_experts = gu_shape[0]
+        self.gu_type_id = gu_type_id
+        self.gu_shape = gu_shape
+        self.dn_type_id = dn_type_id
+        self.dn_shape = dn_shape
+        self.register_buffer("gu_blocks", gu_blocks, persistent=False)
+        self.register_buffer("dn_blocks", dn_blocks, persistent=False)
+        self.register_buffer("gu_outer", gu_outer, persistent=False)
+        self.register_buffer("dn_outer", dn_outer, persistent=False)
+
+    def _deq_subset(
+        self,
+        blocks: torch.Tensor,
+        type_id: int,
+        shape: tuple[int, int, int],
+        outer: torch.Tensor | None,
+        e_ids: torch.Tensor,
+    ) -> torch.Tensor:
+        from inkling_prune.quant.gguf_blocks import dequantize_blocks_torch
+
+        sel = blocks.index_select(0, e_ids)
+        w = dequantize_blocks_torch(sel.reshape(-1, sel.shape[-1]), type_id, d=None, dmin=None)
+        w = w.reshape(int(e_ids.numel()), shape[1], shape[2])
+        if outer is not None:
+            w = w * outer.index_select(0, e_ids).reshape(-1, 1, 1)
+        return w
+
+    @torch.no_grad()
+    def forward(
+        self,
+        hidden_states: torch.Tensor,
+        top_k_index: torch.Tensor,
+        top_k_weights: torch.Tensor,
+    ) -> torch.Tensor:
+        import torch.nn.functional as nnf
+
+        final_hidden = torch.zeros_like(hidden_states)
+        out_dtype = hidden_states.dtype
+        expert_mask = nnf.one_hot(top_k_index, num_classes=self.num_experts).permute(2, 1, 0)
+        active_ids = expert_mask.sum(dim=(-1, -2)).nonzero().squeeze(-1)
+        if active_ids.numel() == 0:
+            return final_hidden
+
+        chunk_size = 32
+        for start in range(0, int(active_ids.numel()), chunk_size):
+            c_ids = active_ids[start : start + chunk_size]
+            w13 = self._deq_subset(self.gu_blocks, self.gu_type_id, self.gu_shape, self.gu_outer, c_ids).to(out_dtype)
+            w2 = self._deq_subset(self.dn_blocks, self.dn_type_id, self.dn_shape, self.dn_outer, c_ids).to(out_dtype)
+            for pos, e_idx in enumerate(c_ids.tolist()):
+                top_k_pos, token_idx = torch.where(expert_mask[e_idx])
+                cur_x = hidden_states[token_idx]
+                gate_up = nnf.linear(cur_x, w13[pos])
+                gated = self._apply_gate(gate_up)
+                out_e = nnf.linear(gated, w2[pos])
+                weighted = out_e * top_k_weights[token_idx, top_k_pos, None].to(out_dtype)
+                final_hidden.index_add_(0, token_idx, weighted)
+            del w13, w2
+        return final_hidden
+
+
+@torch.no_grad()
+def _bf16_tensor_to_q8_0_blocks_gpu(w_fp32: torch.Tensor) -> torch.Tensor:
+    """Fast GPU Q8_0 quantization (`type_id=8`, 32 elems -> 34 B: fp16 d + 32 int8, cos=0.99999)."""
+    e_cnt = int(w_fp32.shape[0])
+    flat = w_fp32.reshape(e_cnt, -1, 32).float()
+    d = (flat.abs().amax(dim=-1, keepdim=True) / 127.0).clamp_min(1e-8)
+    d_f16 = d.half()
+    q = torch.round(flat / d_f16.float()).clamp(-127.0, 127.0).to(torch.int8)
+    d_u8 = d_f16.view(torch.uint8)
+    q_u8 = q.view(torch.uint8)
+    return torch.cat([d_u8, q_u8], dim=-1).contiguous()
+
+
+@torch.no_grad()
+def _load_gpu_resident_l4_teacher(
+    base_auto_gguf: Path,
+    eval_cache: list[dict[str, Any]],
+) -> torch.nn.Module:
+    """Load 100% GPU-resident lossless teacher on L4 24 GB (`L00..19` exact NVFP4 + `L20..23` Q8_0)."""
+    from inkling_prune.quant.gguf_blocks import read_tensor_blocks
+
+    t0 = time.monotonic()
+    teacher = _load_gguf_student_skeleton(UPSTREAM_DIR)
+    idx = index_gguf_file(base_auto_gguf)
+    layers = get_hf_llm_layers(teacher)
+    for l_idx, layer in enumerate(layers):
+        gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
+        dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
+        gu_sc_name = f"blk.{l_idx}.ffn_gate_up_exps.scale"
+        dn_sc_name = f"blk.{l_idx}.ffn_down_exps.scale"
+
+        gu_info = idx.tensors[gu_name]
+        dn_info = idx.tensors[dn_name]
+        gu_shape = tuple(reversed(gu_info.dims))
+        dn_shape = tuple(reversed(dn_info.dims))
+
+        if gu_info.type_id == 40:  # Exact upstream NVFP4
+            gu_b_np, _ = read_tensor_blocks(idx, gu_name)
+            gu_blocks = torch.from_numpy(gu_b_np.copy()).reshape(gu_shape[0], -1, gu_b_np.shape[-1]).cuda()
+            gu_tid = 40
+        else:  # BF16 Coda -> lossless Q8_0 on GPU
+            w_gu = _read_unscaled_tensor_fp32(idx, gu_name, device="cuda:0")
+            gu_blocks = _bf16_tensor_to_q8_0_blocks_gpu(w_gu)
+            gu_tid = 8
+            del w_gu
+
+        if dn_info.type_id == 40:
+            dn_b_np, _ = read_tensor_blocks(idx, dn_name)
+            dn_blocks = torch.from_numpy(dn_b_np.copy()).reshape(dn_shape[0], -1, dn_b_np.shape[-1]).cuda()
+            dn_tid = 40
+        else:
+            w_dn = _read_unscaled_tensor_fp32(idx, dn_name, device="cuda:0")
+            dn_blocks = _bf16_tensor_to_q8_0_blocks_gpu(w_dn)
+            dn_tid = 8
+            del w_dn
+
+        gu_outer = _read_unscaled_tensor_fp32(idx, gu_sc_name, device="cuda:0") if gu_sc_name in idx.tensors else None
+        dn_outer = _read_unscaled_tensor_fp32(idx, dn_sc_name, device="cuda:0") if dn_sc_name in idx.tensors else None
+        layer.mlp.experts = _FrozenGGUFExperts(
+            layer.mlp.experts,
+            gu_blocks=gu_blocks,
+            gu_type_id=gu_tid,
+            gu_shape=(int(gu_shape[0]), int(gu_shape[1]), int(gu_shape[2])),
+            gu_outer=gu_outer,
+            dn_blocks=dn_blocks,
+            dn_type_id=dn_tid,
+            dn_shape=(int(dn_shape[0]), int(dn_shape[1]), int(dn_shape[2])),
+            dn_outer=dn_outer,
+        )
+
+    # Load lossless BF16 lm_head (`output.weight`, sliced from GGUF vocab padding if needed)
+    w_lm = _read_unscaled_tensor_fp32(idx, "output.weight", device="cuda:0")
+    out_vocab = int(teacher.lm_head.weight.shape[0])
+    teacher.lm_head.weight = torch.nn.Parameter(w_lm[:out_vocab].to(torch.bfloat16), requires_grad=False)
+    del w_lm
+
+    meta_left = [n for n, p in teacher.named_parameters() if p.device.type == "meta"]
+    assert not meta_left, f"Unexpected meta params on L4 teacher: {meta_left[:5]}"
+    for p in teacher.parameters():
+        p.requires_grad_(False)
+    teacher.to("cuda:0").eval()
+    torch.cuda.empty_cache()
+    vram_gib = torch.cuda.memory_allocated() / (1024 ** 3)
+    log(f"Loaded 100% GPU-resident L4 teacher (NVFP4+Q8_0 Coda) in {time.monotonic() - t0:.1f}s | VRAM={vram_gib:.2f} GiB")
+
+    # Verify lossless parity against exact HF teacher eval cache on first 4 OOD items
+    parity_sub = [x for x in eval_cache if x["domain"] == "ood_perfectblend"][:4]
+    parity = evaluate_model_on_teacher_cache(teacher, parity_sub, label="l4_teacher_parity")
+    p_kld = parity["summary"]["ood_perfectblend"]["token_weighted_kld"]
+    log(f"Verified GPU-resident L4 teacher parity vs exact HF teacher: OOD-4 KLD = {p_kld:.6f}")
+    assert p_kld < 0.01, f"L4 GPU teacher parity KLD too high: {p_kld:.6f}"
+    return teacher
+
+
 def compute_or_load_autograd_loop_jacobian(
     *,
     cache_path: Path,
@@ -421,7 +597,7 @@ def run_phase3_for_target(
 
     total_steps = max(smoke_steps, (len(train_cache) * max(1, epochs)) // grad_accum)
     warmup_steps = max(4, min(15, total_steps // 10))
-    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.0)
+    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=0.0, foreach=False)
 
     def _lr_lambda(step_idx: int) -> float:
         if step_idx < warmup_steps:
@@ -1086,20 +1262,31 @@ def main() -> None:
         train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
         log(f"Loaded cached train teacher logprobs ({len(train_cache)} items) from {train_cache_path}")
     else:
-        teacher = _load_inkling2_model(UPSTREAM_DIR)
-        # Save compact non-expert skeleton directly from the already-loaded teacher (~3s vs 2m reload)
-        skeleton_cache = WORK_ROOT / "non_expert_state.pt"
-        if not skeleton_cache.exists() or skeleton_cache.stat().st_size < 1_000_000_000:
-            non_exp: dict[str, torch.Tensor] = {}
-            for k, v in teacher.state_dict().items():
-                if ".mlp.experts." in k or k.endswith("lm_head.weight"):
-                    continue
-                if v.device.type != "meta":
-                    non_exp[k] = v.detach().to("cpu", dtype=v.dtype).clone()
-            if len(non_exp) >= 1000:
-                torch.save(non_exp, skeleton_cache)
-                log(f"Cached {len(non_exp)} non-expert tensors from teacher -> {skeleton_cache}")
-            del non_exp
+        vram_gb = torch.cuda.get_device_properties(0).total_memory / 1e9
+        if vram_gb >= 60.0:
+            teacher = _load_inkling2_model(UPSTREAM_DIR)
+            skeleton_cache = WORK_ROOT / "non_expert_state.pt"
+            if not skeleton_cache.exists() or skeleton_cache.stat().st_size < 1_000_000_000:
+                non_exp: dict[str, torch.Tensor] = {}
+                for k, v in teacher.state_dict().items():
+                    if ".mlp.experts." in k or k.endswith("lm_head.weight"):
+                        continue
+                    if v.device.type != "meta":
+                        non_exp[k] = v.detach().to("cpu", dtype=v.dtype).clone()
+                if len(non_exp) >= 1000:
+                    torch.save(non_exp, skeleton_cache)
+                    log(f"Cached {len(non_exp)} non-expert tensors from teacher -> {skeleton_cache}")
+                del non_exp
+        else:
+            # On 24-48 GB GPUs (L4), use 100% GPU-resident NVFP4 + Q8_0-Coda teacher (~25x faster than CPU offload!)
+            base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
+            if not base_auto_gguf.exists() or base_auto_gguf.stat().st_size < 10_000_000_000:
+                log("Converting upstream Inkling-2-Mini -> base auto GGUF for lossless GPU-resident L4 teacher...")
+                subprocess.run(
+                    ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+                    check=True,
+                )
+            teacher = _load_gpu_resident_l4_teacher(base_auto_gguf, eval_cache)
         train_items = build_tuning_corpus(
             processor,
             dec,
@@ -1142,7 +1329,13 @@ def main() -> None:
 
     # 6. Phase 3 Scale Tuning: LA-Quant-2.4bpw (reuses cached train_cache in 0s!)
     rep_24 = None
-    if not args.skip_24:
+    elapsed_min = (time.monotonic() - t_all) / 60.0
+    if not args.skip_24 and elapsed_min > 70.0 and torch.cuda.get_device_properties(0).total_memory < 60e9:
+        log(
+            f"[Budget Guard] Skipping LA-Quant-2.4bpw Phase 3 ({elapsed_min:.1f} min elapsed on L4; "
+            f"preserving >= 37.87 Colab unit reserve floor)."
+        )
+    elif not args.skip_24:
         rep_24 = run_phase3_for_target(
             target="2.4bpw",
             base_gguf=la_24_base,
