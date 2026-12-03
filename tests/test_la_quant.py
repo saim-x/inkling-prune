@@ -552,3 +552,29 @@ def test_quantize_q2_0_signed_4level_accuracy() -> None:
     assert wmse_weighted < wmse_unweighted * 0.85, (
         f"Expected weighted Q2_0 wMSE ({wmse_weighted:.3e}) << unweighted ({wmse_unweighted:.3e})"
     )
+
+
+def test_scale_anchor_loss_pulls_toward_identity() -> None:
+    """L2 scale anchor penalty must be 0 at d_mult=1.0 and pull perturbed scales back toward 1.0."""
+    from inkling_prune.quant.scale_tuner import (
+        QuantizedLinearScale,
+        compute_scale_anchor_loss,
+        quantize_tensor_to_q8_0_blocks,
+    )
+
+    torch.manual_seed(7)
+    w = torch.randn(32, 64, dtype=torch.float32) * 0.1
+    blocks = quantize_tensor_to_q8_0_blocks(w)
+    mod = QuantizedLinearScale("output.weight", blocks, 8, out_features=32, in_features=64)
+
+    loss_init = compute_scale_anchor_loss(mod)
+    assert float(loss_init.item()) == 0.0
+
+    with torch.no_grad():
+        mod.d_mult.add_(0.25)
+    loss_pert = compute_scale_anchor_loss(mod)
+    assert abs(float(loss_pert.item()) - 0.0625) < 1e-6
+
+    loss_pert.backward()
+    assert mod.d_mult.grad is not None
+    assert float(mod.d_mult.grad.mean().item()) > 0.0, "Positive perturbation must get positive gradient toward 1.0"
