@@ -103,9 +103,10 @@ def _eval_gguf_on_cache(gguf_path: Path, eval_cache: list[dict[str, Any]], label
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Fast A100 Phase 3 tuning on pre-quantized v3 base GGUFs")
+    parser = argparse.ArgumentParser(description="Fast A100 Phase 3 tuning on pre-quantized v4 base GGUFs")
     parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
-    parser.add_argument("--v3-prefix", default="phase25_v3")
+    parser.add_argument("--v3-prefix", default="phase25_v4")
+    parser.add_argument("--skeleton-prefix", default="phase25_v3")
     parser.add_argument("--tokens", type=int, default=120_000)
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--lr", type=float, default=1.5e-3)
@@ -114,7 +115,7 @@ def main() -> None:
     parser.add_argument("--micro-batch-size", type=int, default=4)
     parser.add_argument("--eval-every", type=int, default=10)
     parser.add_argument("--smoke-steps", type=int, default=10)
-    parser.add_argument("--max-minutes-for-24", type=float, default=4.5)
+    parser.add_argument("--max-minutes-for-24", type=float, default=60.0)
     parser.add_argument("--skip-upload", action="store_true")
     args = parser.parse_args()
 
@@ -164,8 +165,8 @@ def main() -> None:
     have_fast_skeleton = False
     try:
         for hf_rel, dst in (
-            (f"{args.v3_prefix}/non_expert_state.pt", non_exp_path),
-            (f"{args.v3_prefix}/config.json", cfg_path),
+            (f"{args.skeleton_prefix}/non_expert_state.pt", non_exp_path),
+            (f"{args.skeleton_prefix}/config.json", cfg_path),
         ):
             if not dst.exists() or dst.stat().st_size == 0:
                 log(f"Downloading fast skeleton {hf_rel}...")
