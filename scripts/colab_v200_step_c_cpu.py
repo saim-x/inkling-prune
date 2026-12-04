@@ -245,10 +245,11 @@ def quantize_and_upgrade_cpu(
     san = run_llama_cli_sanity(
         llama_bin_dir / "llama-cli",
         out_gguf,
-        prompt=DEFAULT_GREEDY_PROMPTS[0][0],
-        expected_anchors=DEFAULT_GREEDY_PROMPTS[0][1],
-        n_predict=128,
+        prompt=DEFAULT_GREEDY_PROMPTS[1][0],
+        expected_anchors=DEFAULT_GREEDY_PROMPTS[1][1],
+        n_predict=192,
         n_gpu_layers=0,
+        timeout_sec=180,
     )
     log(f"  CPU sanity for {out_gguf.name}: passed={san.passed} ({sz / 1e9:.3f} GB)")
     assert san.passed, f"{out_gguf.name} failed llama-cli greedy sanity!"
