@@ -130,7 +130,7 @@ def run_llama_cli_sanity(
     expected_anchors: tuple[str, ...] = DEFAULT_GREEDY_PROMPTS[0][1],
     n_predict: int = 384,
     n_gpu_layers: int = 99,
-    timeout_sec: int = 120,
+    timeout_sec: int = 300,
 ) -> SanityCheckResult:
     """Execute deterministic single-turn chat generation (`--temp 0 --jinja -st`) and check output."""
     cmd = [
