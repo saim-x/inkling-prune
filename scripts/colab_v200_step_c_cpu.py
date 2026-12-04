@@ -197,6 +197,7 @@ def quantize_and_upgrade_cpu(
     non_moe_rules: list[str],
     out_gguf: Path,
     rules_file: Path,
+    q2_scale_boost: float = 1.055,
 ) -> dict[str, Any]:
     all_rules = list(non_moe_rules)
     for tname, qtype in sorted(alloc.assignments.items()):
@@ -227,7 +228,12 @@ def quantize_and_upgrade_cpu(
 
     t_q2 = time.monotonic()
     q2_info = upgrade_q2_0_tensors_in_gguf(
-        out_gguf, base_auto_gguf, imatrix_path=imatrix_path, device="cpu", n_iters=4
+        out_gguf,
+        base_auto_gguf,
+        imatrix_path=imatrix_path,
+        device="cpu",
+        n_iters=4,
+        scale_boost=q2_scale_boost,
     )
     cos_vals = [v["cosine"] for v in q2_info["tensors"].values()]
     log(
@@ -272,6 +278,7 @@ def build_empirical_kl_sensitivities(
     *,
     sens_items: list[TensorSensitivity],
     emp_report: dict[str, Any],
+    min_iq2_from_layer: int = 5,
 ) -> tuple[list[TensorSensitivity], dict[str, Any]]:
     dkl_dn_t = {int(k): float(v) for k, v in emp_report["dkl_dn_text"].items()}
     dkl_dn_v = {int(k): float(v) for k, v in emp_report["dkl_dn_vis"].items()}
@@ -301,6 +308,8 @@ def build_empirical_kl_sensitivities(
                 new_opts.append(QuantOption(o.type_name, o.type_id, o.bpw, o.n_bytes, te, ve))
         else:
             for o in it.options:
+                if l_idx >= min_iq2_from_layer and o.type_name in ("IQ1_S", "IQ1_M"):
+                    continue
                 te = (dkl_gu_t[l_idx] * alpha_t[o.type_name]) / n_passes
                 ve = (dkl_gu_v[l_idx] * alpha_v[o.type_name] * vis_scale) / n_passes
                 new_opts.append(QuantOption(o.type_name, o.type_id, o.bpw, o.n_bytes, te, ve))
@@ -322,9 +331,11 @@ def build_empirical_kl_sensitivities(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Ultra-low-cost CPU High-RAM Step C v4 GGUF builder")
     parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
-    parser.add_argument("--v3-prefix", default="phase25_v4")
+    parser.add_argument("--v3-prefix", default="phase25_v5")
     parser.add_argument("--emp-kl-json", type=str, default="")
     parser.add_argument("--vision-alpha", type=float, default=0.10)
+    parser.add_argument("--min-iq2-from-layer", type=int, default=5)
+    parser.add_argument("--q2-scale-boost", type=float, default=1.055)
     parser.add_argument("--swiglu-gain", type=float, default=0.30)
     parser.add_argument("--outlier-gamma", type=float, default=0.35)
     parser.add_argument("--non-moe-rules-file", type=str, required=True)
@@ -385,8 +396,9 @@ def main() -> None:
         oa_items, oa_diag = build_empirical_kl_sensitivities(
             sens_items=sens_items,
             emp_report=emp_raw,
+            min_iq2_from_layer=args.min_iq2_from_layer,
         )
-        alloc_method = "empirical_single_tensor_kl_v4_rich_imatrix_q2_0"
+        alloc_method = "empirical_single_tensor_kl_v5_iq2_floor_var_q2_0"
         log(f"Loaded exact 24-layer A100 empirical KL profile from {args.emp_kl_json} (vision_alpha={args.vision_alpha})")
     else:
         oa_items, oa_diag = build_calibrated_outlier_sensitivities(
@@ -462,7 +474,8 @@ def main() -> None:
         alloc=alloc_26,
         non_moe_rules=non_moe_rules,
         out_gguf=la_26_base,
-        rules_file=work_root / "rules_v3_2.6bpw.txt",
+        rules_file=work_root / "rules_v5_2.6bpw.txt",
+        q2_scale_boost=args.q2_scale_boost,
     )
     if not args.skip_upload:
         log("Uploading LA-Quant-2.6bpw-base.gguf + phase25_allocations.json to HF staging...")
@@ -489,7 +502,8 @@ def main() -> None:
             alloc=alloc_24,
             non_moe_rules=non_moe_rules,
             out_gguf=la_24_base,
-            rules_file=work_root / "rules_v3_2.4bpw.txt",
+            rules_file=work_root / "rules_v5_2.4bpw.txt",
+            q2_scale_boost=args.q2_scale_boost,
         )
         if not args.skip_upload:
             log("Uploading LA-Quant-2.4bpw-base.gguf to HF staging...")
