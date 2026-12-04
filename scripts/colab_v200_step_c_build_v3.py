@@ -336,6 +336,16 @@ def main() -> None:
     if base_auto_gguf.exists():
         base_auto_gguf.unlink()
 
+    # Incremental checkpoint: upload base GGUFs & allocation report BEFORE Gate 2 eval
+    if not args.skip_upload:
+        log(f"Checkpointing v3 base GGUFs & allocations -> {args.staging_repo}/{args.v3_prefix}...")
+        api.upload_folder(
+            folder_path=str(v3_dir),
+            repo_id=args.staging_repo,
+            path_in_repo=args.v3_prefix,
+            commit_message="feat(v200): checkpoint v3 rich-imatrix outlier-aware LA-Quant base GGUFs & allocations",
+        )
+
     # 6. Full 92-item Gate 2 paired KLD evaluation on GPU (100% GPU-resident `_FrozenGGUFExperts`)
     eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
     prev_p25 = json.loads(prev_p25_json.read_text(encoding="utf-8"))
@@ -397,12 +407,12 @@ def main() -> None:
     )
 
     if not args.skip_upload:
-        log(f"Uploading {v3_dir} -> {args.staging_repo}/{args.v3_prefix}...")
-        api.upload_folder(
-            folder_path=str(v3_dir),
+        log(f"Uploading {g2_path.name} -> {args.staging_repo}/{args.v3_prefix}/phase25_ood_kld_report.json...")
+        api.upload_file(
+            path_or_fileobj=str(g2_path),
+            path_in_repo=f"{args.v3_prefix}/phase25_ood_kld_report.json",
             repo_id=args.staging_repo,
-            path_in_repo=args.v3_prefix,
-            commit_message="feat(v200): upload v3 rich-imatrix outlier-aware base GGUFs & verified Gate 2 KLD report",
+            commit_message="feat(v200): upload v3 rich-imatrix outlier-aware verified Gate 2 KLD report",
         )
     log(f"=== STEP C v3 BUILD & GATE 2 COMPLETE in {(time.monotonic() - t_start) / 60:.1f} min ===")
     log(json.dumps(paired_base, indent=2))
