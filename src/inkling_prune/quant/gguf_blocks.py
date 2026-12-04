@@ -973,6 +973,7 @@ def quantize_q2_0_signed_4level(
     importance: torch.Tensor | None = None,
     n_iters: int = 5,
     chunk_blocks: int = 65536,
+    scale_boost: float = 1.0,
 ) -> np.ndarray:
     """Imatrix-weighted MSE-optimal signed 4-level `Q2_0` quantizer (`type_id=42`, 18 B/block).
 
@@ -1041,6 +1042,17 @@ def quantize_q2_0_signed_4level(
                 best_d = torch.where(better, d_f16.squeeze(-1), best_d)
                 best_q = torch.where(better.unsqueeze(-1), (q_final + 1.0).to(torch.int32), best_q)
 
+        if scale_boost != 1.0:
+            d_boost = (best_d * scale_boost).half().float().unsqueeze(-1)
+            safe_db = torch.where(d_boost.abs() > 1e-8, d_boost, torch.ones_like(d_boost))
+            q_boost = torch.where(
+                d_boost.abs() > 1e-8,
+                torch.round(x / safe_db).clamp(-1.0, 2.0),
+                torch.zeros_like(x),
+            )
+            best_d = d_boost.squeeze(-1)
+            best_q = (q_boost + 1.0).to(torch.int32)
+
         # Pack (d_fp16[2], qs[16]) matching ggml block_q2_0 layout
         d_u8 = best_d.detach().cpu().numpy().astype(np.float16).reshape(-1, 1).view(np.uint8)
         q4 = best_q.reshape(-1, 16, 4).to(torch.uint8)
@@ -1093,6 +1105,7 @@ def upgrade_q2_0_tensors_in_gguf(
     n_iters: int = 5,
     min_cosine: float = 0.88,
     imatrix_reg: float = 0.05,
+    scale_boost: float = 1.0,
 ) -> dict[str, Any]:
     """Re-quantize every `Q2_0` tensor in `target_gguf` using imatrix-weighted signed 4-level `Q2_0`.
 
@@ -1155,7 +1168,9 @@ def upgrade_q2_0_tensors_in_gguf(
                 else:
                     imp_t = imp_in
 
-            q_blocks = quantize_q2_0_signed_4level(w_raw, importance=imp_t, n_iters=n_iters)
+            q_blocks = quantize_q2_0_signed_4level(
+                w_raw, importance=imp_t, n_iters=n_iters, scale_boost=scale_boost
+            )
             raw_bytes = q_blocks.tobytes()
             if len(raw_bytes) != tgt_info.n_bytes:
                 raise ValueError(
