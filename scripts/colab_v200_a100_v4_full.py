@@ -365,6 +365,8 @@ def main() -> None:
     parser.add_argument("--micro-batch-size", type=int, default=4)
     parser.add_argument("--eval-every", type=int, default=15)
     parser.add_argument("--smoke-steps", type=int, default=10)
+    parser.add_argument("--vision-alpha", type=float, default=0.10)
+    parser.add_argument("--emp-kl-json", type=str, default="")
     parser.add_argument("--non-moe-rules-file", type=str, default="")
     parser.add_argument("--skip-upload", action="store_true")
     args = parser.parse_args()
@@ -437,57 +439,125 @@ def main() -> None:
     dec = build_v200_decontaminator([x["prompt"] for x in ood_replies])
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
 
-    # 2. Load GPU-resident lossless teacher ONCE -> run exact empirical ΔKL profiling AND cache 300K train tokens!
+    # 2. Reuse pre-staged train cache (v4 or phase25_staging) & empirical KL profile if provided
     train_cache_path = WORK_ROOT / f"teacher_train_cache_{args.tokens}_k64.pt"
     if not train_cache_path.exists():
-        try:
-            dl_tc = hf_hub_download(
-                repo_id=args.staging_repo,
-                filename=f"{args.v4_prefix}/{train_cache_path.name}",
-                local_dir=str(p2_dir),
-            )
-            shutil.copy2(dl_tc, train_cache_path)
-            log(f"Reused staged {train_cache_path.name} ({train_cache_path.stat().st_size / 1e6:.1f} MB)")
-        except Exception:
-            pass
+        for hf_rel in (
+            f"{args.v4_prefix}/{train_cache_path.name}",
+            f"phase25_staging/{train_cache_path.name}",
+        ):
+            try:
+                dl_tc = hf_hub_download(
+                    repo_id=args.staging_repo,
+                    filename=hf_rel,
+                    local_dir=str(p2_dir),
+                )
+                shutil.copy2(dl_tc, train_cache_path)
+                log(f"Reused staged {hf_rel} ({train_cache_path.stat().st_size / 1e6:.1f} MB)")
+                break
+            except Exception:
+                pass
 
-    teacher = _load_gpu_resident_l4_teacher(base_auto_gguf, eval_cache)
-    emp_items, emp_report = profile_empirical_single_tensor_kl(
-        teacher=teacher,
-        base_auto_gguf=base_auto_gguf,
-        rich_imatrix=rich_imatrix,
-        unsloth_gguf=unsloth_gguf,
-        eval_cache=eval_cache,
-        sens_items=sens_items,
-    )
-
-    if not train_cache_path.exists():
-        t_tc = time.monotonic()
-        log(f"Caching {args.tokens:,} 13-gram-decontaminated multimodal training tokens on GPU-resident lossless teacher...")
-        train_items = build_tuning_corpus(
-            processor,
-            dec,
-            WORK_ROOT / "tune_images",
-            target_tokens=args.tokens,
-            seq_len=512,
-            vision_ratio=0.06,
-        )
-        train_cache = cache_training_teacher_logprobs(teacher, train_items, top_k=64, batch_size=4)
-        torch.save(train_cache, train_cache_path)
-        log(f"Cached {len(train_cache)} seqs ({train_cache_path.stat().st_size / 1e6:.1f} MB) in {time.monotonic() - t_tc:.1f}s")
-        if not args.skip_upload:
-            api.upload_file(
-                path_or_fileobj=str(train_cache_path),
-                path_in_repo=f"{args.v4_prefix}/{train_cache_path.name}",
-                repo_id=args.staging_repo,
-                commit_message=f"chore(v200): checkpoint A100 Phase 3 teacher train cache ({args.tokens} tokens)",
+    if args.emp_kl_json and Path(args.emp_kl_json).exists():
+        emp_report = json.loads(Path(args.emp_kl_json).read_text(encoding="utf-8"))
+        dkl_dn_t = {int(k): float(v) for k, v in emp_report["dkl_dn_text"].items()}
+        dkl_dn_v = {int(k): float(v) for k, v in emp_report["dkl_dn_vis"].items()}
+        dkl_gu_q2_t = {int(k): float(v) for k, v in emp_report["dkl_gu_q2_text"].items()}
+        dkl_gu_q2_v = {int(k): float(v) for k, v in emp_report["dkl_gu_q2_vis"].items()}
+        alpha_t = {str(k): float(v) for k, v in emp_report["alpha_text"].items()}
+        alpha_v = {str(k): float(v) for k, v in emp_report["alpha_vision"].items()}
+        sum_t = sum(dkl_dn_t.values()) + sum(dkl_gu_q2_t.values())
+        sum_v = sum(dkl_dn_v.values()) + sum(dkl_gu_q2_v.values())
+        vis_scale = sum_t / max(sum_v, 1e-12)
+        emp_report["vis_norm_scale"] = round(vis_scale, 5)
+        emp_items = []
+        for it in sens_items:
+            l_idx = it.layer_idx
+            n_passes = 3.0 if 6 <= l_idx <= 17 else 1.0
+            new_opts: list[QuantOption] = []
+            if it.category == "ffn_down_exps":
+                for o in it.options:
+                    if o.type_name == "Q2_0":
+                        te, ve = dkl_dn_t[l_idx] / n_passes, (dkl_dn_v[l_idx] * vis_scale) / n_passes
+                    elif o.type_name == "NVFP4":
+                        te, ve = 0.0, 0.0
+                    else:
+                        te = (0.045 * dkl_dn_t[l_idx]) / n_passes
+                        ve = (0.045 * dkl_dn_v[l_idx] * vis_scale) / n_passes
+                    new_opts.append(QuantOption(o.type_name, o.type_id, o.bpw, o.n_bytes, te, ve))
+            else:
+                for o in it.options:
+                    te = (dkl_gu_q2_t[l_idx] * alpha_t[o.type_name]) / n_passes
+                    ve = (dkl_gu_q2_v[l_idx] * alpha_v[o.type_name] * vis_scale) / n_passes
+                    new_opts.append(QuantOption(o.type_name, o.type_id, o.bpw, o.n_bytes, te, ve))
+            emp_items.append(
+                TensorSensitivity(
+                    name=it.name,
+                    layer_idx=l_idx,
+                    region=it.region,
+                    category=it.category,
+                    n_elements=it.n_elements,
+                    pass_energies=it.pass_energies,
+                    loop_multiplier=n_passes,
+                    options=tuple(new_opts),
+                )
             )
+        log(f"Loaded pre-measured 24-layer A100 empirical KL profile from {args.emp_kl_json}")
+        if not train_cache_path.exists():
+            teacher = _load_gpu_resident_l4_teacher(base_auto_gguf, eval_cache)
+            t_tc = time.monotonic()
+            train_items = build_tuning_corpus(
+                processor,
+                dec,
+                WORK_ROOT / "tune_images",
+                target_tokens=args.tokens,
+                seq_len=512,
+                vision_ratio=0.06,
+            )
+            train_cache = cache_training_teacher_logprobs(teacher, train_items, top_k=64, batch_size=4)
+            torch.save(train_cache, train_cache_path)
+            log(f"Cached {len(train_cache)} seqs ({train_cache_path.stat().st_size / 1e6:.1f} MB) in {time.monotonic() - t_tc:.1f}s")
+            del teacher
+            gc.collect()
+            torch.cuda.empty_cache()
+        else:
+            train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
     else:
-        train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
-
-    del teacher
-    gc.collect()
-    torch.cuda.empty_cache()
+        teacher = _load_gpu_resident_l4_teacher(base_auto_gguf, eval_cache)
+        emp_items, emp_report = profile_empirical_single_tensor_kl(
+            teacher=teacher,
+            base_auto_gguf=base_auto_gguf,
+            rich_imatrix=rich_imatrix,
+            unsloth_gguf=unsloth_gguf,
+            eval_cache=eval_cache,
+            sens_items=sens_items,
+        )
+        if not train_cache_path.exists():
+            t_tc = time.monotonic()
+            log(f"Caching {args.tokens:,} 13-gram-decontaminated multimodal training tokens on GPU-resident lossless teacher...")
+            train_items = build_tuning_corpus(
+                processor,
+                dec,
+                WORK_ROOT / "tune_images",
+                target_tokens=args.tokens,
+                seq_len=512,
+                vision_ratio=0.06,
+            )
+            train_cache = cache_training_teacher_logprobs(teacher, train_items, top_k=64, batch_size=4)
+            torch.save(train_cache, train_cache_path)
+            log(f"Cached {len(train_cache)} seqs ({train_cache_path.stat().st_size / 1e6:.1f} MB) in {time.monotonic() - t_tc:.1f}s")
+            if not args.skip_upload:
+                api.upload_file(
+                    path_or_fileobj=str(train_cache_path),
+                    path_in_repo=f"{args.v4_prefix}/{train_cache_path.name}",
+                    repo_id=args.staging_repo,
+                    commit_message=f"chore(v200): checkpoint A100 Phase 3 teacher train cache ({args.tokens} tokens)",
+                )
+        else:
+            train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
+        del teacher
+        gc.collect()
+        torch.cuda.empty_cache()
 
     # 3. Solve exact MCKP from empirical ΔKL measurements
     total_params = 26_070_000_000
@@ -498,7 +568,7 @@ def main() -> None:
         total_params=total_params,
         loop_aware=True,
         vision_aware=True,
-        vision_alpha=0.25,
+        vision_alpha=args.vision_alpha,
     )
     alloc_24 = solve_mckp(
         emp_items,
@@ -507,7 +577,7 @@ def main() -> None:
         total_params=total_params,
         loop_aware=True,
         vision_aware=True,
-        vision_alpha=0.25,
+        vision_alpha=args.vision_alpha,
     )
     alloc_agn = solve_mckp(
         emp_items,
@@ -516,7 +586,7 @@ def main() -> None:
         total_params=total_params,
         loop_aware=False,
         vision_aware=True,
-        vision_alpha=0.25,
+        vision_alpha=args.vision_alpha,
     )
     nv26 = [l_idx for l_idx in range(24) if alloc_26.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"]
     nv24 = [l_idx for l_idx in range(24) if alloc_24.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"]
