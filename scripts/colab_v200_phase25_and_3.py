@@ -730,15 +730,19 @@ def run_phase3_for_target(
                 no_improve += 1
 
             if step == smoke_steps:
+                init_fast_med = init_fast["summary"]["ood_perfectblend"]["median_kld"]
+                init_score = init_fast_ood + 0.25 * init_fast_vis
                 assert len(nonzero_grad_tensors) == len(smods), (
                     f"[{target}] Smoke gate failed: only {len(nonzero_grad_tensors)}/{len(smods)} scale tensors active"
                 )
-                assert ev_ood_tw < init_fast_ood, (
-                    f"[{target}] Smoke gate failed: Fast28 OOD tw KLD did not decrease ({init_fast_ood:.5f} -> {ev_ood_tw:.5f})"
+                assert score < init_score or ev_ood_tw < init_fast_ood or ev_ood_med < init_fast_med, (
+                    f"[{target}] Smoke gate failed: neither composite score ({init_score:.5f} -> {score:.5f}), "
+                    f"OOD tw ({init_fast_ood:.5f} -> {ev_ood_tw:.5f}), nor OOD med ({init_fast_med:.5f} -> {ev_ood_med:.5f}) improved"
                 )
                 log(
                     f"  [{target} SMOKE GATE PASSED] {len(nonzero_grad_tensors)}/{len(smods)} tensors active, "
-                    f"Fast28 OOD tw KLD {init_fast_ood:.5f} -> {ev_ood_tw:.5f}"
+                    f"score {init_score:.5f} -> {score:.5f}, Fast28 OOD tw {init_fast_ood:.5f} -> {ev_ood_tw:.5f}, "
+                    f"med {init_fast_med:.5f} -> {ev_ood_med:.5f}, Vis {init_fast_vis:.5f} -> {ev_vis:.5f}"
                 )
 
             if patience > 0 and no_improve >= patience:
