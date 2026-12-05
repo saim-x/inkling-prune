@@ -537,6 +537,7 @@ def run_phase3_for_target(
     eval_every: int = 20,
     smoke_steps: int = 20,
     patience: int = 4,
+    max_train_minutes: float | None = None,
     skip_upload: bool = False,
 ) -> dict[str, Any]:
     """Run differentiable block-scale KL tuning for one target (`2.6bpw` or `2.4bpw`) and verify from disk."""
@@ -583,7 +584,23 @@ def run_phase3_for_target(
         log(f"[{target}] Reusing full 92-item Gate 2 eval for Step 0 baseline.")
     else:
         init_eval = evaluate_model_on_teacher_cache(student, eval_cache, label=f"{target}_step0")
-    init_fast = evaluate_model_on_teacher_cache(student, fast_eval_cache, label=f"{target}_fast0")
+
+    # Derive Step 0 Fast28 metrics directly from full 92-item per_item results (0.0s, saves ~85s GPU!)
+    fast_ids = {x["id"] for x in fast_eval_cache}
+    fast_by_dom: dict[str, list[dict[str, Any]]] = {}
+    for item_id, rec in init_eval["per_item"].items():
+        if item_id in fast_ids:
+            fast_by_dom.setdefault(rec["domain"], []).append(rec)
+    if all(d in fast_by_dom and fast_by_dom[d] for d in ("ood_perfectblend", "vision_ui", "heldout_code")):
+        init_fast_summary: dict[str, Any] = {}
+        for dom, recs in fast_by_dom.items():
+            tot_tok = sum(int(r["n_tokens"]) for r in recs)
+            tw = sum(float(r["kld"]) * int(r["n_tokens"]) for r in recs) / max(1, tot_tok)
+            med = float(np.median([float(r["kld"]) for r in recs]))
+            init_fast_summary[dom] = {"token_weighted_kld": tw, "median_kld": med}
+        init_fast = {"summary": init_fast_summary}
+    else:
+        init_fast = evaluate_model_on_teacher_cache(student, fast_eval_cache, label=f"{target}_fast0")
     init_ood_tw = init_eval["summary"]["ood_perfectblend"]["token_weighted_kld"]
     init_ood_med = init_eval["summary"]["ood_perfectblend"]["median_kld"]
     init_vis = init_eval["summary"]["vision_ui"]["token_weighted_kld"]
@@ -698,7 +715,13 @@ def run_phase3_for_target(
                 f"peak_vram={peak_gib:.2f} GiB | grads={len(nonzero_grad_tensors)}/{len(smods)}"
             )
 
-        if step in (smoke_steps, total_steps) or step % eval_every == 0:
+        hit_time_cap = (
+            max_train_minutes is not None
+            and max_train_minutes > 0.0
+            and step >= smoke_steps
+            and (time.monotonic() - t_train) >= max_train_minutes * 60.0
+        )
+        if step in (smoke_steps, total_steps) or step % eval_every == 0 or hit_time_cap:
             ev = evaluate_model_on_teacher_cache(student, fast_eval_cache, label=f"{target}_step{step}")
             ev_ood_tw = ev["summary"]["ood_perfectblend"]["token_weighted_kld"]
             ev_ood_med = ev["summary"]["ood_perfectblend"]["median_kld"]
@@ -744,6 +767,13 @@ def run_phase3_for_target(
                     f"score {init_score:.5f} -> {score:.5f}, Fast28 OOD tw {init_fast_ood:.5f} -> {ev_ood_tw:.5f}, "
                     f"med {init_fast_med:.5f} -> {ev_ood_med:.5f}, Vis {init_fast_vis:.5f} -> {ev_vis:.5f}"
                 )
+
+            if hit_time_cap:
+                log(
+                    f"[{target}] Reached soft training cap ({max_train_minutes:.1f} min) at step {step}/{total_steps}; "
+                    f"proceeding cleanly to GGUF export, disk-verify, sanity, and HF upload."
+                )
+                break
 
             if patience > 0 and no_improve >= patience:
                 log(f"[{target}] Early stopping on OOD plateau after {no_improve} evals without improvement.")
