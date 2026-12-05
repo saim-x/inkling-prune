@@ -592,11 +592,13 @@ def run_phase3_for_target(
         if item_id in fast_ids:
             fast_by_dom.setdefault(rec["domain"], []).append(rec)
     if all(d in fast_by_dom and fast_by_dom[d] for d in ("ood_perfectblend", "vision_ui", "heldout_code")):
+        import statistics
+
         init_fast_summary: dict[str, Any] = {}
         for dom, recs in fast_by_dom.items():
             tot_tok = sum(int(r["n_tokens"]) for r in recs)
             tw = sum(float(r["kld"]) * int(r["n_tokens"]) for r in recs) / max(1, tot_tok)
-            med = float(np.median([float(r["kld"]) for r in recs]))
+            med = float(statistics.median([float(r["kld"]) for r in recs]))
             init_fast_summary[dom] = {"token_weighted_kld": tw, "median_kld": med}
         init_fast = {"summary": init_fast_summary}
     else:
