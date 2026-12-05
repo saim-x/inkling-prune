@@ -299,6 +299,7 @@ def main() -> None:
                 eval_every=args.eval_every,
                 smoke_steps=args.smoke_steps,
                 patience=3,
+                max_train_minutes=args.max_train_minutes,
                 skip_upload=args.skip_upload,
             )
         except Exception as exc:
