@@ -115,6 +115,7 @@ def main() -> None:
     parser.add_argument("--micro-batch-size", type=int, default=4)
     parser.add_argument("--eval-every", type=int, default=10)
     parser.add_argument("--smoke-steps", type=int, default=10)
+    parser.add_argument("--max-train-minutes", type=float, default=None)
     parser.add_argument("--max-minutes-for-24", type=float, default=60.0)
     parser.add_argument("--skip-upload", action="store_true")
     args = parser.parse_args()
@@ -267,6 +268,7 @@ def main() -> None:
         eval_every=args.eval_every,
         smoke_steps=args.smoke_steps,
         patience=3,
+        max_train_minutes=args.max_train_minutes,
         skip_upload=args.skip_upload,
     )
 
