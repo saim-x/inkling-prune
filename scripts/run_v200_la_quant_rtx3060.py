@@ -36,6 +36,7 @@ from scripts.run_v110_local_coding_eval import (
     eval_tool_calling_100,
 )
 from scripts.run_v200_ora_baseline_rtx3060 import (
+    LOG_DIR,
     V200_RESULTS,
     _run_bench_depths_safe,
     _run_server_dspark_and_vision,
@@ -65,7 +66,7 @@ def _run_coding_suite(
     *,
     n_parallel: int = 2,
 ) -> None:
-    coding = rec.setdefault("coding_eval", {})
+    coding = rec.setdefault("coding_and_tool", {})
     if all(
         k in coding
         for k in (
@@ -78,15 +79,24 @@ def _run_coding_suite(
         log(f"[{tag}] Coding suite already complete; skipping.")
         return
 
-    ds_he = _load_hf_split_rows("openai/openai_humaneval", None, "test")
-    ds_mb = _load_hf_split_rows("google-research-datasets/mbpp", "sanitized", "test")[:100]
-    ds_g = _load_hf_split_rows("openai/gsm8k", "main", "test")[:60]
+    ds_he = _load_hf_split_rows(
+        "openai/openai_humaneval", "openai_humaneval", "test", 164, "humaneval_164"
+    )
+    ds_mb = _load_hf_split_rows(
+        "google-research-datasets/mbpp", "sanitized", "test", 100, "mbpp_sanitized_100"
+    )
+    ds_g = _load_hf_split_rows("openai/gsm8k", "main", "test", 60, "gsm8k_60")
 
-    proc, fh, base_url = _start_local_server(
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    port = 8094
+    base_url = f"http://127.0.0.1:{port}"
+    ctx_sz = 4096 * n_parallel
+    proc, fh = _start_local_server(
         model_gguf,
-        tag=f"v200_{tag}_coding",
-        ctx_size=8192,
+        LOG_DIR / f"v200_coding_{tag}.log",
+        port=port,
         n_parallel=n_parallel,
+        ctx_size=ctx_sz,
     )
     try:
         if "humaneval_164_direct_effort0" not in coding:
