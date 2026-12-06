@@ -126,7 +126,11 @@ def main() -> None:
         os.environ["HF_TOKEN"] = Path("/content/.hf_token").read_text(encoding="utf-8").strip()
     assert torch.cuda.is_available(), "CUDA NOT AVAILABLE!"
     props = torch.cuda.get_device_properties(0)
-    log(f"Running Fast Phase 3 on {props.name} ({props.total_memory / 1e9:.1f} GB VRAM)")
+    eff_mbs = 1 if props.total_memory < 26_000_000_000 else args.micro_batch_size
+    log(
+        f"Running Fast Phase 3 on {props.name} ({props.total_memory / 1e9:.1f} GB VRAM, "
+        f"micro_batch_size={eff_mbs})"
+    )
 
     llama_bin_dir = _setup_llama_cli_fast(WORK_ROOT / "toolchain")
     os.environ["LD_LIBRARY_PATH"] = (
@@ -232,7 +236,7 @@ def main() -> None:
         v3_g2_json.write_text(
             json.dumps(
                 {
-                    "allocation_method": "outlier_aware_loop_jacobian_v3_rich_imatrix_q2_0",
+                    "allocation_method": f"la_quant_{args.v3_prefix}",
                     "elapsed_s": round(time.monotonic() - t_start, 1),
                     "summary_by_model": {k: v["summary"] for k, v in eval_results.items()},
                     "paired_comparisons": paired_base,
@@ -264,7 +268,7 @@ def main() -> None:
         lr=args.lr,
         scale_anchor_wd=args.scale_anchor_wd,
         grad_accum=args.grad_accum,
-        micro_batch_size=args.micro_batch_size,
+        micro_batch_size=eff_mbs,
         eval_every=args.eval_every,
         smoke_steps=args.smoke_steps,
         patience=3,
