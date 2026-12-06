@@ -160,16 +160,32 @@ def plot_paired_ood_kld(
         hist = p3.get("eval_history", [])
         steps = [h["step"] for h in hist]
         ood_tw = [h.get("ood_tw_kld", h.get("ood_kld", 0.0)) for h in hist]
-        axes[2].plot(steps, ood_tw, marker="o", linewidth=2.2, color="#059669", label="LA-Quant-2.6bpw OOD KLD")
-        u_tw = p25["summary_by_model"]["unsloth_ud_iq2_xxs"]["ood_perfectblend"].get("token_weighted_kld")
-        o_tw = p25["summary_by_model"]["ora_2.6bpw"]["ood_perfectblend"].get("token_weighted_kld")
-        if u_tw is not None:
-            axes[2].axhline(u_tw, linestyle="--", color="#2563eb", linewidth=1.3, label=f"Unsloth ({u_tw:.4f})")
-        if o_tw is not None:
-            axes[2].axhline(o_tw, linestyle=":", color="#d97706", linewidth=1.5, label=f"Ora 2.6 ({o_tw:.4f})")
+        axes[2].plot(steps, ood_tw, marker="o", linewidth=2.2, color="#059669", label="2.6bpw Val-20 OOD KLD")
+        best_step = p3.get("best_step")
+        if best_step in steps:
+            b_idx = steps.index(best_step)
+            axes[2].scatter([best_step], [ood_tw[b_idx]], s=90, color="#047857", zorder=6, label=f"Best ckpt (step {best_step})")
+        init_ev = p3.get("initial_eval", {})
+        disk_ev = p3.get("disk_verified_eval", {})
+        if init_ev and disk_ev:
+            summary_txt = (
+                "Full 92-item disk-verified:\n"
+                f"OOD-64: {init_ev['ood_perfectblend']['token_weighted_kld']:.4f} → {disk_ev['ood_perfectblend']['token_weighted_kld']:.4f}\n"
+                f"Vis-12:  {init_ev['vision_ui']['token_weighted_kld']:.3f} → {disk_ev['vision_ui']['token_weighted_kld']:.3f}\n"
+                f"Code-16: {init_ev['heldout_code']['token_weighted_kld']:.4f} → {disk_ev['heldout_code']['token_weighted_kld']:.4f}"
+            )
+            axes[2].text(
+                0.04,
+                0.06,
+                summary_txt,
+                transform=axes[2].transAxes,
+                fontsize=7.8,
+                family="monospace",
+                bbox={"boxstyle": "round,pad=0.35", "facecolor": "#f8fafc", "edgecolor": "#cbd5e1"},
+            )
         axes[2].set_xlabel("Phase 3 Distillation Step")
-        axes[2].set_ylabel("Held-Out OOD Token-Weighted KLD (↓)")
-        axes[2].set_title("Block-Scale KL Distillation Trajectory", fontsize=10, fontweight="bold")
+        axes[2].set_ylabel("Val-20 OOD Token-Weighted KLD (↓)")
+        axes[2].set_title("Phase 3 Block-Scale Distillation (Val-20)", fontsize=10, fontweight="bold")
         axes[2].grid(alpha=0.28)
         axes[2].legend(loc="upper right", fontsize=8.2)
     elif alloc_json is not None and alloc_json.exists():
@@ -208,18 +224,20 @@ def plot_unified_pareto(
 
     pts: list[dict[str, Any]] = []
     # v1.1.0 baselines
-    for key, lbl, col in (
-        ("unpruned_128e_UD_Q4_K_XL", "128E UD-Q4_K_XL\n(17.63 GB, ref)", "#64748b"),
-        ("unpruned_128e_UD_IQ2_XXS", "Unsloth UD-IQ2_XXS\n(8.49 GB)", "#2563eb"),
-        ("la_reap_64e_coder_IQ4_XS", "v1.1 LA-REAP-64E-Coder\n(IQ4_XS, 8.21 GB)", "#7c3aed"),
-        ("la_reap_64e_general_IQ4_XS", "v1.0 LA-REAP-64E\n(IQ4_XS, 8.21 GB)", "#94a3b8"),
+    for key, base_lbl, col in (
+        ("unpruned_128e_UD_Q4_K_XL", "128E UD-Q4_K_XL", "#64748b"),
+        ("unpruned_128e_UD_IQ2_XXS", "Unsloth UD-IQ2_XXS", "#2563eb"),
+        ("la_reap_64e_coder_IQ4_XS", "v1.1 LA-REAP-64E-Coder\n(IQ4_XS)", "#7c3aed"),
+        ("la_reap_64e_general_IQ4_XS", "v1.0 LA-REAP-64E\n(IQ4_XS)", "#94a3b8"),
     ):
         if key in h2h:
             m = h2h[key]
+            sz = float(m["size_gb"])
             pts.append(
                 {
-                    "label": lbl,
-                    "size_gb": float(m["size_gb"]),
+                    "id": key,
+                    "label": f"{base_lbl} ({sz:.2f} GB)",
+                    "size_gb": sz,
                     "he": float(m["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0
                     if "humaneval_164_direct_effort0" in m
                     else None,
@@ -233,10 +251,12 @@ def plot_unified_pareto(
     if "ora_2.6bpw" in ora:
         oc = ora["ora_2.6bpw"].get("coding_eval") or ora["ora_2.6bpw"].get("coding_and_tool")
         if oc:
+            sz = float(ora["ora_2.6bpw"]["size_gb"])
             pts.append(
                 {
-                    "label": "Ora 2.6bpw\n(8.45 GB)",
-                    "size_gb": float(ora["ora_2.6bpw"]["size_gb"]),
+                    "id": "ora_2.6bpw",
+                    "label": f"Ora 2.6bpw ({sz:.2f} GB)",
+                    "size_gb": sz,
                     "he": float(oc["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
                     "mbpp": float(oc["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
                     "color": "#d97706",
@@ -249,10 +269,12 @@ def plot_unified_pareto(
     ):
         if la_key in la and ("coding_eval" in la[la_key] or "coding_and_tool" in la[la_key]):
             lc = la[la_key].get("coding_eval") or la[la_key].get("coding_and_tool")
+            sz = float(la[la_key]["size_gb"])
             pts.append(
                 {
-                    "label": f"{la_lbl}\n({la[la_key]['size_gb']:.2f} GB)",
-                    "size_gb": float(la[la_key]["size_gb"]),
+                    "id": la_key,
+                    "label": f"{la_lbl}\n({sz:.2f} GB)",
+                    "size_gb": sz,
                     "he": float(lc["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
                     "mbpp": float(lc["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
                     "color": la_col,
@@ -260,12 +282,38 @@ def plot_unified_pareto(
                 }
             )
 
-    fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.2), dpi=180)
-    for ax, metric_key, title in (
-        (axes[0], "he", "HumanEval-164 Direct (effort=0) vs GGUF Size"),
-        (axes[1], "mbpp", "MBPP-100 Direct (effort=0) vs GGUF Size"),
+    # Explicit non-overlapping offsets (dx, dy, ha) per (metric, point_id)
+    offsets: dict[str, dict[str, tuple[int, int, str]]] = {
+        "he": {
+            "la_quant_2.4bpw": (12, -16, "left"),
+            "la_reap_64e_coder_IQ4_XS": (12, -8, "left"),
+            "la_reap_64e_general_IQ4_XS": (12, 4, "left"),
+            "la_quant_2.6bpw": (-16, -24, "right"),
+            "ora_2.6bpw": (-16, -2, "right"),
+            "unpruned_128e_UD_IQ2_XXS": (-14, 16, "right"),
+        },
+        "mbpp": {
+            "la_quant_2.4bpw": (12, -14, "left"),
+            "la_reap_64e_coder_IQ4_XS": (12, 4, "left"),
+            "la_quant_2.6bpw": (-14, 12, "right"),
+            "unpruned_128e_UD_IQ2_XXS": (-14, -14, "right"),
+            "ora_2.6bpw": (-14, -22, "right"),
+        },
+    }
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.6, 5.4), dpi=180)
+    for ax, metric_key, title, ylim in (
+        (axes[0], "he", "HumanEval-164 Direct (effort=0) vs GGUF Size", (12, 97)),
+        (axes[1], "mbpp", "MBPP-100 Direct (effort=0) vs GGUF Size", (42, 90)),
     ):
-        ax.axvline(8.5, linestyle="--", color="#ef4444", alpha=0.55, linewidth=1.2, label="RTX 3060 12 GB + mmproj + DSpark ceiling (~8.5 GB)")
+        ax.axvline(
+            8.5,
+            linestyle="--",
+            color="#ef4444",
+            alpha=0.55,
+            linewidth=1.2,
+            label="RTX 3060 12 GB + mmproj + DSpark ceiling (~8.5 GB)",
+        )
         for p in pts:
             if p.get(metric_key) is None:
                 continue
@@ -273,24 +321,30 @@ def plot_unified_pareto(
             ax.scatter(
                 p["size_gb"],
                 p[metric_key],
-                s=190 if is_star else 85,
+                s=200 if is_star else 88,
                 marker="*" if is_star else "o",
                 color=p["color"],
                 edgecolors="black" if is_star else "white",
                 linewidth=0.8,
                 zorder=5 if is_star else 3,
             )
+            dx, dy, ha = offsets.get(metric_key, {}).get(p["id"], (10, 6, "left"))
             ax.annotate(
-                f"{p['label']}\n({p[metric_key]:.1f}%)",
+                f"{p['label']} — {p[metric_key]:.1f}%",
                 (p["size_gb"], p[metric_key]),
                 textcoords="offset points",
-                xytext=(8, -6 if not is_star else 10),
-                fontsize=7.8,
+                xytext=(dx, dy),
+                ha=ha,
+                va="center",
+                fontsize=7.9,
                 fontweight="bold" if is_star else "normal",
+                arrowprops={"arrowstyle": "-", "color": "#94a3b8", "lw": 0.7, "shrinkA": 2, "shrinkB": 5},
             )
+        ax.set_xlim(7.68, 8.58)
+        ax.set_ylim(*ylim)
         ax.set_xlabel("GGUF Size on Disk (GB, decimal)")
         ax.set_ylabel("Pass@1 (%)")
-        ax.set_title(title, fontsize=10.5, fontweight="bold")
+        ax.set_title(title, fontsize=10.5, fontweight="bold", pad=10)
         ax.grid(alpha=0.28)
         ax.legend(loc="lower right", fontsize=8.0)
 
