@@ -578,3 +578,50 @@ def test_scale_anchor_loss_pulls_toward_identity() -> None:
     loss_pert.backward()
     assert mod.d_mult.grad is not None
     assert float(mod.d_mult.grad.mean().item()) > 0.0, "Positive perturbation must get positive gradient toward 1.0"
+
+
+def test_regularize_imatrix_gguf_shrinks_and_caps(tmp_path: Path) -> None:
+    """Empirical-Bayes imatrix regularization must shrink low-count MoE experts and cap ffn_down spikes."""
+    import gguf
+
+    from inkling_prune.quant.gguf_blocks import (
+        _read_unscaled_tensor_fp32,
+        regularize_imatrix_gguf,
+    )
+
+    src_path = tmp_path / "im_src.gguf"
+    dst_path = tmp_path / "im_reg.gguf"
+    writer = gguf.GGUFWriter(str(src_path), "imatrix")
+    writer.add_uint32("imatrix.chunk_count", 10)
+    writer.add_uint32("imatrix.chunk_size", 512)
+
+    # 2D attention entry (must remain untouched)
+    attn_s2 = np.full((16,), 500.0, dtype=np.float32)
+    attn_cnt = np.array([100.0], dtype=np.float32)
+    writer.add_tensor("blk.0.attn_q.weight.in_sum2", attn_s2)
+    writer.add_tensor("blk.0.attn_q.weight.counts", attn_cnt)
+
+    # 3D MoE ffn_down entry: expert 0 well-covered (cnt=5000, h=1.0), expert 1 rare (cnt=20, spike=1000.0)
+    dn_cnt = np.array([[5000.0], [20.0]], dtype=np.float32)
+    dn_h = np.ones((2, 16), dtype=np.float32)
+    dn_h[1, 0] = 1000.0
+    dn_s2 = (dn_h * dn_cnt).astype(np.float32)
+    writer.add_tensor("blk.0.ffn_down_exps.weight.in_sum2", dn_s2)
+    writer.add_tensor("blk.0.ffn_down_exps.weight.counts", dn_cnt)
+    writer.write_header_to_file()
+    writer.write_kv_data_to_file()
+    writer.write_tensors_to_file()
+    writer.close()
+
+    rep = regularize_imatrix_gguf(src_path, dst_path, prior_count=2000.0, ffn_down_mad_cap=5.0)
+    assert rep["regularized_moe_tensors"] == 1
+    assert rep["capped_ffn_down_tensors"] == 1
+
+    idx = index_gguf_file(dst_path)
+    attn_after = _read_unscaled_tensor_fp32(idx, "blk.0.attn_q.weight.in_sum2").numpy()
+    assert np.allclose(attn_after, attn_s2), "2D attention imatrix must remain untouched"
+
+    dn_s2_after = _read_unscaled_tensor_fp32(idx, "blk.0.ffn_down_exps.weight.in_sum2").numpy()
+    dn_h_after = dn_s2_after / dn_cnt
+    assert dn_h_after[1, 0] < 10.0, f"Expected rare-expert spike 1000.0 shrunk/capped, got {dn_h_after[1, 0]:.2f}"
+    assert abs(float(dn_h_after[0, 1]) - 1.0) < 0.05, "Well-covered expert non-spike channels must remain stable"
