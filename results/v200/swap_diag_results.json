@@ -1,0 +1,827 @@
+{
+  "gpu": "NVIDIA L4",
+  "tests": {
+    "A": {
+      "tag": "A: Pure LA-Quant v5",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.022598,
+          "median_kld": 0.022365,
+          "token_weighted_kld": 0.022598
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.786482,
+          "median_kld": 0.072487,
+          "token_weighted_kld": 0.093647
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.185889,
+          "median_kld": 1.167124,
+          "token_weighted_kld": 1.185612
+        }
+      },
+      "ood_33": 6.82405,
+      "per_item": {
+        "ood_33": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 2,
+          "kld": 6.82405,
+          "top1": 0.0
+        },
+        "ood_10": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 6,
+          "kld": 0.268727,
+          "top1": 0.66667
+        },
+        "ood_45": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 66,
+          "kld": 0.162419,
+          "top1": 0.90909
+        },
+        "ood_04": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 114,
+          "kld": 0.286962,
+          "top1": 0.84211
+        },
+        "ood_00": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.041263,
+          "top1": 0.96109
+        },
+        "ood_01": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 191,
+          "kld": 0.05957,
+          "top1": 0.93717
+        },
+        "ood_02": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 141,
+          "kld": 0.044764,
+          "top1": 0.95035
+        },
+        "ood_03": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 126,
+          "kld": 0.054222,
+          "top1": 0.96032
+        },
+        "ood_05": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 127,
+          "kld": 0.037438,
+          "top1": 0.96063
+        },
+        "ood_06": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.085403,
+          "top1": 0.89883
+        },
+        "vision_ui_00": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 1.316413,
+          "top1": 0.6
+        },
+        "vision_ui_01": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.092894,
+          "top1": 0.61111
+        },
+        "vision_ui_02": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 1.094618,
+          "top1": 0.61429
+        },
+        "vision_ui_03": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.23963,
+          "top1": 0.59722
+        },
+        "heldout_code_00": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.025527,
+          "top1": 0.9707
+        },
+        "heldout_code_01": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.027575,
+          "top1": 0.9668
+        },
+        "heldout_code_02": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.018088,
+          "top1": 0.9707
+        },
+        "heldout_code_03": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.019203,
+          "top1": 0.97656
+        }
+      }
+    },
+    "C": {
+      "tag": "C: v5 + Un ffn_down map (8L swap)",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.02337,
+          "median_kld": 0.023574,
+          "token_weighted_kld": 0.02337
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.877125,
+          "median_kld": 0.07498,
+          "token_weighted_kld": 0.088148
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.249423,
+          "median_kld": 1.240881,
+          "token_weighted_kld": 1.24901
+        }
+      },
+      "ood_33": 7.927868,
+      "per_item": {
+        "ood_33": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 2,
+          "kld": 7.927868,
+          "top1": 0.0
+        },
+        "ood_10": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 6,
+          "kld": 0.168445,
+          "top1": 0.83333
+        },
+        "ood_45": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 66,
+          "kld": 0.114767,
+          "top1": 0.89394
+        },
+        "ood_04": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 114,
+          "kld": 0.242678,
+          "top1": 0.84211
+        },
+        "ood_00": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.036987,
+          "top1": 0.96498
+        },
+        "ood_01": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 191,
+          "kld": 0.056867,
+          "top1": 0.9267
+        },
+        "ood_02": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 141,
+          "kld": 0.037223,
+          "top1": 0.95745
+        },
+        "ood_03": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 126,
+          "kld": 0.05176,
+          "top1": 0.94444
+        },
+        "ood_05": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 127,
+          "kld": 0.041564,
+          "top1": 0.92913
+        },
+        "ood_06": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.093092,
+          "top1": 0.87549
+        },
+        "vision_ui_00": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 1.307848,
+          "top1": 0.58571
+        },
+        "vision_ui_01": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.208079,
+          "top1": 0.59722
+        },
+        "vision_ui_02": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 1.249581,
+          "top1": 0.6
+        },
+        "vision_ui_03": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.232182,
+          "top1": 0.59722
+        },
+        "heldout_code_00": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.026821,
+          "top1": 0.9668
+        },
+        "heldout_code_01": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.02906,
+          "top1": 0.95898
+        },
+        "heldout_code_02": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.020328,
+          "top1": 0.96875
+        },
+        "heldout_code_03": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.017271,
+          "top1": 0.97461
+        }
+      }
+    },
+    "D": {
+      "tag": "D: v5 + ALL 24 Un ffn_down",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.020176,
+          "median_kld": 0.018689,
+          "token_weighted_kld": 0.020176
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.702534,
+          "median_kld": 0.069228,
+          "token_weighted_kld": 0.080897
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.341124,
+          "median_kld": 1.340668,
+          "token_weighted_kld": 1.341131
+        }
+      },
+      "ood_33": 6.078609,
+      "per_item": {
+        "ood_33": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 2,
+          "kld": 6.078609,
+          "top1": 0.0
+        },
+        "ood_10": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 6,
+          "kld": 0.311404,
+          "top1": 0.66667
+        },
+        "ood_45": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 66,
+          "kld": 0.116573,
+          "top1": 0.92424
+        },
+        "ood_04": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 114,
+          "kld": 0.220978,
+          "top1": 0.85965
+        },
+        "ood_00": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.03786,
+          "top1": 0.96887
+        },
+        "ood_01": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 191,
+          "kld": 0.06194,
+          "top1": 0.91623
+        },
+        "ood_02": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 141,
+          "kld": 0.042725,
+          "top1": 0.96454
+        },
+        "ood_03": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 126,
+          "kld": 0.046006,
+          "top1": 0.93651
+        },
+        "ood_05": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 127,
+          "kld": 0.032728,
+          "top1": 0.94488
+        },
+        "ood_06": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.076517,
+          "top1": 0.90272
+        },
+        "vision_ui_00": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 1.339402,
+          "top1": 0.54286
+        },
+        "vision_ui_01": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.412224,
+          "top1": 0.56944
+        },
+        "vision_ui_02": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 1.341935,
+          "top1": 0.58571
+        },
+        "vision_ui_03": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.270936,
+          "top1": 0.54167
+        },
+        "heldout_code_00": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.020709,
+          "top1": 0.96875
+        },
+        "heldout_code_01": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.027156,
+          "top1": 0.96289
+        },
+        "heldout_code_02": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.016171,
+          "top1": 0.96875
+        },
+        "heldout_code_03": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.016668,
+          "top1": 0.97656
+        }
+      }
+    },
+    "E": {
+      "tag": "E: v5 + ALL 24 Un ffn_gate_up",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.0156,
+          "median_kld": 0.014151,
+          "token_weighted_kld": 0.0156
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.228848,
+          "median_kld": 0.043546,
+          "token_weighted_kld": 0.05062
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.036077,
+          "median_kld": 1.058109,
+          "token_weighted_kld": 1.036827
+        }
+      },
+      "ood_33": 1.797493,
+      "per_item": {
+        "ood_33": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 2,
+          "kld": 1.797493,
+          "top1": 0.5
+        },
+        "ood_10": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 6,
+          "kld": 0.06348,
+          "top1": 1.0
+        },
+        "ood_45": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 66,
+          "kld": 0.043394,
+          "top1": 0.93939
+        },
+        "ood_04": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 114,
+          "kld": 0.187978,
+          "top1": 0.83333
+        },
+        "ood_00": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.019623,
+          "top1": 0.96498
+        },
+        "ood_01": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 191,
+          "kld": 0.034617,
+          "top1": 0.94764
+        },
+        "ood_02": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 141,
+          "kld": 0.02482,
+          "top1": 0.97163
+        },
+        "ood_03": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 126,
+          "kld": 0.043697,
+          "top1": 0.96825
+        },
+        "ood_05": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 127,
+          "kld": 0.020299,
+          "top1": 0.9685
+        },
+        "ood_06": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.053075,
+          "top1": 0.92607
+        },
+        "vision_ui_00": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 1.031242,
+          "top1": 0.67143
+        },
+        "vision_ui_01": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.084976,
+          "top1": 0.65278
+        },
+        "vision_ui_02": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 0.934396,
+          "top1": 0.64286
+        },
+        "vision_ui_03": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.093693,
+          "top1": 0.59722
+        },
+        "heldout_code_00": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.014972,
+          "top1": 0.97656
+        },
+        "heldout_code_01": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.021781,
+          "top1": 0.97852
+        },
+        "heldout_code_02": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.012317,
+          "top1": 0.97266
+        },
+        "heldout_code_03": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.013331,
+          "top1": 0.97461
+        }
+      }
+    },
+    "F": {
+      "tag": "F: Pure Unsloth UD-IQ2_XXS",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.012001,
+          "median_kld": 0.010812,
+          "token_weighted_kld": 0.012001
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.267326,
+          "median_kld": 0.042822,
+          "token_weighted_kld": 0.045407
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 0.957793,
+          "median_kld": 0.977163,
+          "token_weighted_kld": 0.958588
+        }
+      },
+      "ood_33": 2.175434,
+      "per_item": {
+        "ood_33": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 2,
+          "kld": 2.175434,
+          "top1": 0.0
+        },
+        "ood_10": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 6,
+          "kld": 0.127089,
+          "top1": 0.83333
+        },
+        "ood_45": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 66,
+          "kld": 0.048457,
+          "top1": 0.92424
+        },
+        "ood_04": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 114,
+          "kld": 0.125656,
+          "top1": 0.90351
+        },
+        "ood_00": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.018285,
+          "top1": 0.96887
+        },
+        "ood_01": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 191,
+          "kld": 0.039122,
+          "top1": 0.93717
+        },
+        "ood_02": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 141,
+          "kld": 0.033722,
+          "top1": 0.96454
+        },
+        "ood_03": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 126,
+          "kld": 0.043182,
+          "top1": 0.95238
+        },
+        "ood_05": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 127,
+          "kld": 0.019857,
+          "top1": 0.97638
+        },
+        "ood_06": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.042462,
+          "top1": 0.92607
+        },
+        "vision_ui_00": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 0.981682,
+          "top1": 0.64286
+        },
+        "vision_ui_01": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 0.972645,
+          "top1": 0.66667
+        },
+        "vision_ui_02": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 0.820994,
+          "top1": 0.65714
+        },
+        "vision_ui_03": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.055851,
+          "top1": 0.68056
+        },
+        "heldout_code_00": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.010956,
+          "top1": 0.97656
+        },
+        "heldout_code_01": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.016657,
+          "top1": 0.97461
+        },
+        "heldout_code_02": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.010668,
+          "top1": 0.97266
+        },
+        "heldout_code_03": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.009723,
+          "top1": 0.9707
+        }
+      }
+    },
+    "B": {
+      "tag": "B: Unsloth non-MoE + v5 MoE",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.020509,
+          "median_kld": 0.020566,
+          "token_weighted_kld": 0.020509
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.61583,
+          "median_kld": 0.065131,
+          "token_weighted_kld": 0.083917
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.082726,
+          "median_kld": 1.107046,
+          "token_weighted_kld": 1.083068
+        }
+      },
+      "ood_33": 5.290138,
+      "per_item": {
+        "ood_33": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 2,
+          "kld": 5.290138,
+          "top1": 0.0
+        },
+        "ood_10": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 6,
+          "kld": 0.160426,
+          "top1": 0.83333
+        },
+        "ood_45": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 66,
+          "kld": 0.151931,
+          "top1": 0.89394
+        },
+        "ood_04": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 114,
+          "kld": 0.258408,
+          "top1": 0.81579
+        },
+        "ood_00": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.040221,
+          "top1": 0.9572
+        },
+        "ood_01": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 191,
+          "kld": 0.053821,
+          "top1": 0.9267
+        },
+        "ood_02": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 141,
+          "kld": 0.045716,
+          "top1": 0.95035
+        },
+        "ood_03": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 126,
+          "kld": 0.047221,
+          "top1": 0.96825
+        },
+        "ood_05": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 127,
+          "kld": 0.033977,
+          "top1": 0.96063
+        },
+        "ood_06": {
+          "domain": "ood_perfectblend",
+          "n_tokens": 257,
+          "kld": 0.076441,
+          "top1": 0.89883
+        },
+        "vision_ui_00": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 1.142179,
+          "top1": 0.61429
+        },
+        "vision_ui_01": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.110013,
+          "top1": 0.625
+        },
+        "vision_ui_02": {
+          "domain": "vision_ui",
+          "n_tokens": 70,
+          "kld": 0.974631,
+          "top1": 0.64286
+        },
+        "vision_ui_03": {
+          "domain": "vision_ui",
+          "n_tokens": 72,
+          "kld": 1.10408,
+          "top1": 0.65278
+        },
+        "heldout_code_00": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.023522,
+          "top1": 0.97266
+        },
+        "heldout_code_01": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.024253,
+          "top1": 0.96875
+        },
+        "heldout_code_02": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.016652,
+          "top1": 0.96875
+        },
+        "heldout_code_03": {
+          "domain": "heldout_code",
+          "n_tokens": 512,
+          "kld": 0.01761,
+          "top1": 0.9707
+        }
+      }
+    }
+  }
+}

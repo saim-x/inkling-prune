@@ -1,0 +1,113 @@
+{
+  "gpu": "NVIDIA L4",
+  "tests": {
+    "E4": {
+      "tag": "E4: v5 + RMS scale boost on gu L0..19",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.022548,
+          "median_kld": 0.022274,
+          "token_weighted_kld": 0.022548
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.815656,
+          "median_kld": 0.072645,
+          "token_weighted_kld": 0.090773
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.199155,
+          "median_kld": 1.204829,
+          "token_weighted_kld": 1.199235
+        }
+      },
+      "ood_33": 7.13955
+    },
+    "E1": {
+      "tag": "E1: v5 + Un gu on 11 SAME-TYPE layers",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.019676,
+          "median_kld": 0.019103,
+          "token_weighted_kld": 0.019676
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.340822,
+          "median_kld": 0.054032,
+          "token_weighted_kld": 0.06815
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.289753,
+          "median_kld": 1.256719,
+          "token_weighted_kld": 1.290566
+        }
+      },
+      "ood_33": 2.783505
+    },
+    "E2": {
+      "tag": "E2: v5 + Un gu on L16..23 (8 layers)",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.01945,
+          "median_kld": 0.018686,
+          "token_weighted_kld": 0.01945
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.740878,
+          "median_kld": 0.067286,
+          "token_weighted_kld": 0.07809
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.014003,
+          "median_kld": 1.013107,
+          "token_weighted_kld": 1.013991
+        }
+      },
+      "ood_33": 6.353559
+    },
+    "E3": {
+      "tag": "E3: v5 + Un gu on L00..15 (16 layers)",
+      "summary": {
+        "heldout_code": {
+          "n_items": 4,
+          "total_tokens": 2048,
+          "mean_kld": 0.019183,
+          "median_kld": 0.019114,
+          "token_weighted_kld": 0.019183
+        },
+        "ood_perfectblend": {
+          "n_items": 10,
+          "total_tokens": 1287,
+          "mean_kld": 0.230891,
+          "median_kld": 0.062703,
+          "token_weighted_kld": 0.065184
+        },
+        "vision_ui": {
+          "n_items": 4,
+          "total_tokens": 284,
+          "mean_kld": 1.253668,
+          "median_kld": 1.253613,
+          "token_weighted_kld": 1.254554
+        }
+      },
+      "ood_33": 1.662276
+    }
+  }
+}
