@@ -1,0 +1,3 @@
+3667ca0a2f519d49d97e9b829c5fc9c5ca554f9d4cfe34207e9a80a0fdc34687  Inkling-2-Mini-LA-Quant-2.4bpw.gguf
+09aec6635ab1209d374604f90d59644d666830f7887b2dc19aed4e5026837b7f  best_scales_2.4bpw.pt
+eb87ea42213f5702b61985f5d75dbbfbd94f895172f3a45d7d79abbeaa3ac6b8  phase3_tuning_report_2.4bpw.json
