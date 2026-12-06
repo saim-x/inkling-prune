@@ -1204,3 +1204,81 @@ def upgrade_q2_0_tensors_in_gguf(
         torch.cuda.empty_cache()
 
     return {"upgraded_count": len(q2_names), "tensors": report}
+
+
+@torch.no_grad()
+def regularize_imatrix_gguf(
+    src_imatrix: Path | str,
+    dst_imatrix: Path | str,
+    *,
+    prior_count: float = 2000.0,
+    ffn_down_mad_cap: float = 5.0,
+) -> dict[str, Any]:
+    """Apply Empirical-Bayes shrinkage & outlier winsorization to 3D MoE entries in an imatrix GGUF.
+
+    Rarely routed MoE experts (e.g., 40-500 tokens in a 618-chunk calibration pass) suffer from
+    high-variance channel spikes in `in_sum2 / counts`, degrading `IQ1`/`IQ2`/`Q2_0` block scales.
+    Shrinking each expert's per-channel second moment toward the pooled layer mean
+    `h_pool = sum_e(in_sum2_e) / sum_e(counts_e)` with prior pseudo-count `prior_count`
+    stabilizes rare experts without altering well-covered experts or 2D attention tensors.
+    """
+    src_path = Path(src_imatrix)
+    dst_path = Path(dst_imatrix)
+    if src_path.resolve() != dst_path.resolve():
+        dst_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src_path, dst_path)
+
+    idx = index_gguf_file(dst_path)
+    n_shrunk = 0
+    n_capped = 0
+
+    with dst_path.open("r+b") as f:
+        for s2_name, s2_info in sorted(idx.tensors.items()):
+            if not s2_name.endswith(".in_sum2") or s2_info.type_id != 0:
+                continue
+            # Only regularize 3D MoE expert imatrix tensors: dims=(n_in, n_experts) -> pt_shape=(E, n_in)
+            if len(s2_info.dims) != 2 or s2_info.dims[1] <= 1:
+                continue
+            base = s2_name[: -len(".in_sum2")]
+            cnt_name = f"{base}.counts"
+            if cnt_name not in idx.tensors:
+                continue
+
+            s2 = _read_unscaled_tensor_fp32(idx, s2_name, device="cpu")
+            cnt = _read_unscaled_tensor_fp32(idx, cnt_name, device="cpu")
+            if s2.ndim != 2 or cnt.numel() != s2.shape[0]:
+                continue
+            cnt_col = cnt.reshape(s2.shape[0], 1).clamp_min(1.0)
+            tot_cnt = float(cnt_col.sum().item())
+            if tot_cnt <= 0.0:
+                continue
+
+            h_pool = s2.sum(dim=0, keepdim=True) / tot_cnt
+            h_reg = (s2 + prior_count * h_pool) / (cnt_col + prior_count)
+
+            if ffn_down_mad_cap > 0.0 and "ffn_down" in base:
+                log_h = h_reg.clamp_min(1e-12).log()
+                med = log_h.median(dim=-1, keepdim=True).values
+                mad = (log_h - med).abs().median(dim=-1, keepdim=True).values.clamp_min(1e-4)
+                cap = (med + ffn_down_mad_cap * 1.4826 * mad).exp()
+                clipped = (h_reg > cap).any().item()
+                h_reg = h_reg.minimum(cap)
+                if clipped:
+                    n_capped += 1
+
+            new_s2 = (h_reg * cnt_col).numpy().astype(np.float32, copy=False)
+            raw_bytes = np.ascontiguousarray(new_s2).tobytes()
+            if len(raw_bytes) != s2_info.n_bytes:
+                raise ValueError(f"Imatrix byte size mismatch on {s2_name}: {len(raw_bytes)} != {s2_info.n_bytes}")
+            f.seek(s2_info.abs_offset)
+            f.write(raw_bytes)
+            n_shrunk += 1
+
+    return {
+        "src": str(src_path),
+        "dst": str(dst_path),
+        "prior_count": prior_count,
+        "ffn_down_mad_cap": ffn_down_mad_cap,
+        "regularized_moe_tensors": n_shrunk,
+        "capped_ffn_down_tensors": n_capped,
+    }
