@@ -1,49 +1,6 @@
 {
-  "elapsed_s": 1269.8,
-  "quantize_runs": {
-    "la_quant_2.6bpw_base": {
-      "file": "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf",
-      "size_bytes": 8438461984,
-      "size_gb": 8.4385,
-      "elapsed_s": 0.0,
-      "matched_expert_tensors": 48,
-      "q2_0_upgrade": {
-        "upgraded_count": 0,
-        "reused": true
-      },
-      "sanity_passed": true,
-      "sanity": {
-        "passed": true,
-        "char_entropy": 4.767417042931121,
-        "max_ngram_repeat_ratio": 0.012919896640826873,
-        "contains_nan_or_replacement": false,
-        "missing_anchors": [],
-        "reasons": [],
-        "sample_output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b \b\n\n\u2584\u2584 \u2584\u2584\n\u2588\u2588 \u2588\u2588\n\u2588\u2588 \u2588\u2588  \u2580\u2580\u2588\u2584 \u2588\u2588\u2588\u2584\u2588\u2588\u2588\u2584  \u2580\u2580\u2588\u2584    \u2584\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2584 \u2588\u2588\u2588\u2588\u2584\n\u2588\u2588 \u2588\u2588 \u2584\u2588\u2580\u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2584\u2588\u2580\u2588\u2588    \u2588\u2588    \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588\n\u2588\u2588 \u2588\u2588 \u2580\u2588\u2584\u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2580\u2588\u2584\u2588\u2588 \u2588\u2588 \u2580\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2580 \u2588\u2588\u2588\u2588\u2580\n                                    \u2588\u2588    \u2588\u2588\n                                    \u2580\u2580    \u2580\u2580\n\nbuild      : b12818-a38695013\nmodel      : /content/v200_p25_p3/phase25_staging/Inkling-2-Mini-LA-Quant-2."
-      }
-    },
-    "la_quant_2.4bpw_base": {
-      "file": "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf",
-      "size_bytes": 7737751072,
-      "size_gb": 7.7378,
-      "elapsed_s": 0.0,
-      "matched_expert_tensors": 48,
-      "q2_0_upgrade": {
-        "upgraded_count": 0,
-        "reused": true
-      },
-      "sanity_passed": true,
-      "sanity": {
-        "passed": true,
-        "char_entropy": 4.730277719257741,
-        "max_ngram_repeat_ratio": 0.012468827930174564,
-        "contains_nan_or_replacement": false,
-        "missing_anchors": [],
-        "reasons": [],
-        "sample_output": "Loading model... |\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b-\b\\\b|\b/\b \b\n\n\u2584\u2584 \u2584\u2584\n\u2588\u2588 \u2588\u2588\n\u2588\u2588 \u2588\u2588  \u2580\u2580\u2588\u2584 \u2588\u2588\u2588\u2584\u2588\u2588\u2588\u2584  \u2580\u2580\u2588\u2584    \u2584\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2584 \u2588\u2588\u2588\u2588\u2584\n\u2588\u2588 \u2588\u2588 \u2584\u2588\u2580\u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2584\u2588\u2580\u2588\u2588    \u2588\u2588    \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588\n\u2588\u2588 \u2588\u2588 \u2580\u2588\u2584\u2588\u2588 \u2588\u2588 \u2588\u2588 \u2588\u2588 \u2580\u2588\u2584\u2588\u2588 \u2588\u2588 \u2580\u2588\u2588\u2588\u2588 \u2588\u2588\u2588\u2588\u2580 \u2588\u2588\u2588\u2588\u2580\n                                    \u2588\u2588    \u2588\u2588\n                                    \u2580\u2580    \u2580\u2580\n\nbuild      : b12818-a38695013\nmodel      : /content/v200_p25_p3/phase25_staging/Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf\nftype      : IQ2_XXS - 2.0625"
-      }
-    }
-  },
+  "allocation_method": "la_quant_phase25_v6",
+  "elapsed_s": 400.9,
   "summary_by_model": {
     "unsloth_ud_iq2_xxs": {
       "heldout_code": {
@@ -91,29 +48,6 @@
         "token_weighted_kld": 1.458517
       }
     },
-    "la_quant_2.6bpw_base": {
-      "heldout_code": {
-        "n_items": 16,
-        "total_tokens": 8192,
-        "mean_kld": 0.023277,
-        "median_kld": 0.018608,
-        "token_weighted_kld": 0.023277
-      },
-      "ood_perfectblend": {
-        "n_items": 64,
-        "total_tokens": 10969,
-        "mean_kld": 0.18571,
-        "median_kld": 0.095158,
-        "token_weighted_kld": 0.102796
-      },
-      "vision_ui": {
-        "n_items": 12,
-        "total_tokens": 844,
-        "mean_kld": 1.260579,
-        "median_kld": 1.280003,
-        "token_weighted_kld": 1.260859
-      }
-    },
     "ora_2.4bpw": {
       "heldout_code": {
         "n_items": 16,
@@ -137,27 +71,27 @@
         "token_weighted_kld": 1.733927
       }
     },
-    "la_quant_2.4bpw_base": {
+    "la_quant_2.6bpw_base": {
       "heldout_code": {
         "n_items": 16,
         "total_tokens": 8192,
-        "mean_kld": 0.030036,
-        "median_kld": 0.026458,
-        "token_weighted_kld": 0.030036
+        "mean_kld": 0.025189,
+        "median_kld": 0.020866,
+        "token_weighted_kld": 0.025189
       },
       "ood_perfectblend": {
         "n_items": 64,
         "total_tokens": 10969,
-        "mean_kld": 0.178024,
-        "median_kld": 0.113351,
-        "token_weighted_kld": 0.134422
+        "mean_kld": 0.205175,
+        "median_kld": 0.086128,
+        "token_weighted_kld": 0.093754
       },
       "vision_ui": {
         "n_items": 12,
         "total_tokens": 844,
-        "mean_kld": 1.410579,
-        "median_kld": 1.41943,
-        "token_weighted_kld": 1.410897
+        "mean_kld": 1.164431,
+        "median_kld": 1.171229,
+        "token_weighted_kld": 1.164131
       }
     }
   },
@@ -165,51 +99,31 @@
     "la_2.6_base_vs_unsloth_iq2_xxs": {
       "domain": "ood_perfectblend",
       "n_pairs": 64,
-      "cand_mean_kld": 0.18571,
+      "cand_mean_kld": 0.205175,
       "ref_mean_kld": 0.099854,
-      "mean_diff": 0.085856,
-      "ci95_low": 0.028513,
-      "ci95_high": 0.188833,
-      "pct_closer": 9.38
+      "mean_diff": 0.10532,
+      "ci95_low": 0.026632,
+      "ci95_high": 0.252769,
+      "pct_closer": 7.81
     },
     "la_2.6_base_vs_ora_2.6": {
       "domain": "ood_perfectblend",
       "n_pairs": 64,
-      "cand_mean_kld": 0.18571,
+      "cand_mean_kld": 0.205175,
       "ref_mean_kld": 0.10681,
-      "mean_diff": 0.0789,
-      "ci95_low": 0.023382,
-      "ci95_high": 0.182501,
+      "mean_diff": 0.098365,
+      "ci95_low": 0.017318,
+      "ci95_high": 0.249387,
       "pct_closer": 15.62
-    },
-    "ora_2.6_vs_unsloth_iq2_xxs": {
-      "domain": "ood_perfectblend",
-      "n_pairs": 64,
-      "cand_mean_kld": 0.10681,
-      "ref_mean_kld": 0.099854,
-      "mean_diff": 0.006955,
-      "ci95_low": -0.001922,
-      "ci95_high": 0.014714,
-      "pct_closer": 34.38
-    },
-    "la_2.4_base_vs_ora_2.4": {
-      "domain": "ood_perfectblend",
-      "n_pairs": 64,
-      "cand_mean_kld": 0.178024,
-      "ref_mean_kld": 0.120719,
-      "mean_diff": 0.057305,
-      "ci95_low": 0.008917,
-      "ci95_high": 0.121005,
-      "pct_closer": 7.81
     },
     "la_2.6_base_vs_ora_2.6_vision": {
       "domain": "vision_ui",
       "n_pairs": 12,
-      "cand_mean_kld": 1.260579,
+      "cand_mean_kld": 1.164431,
       "ref_mean_kld": 1.458283,
-      "mean_diff": -0.197705,
-      "ci95_low": -0.262029,
-      "ci95_high": -0.128993,
+      "mean_diff": -0.293852,
+      "ci95_low": -0.383712,
+      "ci95_high": -0.195338,
       "pct_closer": 91.67
     }
   },
@@ -1374,586 +1288,6 @@
         }
       }
     },
-    "la_quant_2.6bpw_base": {
-      "label": "la_quant_2.6bpw_base",
-      "summary": {
-        "heldout_code": {
-          "n_items": 16,
-          "total_tokens": 8192,
-          "mean_kld": 0.023277,
-          "median_kld": 0.018608,
-          "token_weighted_kld": 0.023277
-        },
-        "ood_perfectblend": {
-          "n_items": 64,
-          "total_tokens": 10969,
-          "mean_kld": 0.18571,
-          "median_kld": 0.095158,
-          "token_weighted_kld": 0.102796
-        },
-        "vision_ui": {
-          "n_items": 12,
-          "total_tokens": 844,
-          "mean_kld": 1.260579,
-          "median_kld": 1.280003,
-          "token_weighted_kld": 1.260859
-        }
-      },
-      "per_item": {
-        "ood_00": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.046395,
-          "top1": 0.94163
-        },
-        "ood_01": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 191,
-          "kld": 0.04497,
-          "top1": 0.93194
-        },
-        "ood_02": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 141,
-          "kld": 0.035981,
-          "top1": 0.96454
-        },
-        "ood_03": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 126,
-          "kld": 0.068223,
-          "top1": 0.93651
-        },
-        "ood_04": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 114,
-          "kld": 0.211494,
-          "top1": 0.84211
-        },
-        "ood_05": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 127,
-          "kld": 0.040293,
-          "top1": 0.93701
-        },
-        "ood_06": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.098738,
-          "top1": 0.90661
-        },
-        "ood_07": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 124,
-          "kld": 0.312163,
-          "top1": 0.72581
-        },
-        "ood_08": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.054763,
-          "top1": 0.92607
-        },
-        "ood_09": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 88,
-          "kld": 0.096777,
-          "top1": 0.96591
-        },
-        "ood_10": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 6,
-          "kld": 0.284688,
-          "top1": 0.83333
-        },
-        "ood_11": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 96,
-          "kld": 0.099423,
-          "top1": 0.9375
-        },
-        "ood_12": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 220,
-          "kld": 0.190914,
-          "top1": 0.80909
-        },
-        "ood_13": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 207,
-          "kld": 0.030922,
-          "top1": 0.95169
-        },
-        "ood_14": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.036829,
-          "top1": 0.96109
-        },
-        "ood_15": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.057659,
-          "top1": 0.93385
-        },
-        "ood_16": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.10254,
-          "top1": 0.8716
-        },
-        "ood_17": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.083566,
-          "top1": 0.94553
-        },
-        "ood_18": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 102,
-          "kld": 0.062784,
-          "top1": 0.91176
-        },
-        "ood_19": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.037482,
-          "top1": 0.9572
-        },
-        "ood_20": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 223,
-          "kld": 0.147572,
-          "top1": 0.84753
-        },
-        "ood_21": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 103,
-          "kld": 0.079037,
-          "top1": 0.93204
-        },
-        "ood_22": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 28,
-          "kld": 0.391419,
-          "top1": 0.71429
-        },
-        "ood_23": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 153,
-          "kld": 0.132029,
-          "top1": 0.84314
-        },
-        "ood_24": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.08862,
-          "top1": 0.90661
-        },
-        "ood_25": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 250,
-          "kld": 0.122006,
-          "top1": 0.84
-        },
-        "ood_26": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.224319,
-          "top1": 0.7821
-        },
-        "ood_27": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 247,
-          "kld": 0.134623,
-          "top1": 0.87449
-        },
-        "ood_28": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 71,
-          "kld": 0.084443,
-          "top1": 0.90141
-        },
-        "ood_29": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 66,
-          "kld": 0.166395,
-          "top1": 0.87879
-        },
-        "ood_30": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.100272,
-          "top1": 0.89105
-        },
-        "ood_31": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 118,
-          "kld": 0.080487,
-          "top1": 0.91525
-        },
-        "ood_32": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 240,
-          "kld": 0.022561,
-          "top1": 0.94583
-        },
-        "ood_33": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 2,
-          "kld": 5.191765,
-          "top1": 0.0
-        },
-        "ood_34": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 92,
-          "kld": 0.027461,
-          "top1": 0.98913
-        },
-        "ood_35": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 202,
-          "kld": 0.080454,
-          "top1": 0.92574
-        },
-        "ood_36": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 226,
-          "kld": 0.075756,
-          "top1": 0.92478
-        },
-        "ood_37": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.117847,
-          "top1": 0.86381
-        },
-        "ood_38": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.113501,
-          "top1": 0.92607
-        },
-        "ood_39": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 2,
-          "kld": 0.000755,
-          "top1": 1.0
-        },
-        "ood_40": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 107,
-          "kld": 0.082408,
-          "top1": 0.94393
-        },
-        "ood_41": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 84,
-          "kld": 0.120252,
-          "top1": 0.92857
-        },
-        "ood_42": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.120829,
-          "top1": 0.87549
-        },
-        "ood_43": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 152,
-          "kld": 0.013537,
-          "top1": 0.97368
-        },
-        "ood_44": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 233,
-          "kld": 0.221186,
-          "top1": 0.74678
-        },
-        "ood_45": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 66,
-          "kld": 0.136108,
-          "top1": 0.92424
-        },
-        "ood_46": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.196342,
-          "top1": 0.82879
-        },
-        "ood_47": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.020973,
-          "top1": 0.98054
-        },
-        "ood_48": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 107,
-          "kld": 0.130167,
-          "top1": 0.85981
-        },
-        "ood_49": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 163,
-          "kld": 0.183566,
-          "top1": 0.77301
-        },
-        "ood_50": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.125214,
-          "top1": 0.85992
-        },
-        "ood_51": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 254,
-          "kld": 0.101183,
-          "top1": 0.9252
-        },
-        "ood_52": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 52,
-          "kld": 0.089817,
-          "top1": 0.96154
-        },
-        "ood_53": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 133,
-          "kld": 0.093539,
-          "top1": 0.91729
-        },
-        "ood_54": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 92,
-          "kld": 0.078526,
-          "top1": 0.92391
-        },
-        "ood_55": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.128833,
-          "top1": 0.89494
-        },
-        "ood_56": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 21,
-          "kld": 0.118237,
-          "top1": 0.90476
-        },
-        "ood_57": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.225282,
-          "top1": 0.78988
-        },
-        "ood_58": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 177,
-          "kld": 0.038234,
-          "top1": 0.97175
-        },
-        "ood_59": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 24,
-          "kld": 0.028854,
-          "top1": 1.0
-        },
-        "ood_60": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.044767,
-          "top1": 0.97276
-        },
-        "ood_61": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 222,
-          "kld": 0.104293,
-          "top1": 0.95495
-        },
-        "ood_62": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 257,
-          "kld": 0.052374,
-          "top1": 0.96498
-        },
-        "ood_63": {
-          "domain": "ood_perfectblend",
-          "n_tokens": 120,
-          "kld": 0.052995,
-          "top1": 0.925
-        },
-        "vision_ui_00": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.250367,
-          "top1": 0.52857
-        },
-        "vision_ui_01": {
-          "domain": "vision_ui",
-          "n_tokens": 72,
-          "kld": 1.336859,
-          "top1": 0.58333
-        },
-        "vision_ui_02": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.100997,
-          "top1": 0.57143
-        },
-        "vision_ui_03": {
-          "domain": "vision_ui",
-          "n_tokens": 72,
-          "kld": 1.302539,
-          "top1": 0.52778
-        },
-        "vision_ui_04": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.151531,
-          "top1": 0.52857
-        },
-        "vision_ui_05": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.257694,
-          "top1": 0.58571
-        },
-        "vision_ui_06": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.334738,
-          "top1": 0.54286
-        },
-        "vision_ui_07": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.267443,
-          "top1": 0.52857
-        },
-        "vision_ui_08": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.113643,
-          "top1": 0.58571
-        },
-        "vision_ui_09": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.303621,
-          "top1": 0.52857
-        },
-        "vision_ui_10": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.414951,
-          "top1": 0.5
-        },
-        "vision_ui_11": {
-          "domain": "vision_ui",
-          "n_tokens": 70,
-          "kld": 1.292563,
-          "top1": 0.52857
-        },
-        "heldout_code_00": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.016382,
-          "top1": 0.9668
-        },
-        "heldout_code_01": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.032033,
-          "top1": 0.95703
-        },
-        "heldout_code_02": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.013733,
-          "top1": 0.9707
-        },
-        "heldout_code_03": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.012821,
-          "top1": 0.97852
-        },
-        "heldout_code_04": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.008645,
-          "top1": 0.98633
-        },
-        "heldout_code_05": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.028304,
-          "top1": 0.97461
-        },
-        "heldout_code_06": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.018518,
-          "top1": 0.96875
-        },
-        "heldout_code_07": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.018408,
-          "top1": 0.97852
-        },
-        "heldout_code_08": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.039284,
-          "top1": 0.96094
-        },
-        "heldout_code_09": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.018698,
-          "top1": 0.97461
-        },
-        "heldout_code_10": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.021444,
-          "top1": 0.96094
-        },
-        "heldout_code_11": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.015938,
-          "top1": 0.9707
-        },
-        "heldout_code_12": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.051375,
-          "top1": 0.9668
-        },
-        "heldout_code_13": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.018022,
-          "top1": 0.98828
-        },
-        "heldout_code_14": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.03429,
-          "top1": 0.95898
-        },
-        "heldout_code_15": {
-          "domain": "heldout_code",
-          "n_tokens": 512,
-          "kld": 0.024538,
-          "top1": 0.96875
-        }
-      }
-    },
     "ora_2.4bpw": {
       "label": "ora_2.4bpw",
       "summary": {
@@ -2534,582 +1868,582 @@
         }
       }
     },
-    "la_quant_2.4bpw_base": {
-      "label": "la_quant_2.4bpw_base",
+    "la_quant_2.6bpw_base": {
+      "label": "la_quant_2.6bpw_base_v3",
       "summary": {
         "heldout_code": {
           "n_items": 16,
           "total_tokens": 8192,
-          "mean_kld": 0.030036,
-          "median_kld": 0.026458,
-          "token_weighted_kld": 0.030036
+          "mean_kld": 0.025189,
+          "median_kld": 0.020866,
+          "token_weighted_kld": 0.025189
         },
         "ood_perfectblend": {
           "n_items": 64,
           "total_tokens": 10969,
-          "mean_kld": 0.178024,
-          "median_kld": 0.113351,
-          "token_weighted_kld": 0.134422
+          "mean_kld": 0.205175,
+          "median_kld": 0.086128,
+          "token_weighted_kld": 0.093754
         },
         "vision_ui": {
           "n_items": 12,
           "total_tokens": 844,
-          "mean_kld": 1.410579,
-          "median_kld": 1.41943,
-          "token_weighted_kld": 1.410897
+          "mean_kld": 1.164431,
+          "median_kld": 1.171229,
+          "token_weighted_kld": 1.164131
         }
       },
       "per_item": {
         "ood_00": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.076682,
-          "top1": 0.95331
+          "kld": 0.03606,
+          "top1": 0.96887
         },
         "ood_01": {
           "domain": "ood_perfectblend",
           "n_tokens": 191,
-          "kld": 0.075908,
-          "top1": 0.9267
+          "kld": 0.065148,
+          "top1": 0.91623
         },
         "ood_02": {
           "domain": "ood_perfectblend",
           "n_tokens": 141,
-          "kld": 0.035333,
+          "kld": 0.033793,
           "top1": 0.97163
         },
         "ood_03": {
           "domain": "ood_perfectblend",
           "n_tokens": 126,
-          "kld": 0.071091,
-          "top1": 0.94444
+          "kld": 0.052197,
+          "top1": 0.95238
         },
         "ood_04": {
           "domain": "ood_perfectblend",
           "n_tokens": 114,
-          "kld": 0.265342,
-          "top1": 0.7807
+          "kld": 0.225236,
+          "top1": 0.78947
         },
         "ood_05": {
           "domain": "ood_perfectblend",
           "n_tokens": 127,
-          "kld": 0.038048,
-          "top1": 0.95276
+          "kld": 0.043074,
+          "top1": 0.93701
         },
         "ood_06": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.123674,
-          "top1": 0.89494
+          "kld": 0.080873,
+          "top1": 0.89883
         },
         "ood_07": {
           "domain": "ood_perfectblend",
           "n_tokens": 124,
-          "kld": 0.319534,
-          "top1": 0.73387
+          "kld": 0.31724,
+          "top1": 0.70968
         },
         "ood_08": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.081428,
-          "top1": 0.91051
+          "kld": 0.057767,
+          "top1": 0.91829
         },
         "ood_09": {
           "domain": "ood_perfectblend",
           "n_tokens": 88,
-          "kld": 0.044574,
-          "top1": 0.97727
+          "kld": 0.063648,
+          "top1": 0.95455
         },
         "ood_10": {
           "domain": "ood_perfectblend",
           "n_tokens": 6,
-          "kld": 0.164496,
+          "kld": 0.459158,
           "top1": 0.83333
         },
         "ood_11": {
           "domain": "ood_perfectblend",
           "n_tokens": 96,
-          "kld": 0.065794,
-          "top1": 0.94792
+          "kld": 0.05734,
+          "top1": 0.95833
         },
         "ood_12": {
           "domain": "ood_perfectblend",
           "n_tokens": 220,
-          "kld": 0.229761,
-          "top1": 0.77727
+          "kld": 0.153831,
+          "top1": 0.83182
         },
         "ood_13": {
           "domain": "ood_perfectblend",
           "n_tokens": 207,
-          "kld": 0.051356,
+          "kld": 0.036579,
           "top1": 0.94686
         },
         "ood_14": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.061763,
-          "top1": 0.94942
+          "kld": 0.029155,
+          "top1": 0.96887
         },
         "ood_15": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.071782,
-          "top1": 0.94163
+          "kld": 0.041461,
+          "top1": 0.95331
         },
         "ood_16": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.141246,
-          "top1": 0.84436
+          "kld": 0.106976,
+          "top1": 0.8716
         },
         "ood_17": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.106302,
-          "top1": 0.9144
+          "kld": 0.068438,
+          "top1": 0.93774
         },
         "ood_18": {
           "domain": "ood_perfectblend",
           "n_tokens": 102,
-          "kld": 0.074113,
-          "top1": 0.92157
+          "kld": 0.052795,
+          "top1": 0.90196
         },
         "ood_19": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.040647,
-          "top1": 0.95331
+          "kld": 0.035313,
+          "top1": 0.96498
         },
         "ood_20": {
           "domain": "ood_perfectblend",
           "n_tokens": 223,
-          "kld": 0.199026,
-          "top1": 0.82063
+          "kld": 0.122054,
+          "top1": 0.86996
         },
         "ood_21": {
           "domain": "ood_perfectblend",
           "n_tokens": 103,
-          "kld": 0.062252,
-          "top1": 0.95146
+          "kld": 0.059115,
+          "top1": 0.93204
         },
         "ood_22": {
           "domain": "ood_perfectblend",
           "n_tokens": 28,
-          "kld": 0.515223,
-          "top1": 0.67857
+          "kld": 0.247907,
+          "top1": 0.85714
         },
         "ood_23": {
           "domain": "ood_perfectblend",
           "n_tokens": 153,
-          "kld": 0.227424,
-          "top1": 0.77778
+          "kld": 0.130294,
+          "top1": 0.82353
         },
         "ood_24": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.120896,
-          "top1": 0.89883
+          "kld": 0.06967,
+          "top1": 0.91051
         },
         "ood_25": {
           "domain": "ood_perfectblend",
           "n_tokens": 250,
-          "kld": 0.192497,
-          "top1": 0.792
+          "kld": 0.111409,
+          "top1": 0.856
         },
         "ood_26": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.267063,
-          "top1": 0.75486
+          "kld": 0.201827,
+          "top1": 0.78599
         },
         "ood_27": {
           "domain": "ood_perfectblend",
           "n_tokens": 247,
-          "kld": 0.192588,
-          "top1": 0.80162
+          "kld": 0.122962,
+          "top1": 0.87449
         },
         "ood_28": {
           "domain": "ood_perfectblend",
           "n_tokens": 71,
-          "kld": 0.081562,
-          "top1": 0.88732
+          "kld": 0.084781,
+          "top1": 0.90141
         },
         "ood_29": {
           "domain": "ood_perfectblend",
           "n_tokens": 66,
-          "kld": 0.141253,
-          "top1": 0.87879
+          "kld": 0.123197,
+          "top1": 0.92424
         },
         "ood_30": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.172312,
-          "top1": 0.85992
+          "kld": 0.099563,
+          "top1": 0.8716
         },
         "ood_31": {
           "domain": "ood_perfectblend",
           "n_tokens": 118,
-          "kld": 0.114151,
-          "top1": 0.88983
+          "kld": 0.061302,
+          "top1": 0.91525
         },
         "ood_32": {
           "domain": "ood_perfectblend",
           "n_tokens": 240,
-          "kld": 0.032829,
-          "top1": 0.9625
+          "kld": 0.018532,
+          "top1": 0.97083
         },
         "ood_33": {
           "domain": "ood_perfectblend",
           "n_tokens": 2,
-          "kld": 3.179959,
+          "kld": 6.641501,
           "top1": 0.0
         },
         "ood_34": {
           "domain": "ood_perfectblend",
           "n_tokens": 92,
-          "kld": 0.0268,
-          "top1": 0.96739
+          "kld": 0.021464,
+          "top1": 0.97826
         },
         "ood_35": {
           "domain": "ood_perfectblend",
           "n_tokens": 202,
-          "kld": 0.112552,
-          "top1": 0.91089
+          "kld": 0.104161,
+          "top1": 0.91584
         },
         "ood_36": {
           "domain": "ood_perfectblend",
           "n_tokens": 226,
-          "kld": 0.098617,
-          "top1": 0.89823
+          "kld": 0.074837,
+          "top1": 0.91593
         },
         "ood_37": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.166334,
-          "top1": 0.85992
+          "kld": 0.114692,
+          "top1": 0.8716
         },
         "ood_38": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.11812,
-          "top1": 0.94163
+          "kld": 0.071322,
+          "top1": 0.95331
         },
         "ood_39": {
           "domain": "ood_perfectblend",
           "n_tokens": 2,
-          "kld": 0.001761,
+          "kld": 0.194887,
           "top1": 1.0
         },
         "ood_40": {
           "domain": "ood_perfectblend",
           "n_tokens": 107,
-          "kld": 0.101094,
-          "top1": 0.93458
+          "kld": 0.063351,
+          "top1": 0.94393
         },
         "ood_41": {
           "domain": "ood_perfectblend",
           "n_tokens": 84,
-          "kld": 0.152246,
-          "top1": 0.91667
+          "kld": 0.060588,
+          "top1": 0.97619
         },
         "ood_42": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.200664,
-          "top1": 0.83658
+          "kld": 0.113488,
+          "top1": 0.88327
         },
         "ood_43": {
           "domain": "ood_perfectblend",
           "n_tokens": 152,
-          "kld": 0.030457,
-          "top1": 0.98026
+          "kld": 0.010677,
+          "top1": 0.98684
         },
         "ood_44": {
           "domain": "ood_perfectblend",
           "n_tokens": 233,
-          "kld": 0.287672,
-          "top1": 0.71674
+          "kld": 0.175777,
+          "top1": 0.78112
         },
         "ood_45": {
           "domain": "ood_perfectblend",
           "n_tokens": 66,
-          "kld": 0.082339,
+          "kld": 0.103956,
           "top1": 0.90909
         },
         "ood_46": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.301174,
-          "top1": 0.76654
+          "kld": 0.204474,
+          "top1": 0.80934
         },
         "ood_47": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.023753,
-          "top1": 0.97276
+          "kld": 0.00798,
+          "top1": 0.98833
         },
         "ood_48": {
           "domain": "ood_perfectblend",
           "n_tokens": 107,
-          "kld": 0.170931,
-          "top1": 0.81308
+          "kld": 0.154042,
+          "top1": 0.85981
         },
         "ood_49": {
           "domain": "ood_perfectblend",
           "n_tokens": 163,
-          "kld": 0.305582,
-          "top1": 0.68712
+          "kld": 0.196946,
+          "top1": 0.7546
         },
         "ood_50": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.156974,
-          "top1": 0.8677
+          "kld": 0.100715,
+          "top1": 0.89105
         },
         "ood_51": {
           "domain": "ood_perfectblend",
           "n_tokens": 254,
-          "kld": 0.138282,
+          "kld": 0.086706,
           "top1": 0.91339
         },
         "ood_52": {
           "domain": "ood_perfectblend",
           "n_tokens": 52,
-          "kld": 0.079578,
-          "top1": 0.96154
+          "kld": 0.111881,
+          "top1": 0.94231
         },
         "ood_53": {
           "domain": "ood_perfectblend",
           "n_tokens": 133,
-          "kld": 0.141879,
-          "top1": 0.90226
+          "kld": 0.093038,
+          "top1": 0.89474
         },
         "ood_54": {
           "domain": "ood_perfectblend",
           "n_tokens": 92,
-          "kld": 0.117131,
-          "top1": 0.88043
+          "kld": 0.099521,
+          "top1": 0.90217
         },
         "ood_55": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.160346,
-          "top1": 0.8716
+          "kld": 0.145277,
+          "top1": 0.88327
         },
         "ood_56": {
           "domain": "ood_perfectblend",
           "n_tokens": 21,
-          "kld": 0.090247,
-          "top1": 0.95238
+          "kld": 0.174185,
+          "top1": 0.90476
         },
         "ood_57": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.278019,
-          "top1": 0.77432
+          "kld": 0.192758,
+          "top1": 0.80156
         },
         "ood_58": {
           "domain": "ood_perfectblend",
           "n_tokens": 177,
-          "kld": 0.057034,
-          "top1": 0.9548
+          "kld": 0.038752,
+          "top1": 0.97175
         },
         "ood_59": {
           "domain": "ood_perfectblend",
           "n_tokens": 24,
-          "kld": 0.042584,
+          "kld": 0.088626,
           "top1": 0.95833
         },
         "ood_60": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.079681,
-          "top1": 0.94163
+          "kld": 0.052603,
+          "top1": 0.96498
         },
         "ood_61": {
           "domain": "ood_perfectblend",
           "n_tokens": 222,
-          "kld": 0.127096,
-          "top1": 0.94595
+          "kld": 0.08555,
+          "top1": 0.95045
         },
         "ood_62": {
           "domain": "ood_perfectblend",
           "n_tokens": 257,
-          "kld": 0.052177,
-          "top1": 0.96498
+          "kld": 0.035416,
+          "top1": 0.96887
         },
         "ood_63": {
           "domain": "ood_perfectblend",
           "n_tokens": 120,
-          "kld": 0.054528,
-          "top1": 0.93333
+          "kld": 0.043321,
+          "top1": 0.96667
         },
         "vision_ui_00": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.439478,
-          "top1": 0.55714
+          "kld": 1.216561,
+          "top1": 0.6
         },
         "vision_ui_01": {
           "domain": "vision_ui",
           "n_tokens": 72,
-          "kld": 1.466303,
-          "top1": 0.52778
+          "kld": 1.139924,
+          "top1": 0.69444
         },
         "vision_ui_02": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.185658,
-          "top1": 0.57143
+          "kld": 1.064497,
+          "top1": 0.58571
         },
         "vision_ui_03": {
           "domain": "vision_ui",
           "n_tokens": 72,
-          "kld": 1.489118,
-          "top1": 0.47222
+          "kld": 1.062041,
+          "top1": 0.61111
         },
         "vision_ui_04": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.452878,
-          "top1": 0.54286
+          "kld": 1.268314,
+          "top1": 0.62857
         },
         "vision_ui_05": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.380218,
-          "top1": 0.5
+          "kld": 1.151282,
+          "top1": 0.62857
         },
         "vision_ui_06": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.361517,
+          "kld": 1.114595,
           "top1": 0.6
         },
         "vision_ui_07": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.471256,
-          "top1": 0.48571
+          "kld": 1.299618,
+          "top1": 0.57143
         },
         "vision_ui_08": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.287002,
-          "top1": 0.61429
+          "kld": 0.968773,
+          "top1": 0.64286
         },
         "vision_ui_09": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.627911,
-          "top1": 0.5
+          "kld": 1.191176,
+          "top1": 0.61429
         },
         "vision_ui_10": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.36622,
-          "top1": 0.51429
+          "kld": 1.293973,
+          "top1": 0.61429
         },
         "vision_ui_11": {
           "domain": "vision_ui",
           "n_tokens": 70,
-          "kld": 1.399383,
-          "top1": 0.54286
+          "kld": 1.202422,
+          "top1": 0.57143
         },
         "heldout_code_00": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.02144,
-          "top1": 0.95898
+          "kld": 0.02156,
+          "top1": 0.96484
         },
         "heldout_code_01": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.035165,
-          "top1": 0.94727
+          "kld": 0.030111,
+          "top1": 0.95703
         },
         "heldout_code_02": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.018574,
-          "top1": 0.96289
+          "kld": 0.015756,
+          "top1": 0.96484
         },
         "heldout_code_03": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.018632,
-          "top1": 0.97656
+          "kld": 0.018834,
+          "top1": 0.97852
         },
         "heldout_code_04": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.007906,
-          "top1": 0.98828
+          "kld": 0.010957,
+          "top1": 0.98438
         },
         "heldout_code_05": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.040861,
-          "top1": 0.97461
+          "kld": 0.029211,
+          "top1": 0.97656
         },
         "heldout_code_06": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.02278,
+          "kld": 0.018266,
           "top1": 0.96289
         },
         "heldout_code_07": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.023522,
-          "top1": 0.97461
+          "kld": 0.017926,
+          "top1": 0.98438
         },
         "heldout_code_08": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.045539,
-          "top1": 0.95508
+          "kld": 0.042716,
+          "top1": 0.94531
         },
         "heldout_code_09": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.021148,
-          "top1": 0.97852
+          "kld": 0.019875,
+          "top1": 0.97656
         },
         "heldout_code_10": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.029902,
+          "kld": 0.024952,
           "top1": 0.95898
         },
         "heldout_code_11": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.020181,
-          "top1": 0.96094
+          "kld": 0.019406,
+          "top1": 0.96289
         },
         "heldout_code_12": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.058767,
-          "top1": 0.95117
+          "kld": 0.043444,
+          "top1": 0.95703
         },
         "heldout_code_13": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.029393,
-          "top1": 0.97266
+          "kld": 0.020171,
+          "top1": 0.97656
         },
         "heldout_code_14": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.045808,
-          "top1": 0.94922
+          "kld": 0.040998,
+          "top1": 0.96094
         },
         "heldout_code_15": {
           "domain": "heldout_code",
           "n_tokens": 512,
-          "kld": 0.040954,
+          "kld": 0.028839,
           "top1": 0.96484
         }
       }

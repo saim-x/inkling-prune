@@ -1,12 +1,172 @@
 {
-  "method": "autograd_loop_jacobian_v2_imatrix_q2_0",
-  "swiglu_gain": 1.5,
+  "method": "empirical_kl_v6_coda_outlier_eb_imatrix_q2_0",
+  "vision_alpha": 0.12,
   "profiling_diagnostics": {
     "n_samples": 64,
     "n_vision": 16,
     "text_tokens_blk0": 21583,
     "vision_tokens_blk0": 2304,
     "elapsed_s": 488.8
+  },
+  "empirical_kl_profile": {
+    "method": "empirical_single_tensor_kl_v4",
+    "gpu": "NVIDIA A100-SXM4-40GB",
+    "n_ood_items": 9,
+    "n_vis_items": 3,
+    "kl0_text": 0.003991,
+    "kl0_vis": 0.833692,
+    "alpha_text": {
+      "IQ1_S": 0.825,
+      "IQ1_M": 0.594,
+      "IQ2_XXS": 0.372,
+      "IQ2_XS": 0.223,
+      "IQ2_S": 0.16
+    },
+    "alpha_vision": {
+      "IQ1_S": 0.825,
+      "IQ1_M": 0.594,
+      "IQ2_XXS": 0.372,
+      "IQ2_XS": 0.223,
+      "IQ2_S": 0.16
+    },
+    "dkl_dn_text": {
+      "0": 0.0019,
+      "1": 0.00205,
+      "2": 0.00227,
+      "3": 0.00276,
+      "4": 0.00236,
+      "5": 0.0039,
+      "6": 0.00376,
+      "7": 0.00534,
+      "8": 0.00486,
+      "9": 0.00492,
+      "10": 0.00676,
+      "11": 0.00747,
+      "12": 0.0045,
+      "13": 0.00357,
+      "14": 0.00257,
+      "15": 0.00438,
+      "16": 0.00413,
+      "17": 0.00403,
+      "18": 0.00225,
+      "19": 0.00102,
+      "20": 0.00122,
+      "21": 0.00104,
+      "22": 0.0011,
+      "23": 0.00189
+    },
+    "dkl_dn_vis": {
+      "0": 0.00599,
+      "1": 0.03757,
+      "2": 0.02678,
+      "3": 1e-05,
+      "4": 0.0791,
+      "5": 1e-05,
+      "6": 1e-05,
+      "7": 1e-05,
+      "8": 0.02652,
+      "9": 1e-05,
+      "10": 1e-05,
+      "11": 0.04051,
+      "12": 0.02524,
+      "13": 1e-05,
+      "14": 0.03154,
+      "15": 0.01134,
+      "16": 0.08925,
+      "17": 0.00931,
+      "18": 0.01345,
+      "19": 0.01378,
+      "20": 0.04182,
+      "21": 1e-05,
+      "22": 0.0702,
+      "23": 0.00529
+    },
+    "dkl_gu_q2_text": {
+      "0": 0.00283,
+      "1": 0.00317,
+      "2": 0.0024,
+      "3": 0.00229,
+      "4": 0.00449,
+      "5": 0.00343,
+      "6": 0.00656,
+      "7": 0.00554,
+      "8": 0.00771,
+      "9": 0.00932,
+      "10": 0.00884,
+      "11": 0.00976,
+      "12": 0.00546,
+      "13": 0.00896,
+      "14": 0.00596,
+      "15": 0.00772,
+      "16": 0.00771,
+      "17": 0.00626,
+      "18": 0.0024,
+      "19": 0.00167,
+      "20": 0.0023,
+      "21": 0.0026,
+      "22": 0.00262,
+      "23": 0.00342
+    },
+    "dkl_gu_q2_vis": {
+      "0": 0.00063,
+      "1": 1e-05,
+      "2": 1e-05,
+      "3": 0.02882,
+      "4": 0.05264,
+      "5": 0.00525,
+      "6": 1e-05,
+      "7": 0.08349,
+      "8": 0.01603,
+      "9": 0.06634,
+      "10": 0.00414,
+      "11": 1e-05,
+      "12": 0.04349,
+      "13": 0.00632,
+      "14": 1e-05,
+      "15": 1e-05,
+      "16": 0.02188,
+      "17": 1e-05,
+      "18": 1e-05,
+      "19": 0.0035,
+      "20": 0.05818,
+      "21": 1e-05,
+      "22": 0.02445,
+      "23": 0.04099
+    },
+    "vis_norm_scale": 0.20678,
+    "dn_pooled_max_over_med": {
+      "0": 5.56,
+      "1": 5.77,
+      "2": 14.8,
+      "3": 4.74,
+      "4": 4.31,
+      "5": 2.75,
+      "6": 2.35,
+      "7": 3.97,
+      "8": 3.13,
+      "9": 5.2,
+      "10": 4.18,
+      "11": 6.18,
+      "12": 4.17,
+      "13": 5.74,
+      "14": 3.4,
+      "15": 11.86,
+      "16": 2.63,
+      "17": 6.46,
+      "18": 78.4,
+      "19": 32.89,
+      "20": 5.47,
+      "21": 3.22,
+      "22": 7.35,
+      "23": 8.13
+    },
+    "v6_calibration": {
+      "min_iq2_from_layer": 5,
+      "dn_weight": 0.65,
+      "dn_outlier_gamma": 0.55,
+      "dn_boundary_boost": 1.85,
+      "coda_gu_boost": 5.0
+    }
   },
   "loop_jacobian_profile": {
     "n_cal_seqs": 12,
@@ -123,10 +283,10 @@
     "fixed_overhead_bytes": 1240000000,
     "total_params": 26070000000,
     "effective_bpw": 2.591,
-    "total_weighted_error": 0.00169259,
+    "total_weighted_error": 0.09231679,
     "loop_aware": true,
     "vision_aware": true,
-    "vision_alpha": 0.25,
+    "vision_alpha": 0.12,
     "assignments": {
       "blk.0.ffn_gate_up_exps.weight": "IQ1_S",
       "blk.0.ffn_down_exps.weight": "Q2_0",
@@ -134,13 +294,13 @@
       "blk.1.ffn_down_exps.weight": "Q2_0",
       "blk.2.ffn_gate_up_exps.weight": "IQ1_S",
       "blk.2.ffn_down_exps.weight": "Q2_0",
-      "blk.3.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.3.ffn_gate_up_exps.weight": "IQ1_S",
       "blk.3.ffn_down_exps.weight": "Q2_0",
-      "blk.4.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.4.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.4.ffn_down_exps.weight": "Q2_0",
-      "blk.5.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.5.ffn_down_exps.weight": "Q2_0",
-      "blk.6.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.5.ffn_gate_up_exps.weight": "IQ2_XXS",
+      "blk.5.ffn_down_exps.weight": "NVFP4",
+      "blk.6.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.6.ffn_down_exps.weight": "Q2_0",
       "blk.7.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.7.ffn_down_exps.weight": "Q2_0",
@@ -151,31 +311,31 @@
       "blk.10.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.10.ffn_down_exps.weight": "Q2_0",
       "blk.11.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.11.ffn_down_exps.weight": "Q2_0",
+      "blk.11.ffn_down_exps.weight": "NVFP4",
       "blk.12.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.12.ffn_down_exps.weight": "Q2_0",
       "blk.13.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.13.ffn_down_exps.weight": "Q2_0",
-      "blk.14.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.14.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.14.ffn_down_exps.weight": "Q2_0",
       "blk.15.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.15.ffn_down_exps.weight": "Q2_0",
-      "blk.16.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.16.ffn_down_exps.weight": "NVFP4",
-      "blk.17.ffn_gate_up_exps.weight": "IQ2_S",
+      "blk.15.ffn_down_exps.weight": "NVFP4",
+      "blk.16.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.16.ffn_down_exps.weight": "Q2_0",
+      "blk.17.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.17.ffn_down_exps.weight": "NVFP4",
-      "blk.18.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.18.ffn_down_exps.weight": "Q2_0",
+      "blk.18.ffn_gate_up_exps.weight": "IQ2_XXS",
+      "blk.18.ffn_down_exps.weight": "NVFP4",
       "blk.19.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.19.ffn_down_exps.weight": "Q2_0",
-      "blk.20.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.20.ffn_gate_up_exps.weight": "IQ2_S",
       "blk.20.ffn_down_exps.weight": "Q2_0",
       "blk.21.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.21.ffn_down_exps.weight": "Q2_0",
       "blk.22.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.22.ffn_down_exps.weight": "IQ4_NL",
+      "blk.22.ffn_down_exps.weight": "Q2_0",
       "blk.23.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.23.ffn_down_exps.weight": "IQ4_NL"
+      "blk.23.ffn_down_exps.weight": "Q2_0"
     },
     "per_tensor_bytes": {
       "blk.0.ffn_gate_up_exps.weight": 132710400,
@@ -184,13 +344,13 @@
       "blk.1.ffn_down_exps.weight": 95551488,
       "blk.2.ffn_gate_up_exps.weight": 132710400,
       "blk.2.ffn_down_exps.weight": 95551488,
-      "blk.3.ffn_gate_up_exps.weight": 148635648,
+      "blk.3.ffn_gate_up_exps.weight": 132710400,
       "blk.3.ffn_down_exps.weight": 95551488,
-      "blk.4.ffn_gate_up_exps.weight": 148635648,
+      "blk.4.ffn_gate_up_exps.weight": 175177728,
       "blk.4.ffn_down_exps.weight": 95551488,
-      "blk.5.ffn_gate_up_exps.weight": 196411392,
-      "blk.5.ffn_down_exps.weight": 95551488,
-      "blk.6.ffn_gate_up_exps.weight": 196411392,
+      "blk.5.ffn_gate_up_exps.weight": 175177728,
+      "blk.5.ffn_down_exps.weight": 191102976,
+      "blk.6.ffn_gate_up_exps.weight": 175177728,
       "blk.6.ffn_down_exps.weight": 95551488,
       "blk.7.ffn_gate_up_exps.weight": 196411392,
       "blk.7.ffn_down_exps.weight": 95551488,
@@ -201,31 +361,31 @@
       "blk.10.ffn_gate_up_exps.weight": 196411392,
       "blk.10.ffn_down_exps.weight": 95551488,
       "blk.11.ffn_gate_up_exps.weight": 196411392,
-      "blk.11.ffn_down_exps.weight": 95551488,
+      "blk.11.ffn_down_exps.weight": 191102976,
       "blk.12.ffn_gate_up_exps.weight": 196411392,
       "blk.12.ffn_down_exps.weight": 95551488,
       "blk.13.ffn_gate_up_exps.weight": 196411392,
       "blk.13.ffn_down_exps.weight": 95551488,
-      "blk.14.ffn_gate_up_exps.weight": 196411392,
+      "blk.14.ffn_gate_up_exps.weight": 175177728,
       "blk.14.ffn_down_exps.weight": 95551488,
       "blk.15.ffn_gate_up_exps.weight": 196411392,
-      "blk.15.ffn_down_exps.weight": 95551488,
-      "blk.16.ffn_gate_up_exps.weight": 217645056,
-      "blk.16.ffn_down_exps.weight": 191102976,
-      "blk.17.ffn_gate_up_exps.weight": 217645056,
+      "blk.15.ffn_down_exps.weight": 191102976,
+      "blk.16.ffn_gate_up_exps.weight": 196411392,
+      "blk.16.ffn_down_exps.weight": 95551488,
+      "blk.17.ffn_gate_up_exps.weight": 196411392,
       "blk.17.ffn_down_exps.weight": 191102976,
-      "blk.18.ffn_gate_up_exps.weight": 196411392,
-      "blk.18.ffn_down_exps.weight": 95551488,
+      "blk.18.ffn_gate_up_exps.weight": 175177728,
+      "blk.18.ffn_down_exps.weight": 191102976,
       "blk.19.ffn_gate_up_exps.weight": 196411392,
       "blk.19.ffn_down_exps.weight": 95551488,
-      "blk.20.ffn_gate_up_exps.weight": 196411392,
+      "blk.20.ffn_gate_up_exps.weight": 217645056,
       "blk.20.ffn_down_exps.weight": 95551488,
       "blk.21.ffn_gate_up_exps.weight": 196411392,
       "blk.21.ffn_down_exps.weight": 95551488,
       "blk.22.ffn_gate_up_exps.weight": 217645056,
-      "blk.22.ffn_down_exps.weight": 191102976,
+      "blk.22.ffn_down_exps.weight": 95551488,
       "blk.23.ffn_gate_up_exps.weight": 217645056,
-      "blk.23.ffn_down_exps.weight": 191102976
+      "blk.23.ffn_down_exps.weight": 95551488
     },
     "per_layer_summary": {
       "blk.0": {
@@ -245,22 +405,22 @@
       },
       "blk.3": {
         "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ1_S",
         "ffn_down_exps": "Q2_0"
       },
       "blk.4": {
         "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.5": {
         "region": "prelude",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
+        "ffn_gate_up_exps": "IQ2_XXS",
+        "ffn_down_exps": "NVFP4"
       },
       "blk.6": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.7": {
@@ -286,7 +446,7 @@
       "blk.11": {
         "region": "loop_core",
         "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
+        "ffn_down_exps": "NVFP4"
       },
       "blk.12": {
         "region": "loop_core",
@@ -300,28 +460,28 @@
       },
       "blk.14": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.15": {
         "region": "loop_core",
         "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
+        "ffn_down_exps": "NVFP4"
       },
       "blk.16": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "NVFP4"
+        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_down_exps": "Q2_0"
       },
       "blk.17": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_S",
+        "ffn_gate_up_exps": "IQ2_XS",
         "ffn_down_exps": "NVFP4"
       },
       "blk.18": {
         "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
+        "ffn_gate_up_exps": "IQ2_XXS",
+        "ffn_down_exps": "NVFP4"
       },
       "blk.19": {
         "region": "coda",
@@ -330,7 +490,7 @@
       },
       "blk.20": {
         "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_S",
         "ffn_down_exps": "Q2_0"
       },
       "blk.21": {
@@ -341,12 +501,12 @@
       "blk.22": {
         "region": "coda",
         "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "IQ4_NL"
+        "ffn_down_exps": "Q2_0"
       },
       "blk.23": {
         "region": "coda",
         "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "IQ4_NL"
+        "ffn_down_exps": "Q2_0"
       }
     },
     "tensor_type_rules": [
@@ -356,13 +516,13 @@
       "^blk\\.1\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.2\\.ffn_gate_up_exps\\.weight$=IQ1_S",
       "^blk\\.2\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.3\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.3\\.ffn_gate_up_exps\\.weight$=IQ1_S",
       "^blk\\.3\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.4\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.4\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.4\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.5\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.5\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.6\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.5\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
+      "^blk\\.5\\.ffn_down_exps\\.weight$=NVFP4",
+      "^blk\\.6\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.6\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.7\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.7\\.ffn_down_exps\\.weight$=Q2_0",
@@ -373,36 +533,36 @@
       "^blk\\.10\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.10\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.11\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.11\\.ffn_down_exps\\.weight$=Q2_0",
+      "^blk\\.11\\.ffn_down_exps\\.weight$=NVFP4",
       "^blk\\.12\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.12\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.13\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.13\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.14\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.14\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.14\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.15\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.15\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.16\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.16\\.ffn_down_exps\\.weight$=NVFP4",
-      "^blk\\.17\\.ffn_gate_up_exps\\.weight$=IQ2_S",
+      "^blk\\.15\\.ffn_down_exps\\.weight$=NVFP4",
+      "^blk\\.16\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.16\\.ffn_down_exps\\.weight$=Q2_0",
+      "^blk\\.17\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.17\\.ffn_down_exps\\.weight$=NVFP4",
-      "^blk\\.18\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.18\\.ffn_down_exps\\.weight$=Q2_0",
+      "^blk\\.18\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
+      "^blk\\.18\\.ffn_down_exps\\.weight$=NVFP4",
       "^blk\\.19\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.19\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.20\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.20\\.ffn_gate_up_exps\\.weight$=IQ2_S",
       "^blk\\.20\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.21\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.21\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.22\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.22\\.ffn_down_exps\\.weight$=IQ4_NL",
+      "^blk\\.22\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.23\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.23\\.ffn_down_exps\\.weight$=IQ4_NL"
+      "^blk\\.23\\.ffn_down_exps\\.weight$=Q2_0"
     ],
     "metadata": {
       "n_items": 48,
       "exact_dp": false,
-      "dp_unit_bytes": 26348,
+      "dp_unit_bytes": 14036,
       "budget_slack_bytes": 1479488
     }
   },
@@ -413,10 +573,10 @@
     "fixed_overhead_bytes": 1240000000,
     "total_params": 26070000000,
     "effective_bpw": 2.376,
-    "total_weighted_error": 0.00237372,
+    "total_weighted_error": 0.12763636,
     "loop_aware": true,
     "vision_aware": true,
-    "vision_alpha": 0.25,
+    "vision_alpha": 0.12,
     "assignments": {
       "blk.0.ffn_gate_up_exps.weight": "IQ1_S",
       "blk.0.ffn_down_exps.weight": "Q2_0",
@@ -426,46 +586,46 @@
       "blk.2.ffn_down_exps.weight": "Q2_0",
       "blk.3.ffn_gate_up_exps.weight": "IQ1_S",
       "blk.3.ffn_down_exps.weight": "Q2_0",
-      "blk.4.ffn_gate_up_exps.weight": "IQ1_S",
+      "blk.4.ffn_gate_up_exps.weight": "IQ1_M",
       "blk.4.ffn_down_exps.weight": "Q2_0",
-      "blk.5.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.5.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.5.ffn_down_exps.weight": "Q2_0",
       "blk.6.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.6.ffn_down_exps.weight": "Q2_0",
-      "blk.7.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.7.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.7.ffn_down_exps.weight": "Q2_0",
-      "blk.8.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.8.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.8.ffn_down_exps.weight": "Q2_0",
-      "blk.9.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.9.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.9.ffn_down_exps.weight": "Q2_0",
-      "blk.10.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.10.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.10.ffn_down_exps.weight": "Q2_0",
-      "blk.11.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.11.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.11.ffn_down_exps.weight": "Q2_0",
-      "blk.12.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.12.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.12.ffn_down_exps.weight": "Q2_0",
-      "blk.13.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.13.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.13.ffn_down_exps.weight": "Q2_0",
-      "blk.14.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.14.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.14.ffn_down_exps.weight": "Q2_0",
-      "blk.15.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.15.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.15.ffn_down_exps.weight": "Q2_0",
       "blk.16.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.16.ffn_down_exps.weight": "Q2_0",
-      "blk.17.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.17.ffn_down_exps.weight": "NVFP4",
+      "blk.17.ffn_gate_up_exps.weight": "IQ2_XXS",
+      "blk.17.ffn_down_exps.weight": "Q2_0",
       "blk.18.ffn_gate_up_exps.weight": "IQ2_XXS",
-      "blk.18.ffn_down_exps.weight": "Q2_0",
-      "blk.19.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.18.ffn_down_exps.weight": "NVFP4",
+      "blk.19.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.19.ffn_down_exps.weight": "Q2_0",
-      "blk.20.ffn_gate_up_exps.weight": "IQ2_XXS",
+      "blk.20.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.20.ffn_down_exps.weight": "Q2_0",
-      "blk.21.ffn_gate_up_exps.weight": "IQ2_XXS",
+      "blk.21.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.21.ffn_down_exps.weight": "Q2_0",
       "blk.22.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.22.ffn_down_exps.weight": "Q2_0",
-      "blk.23.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.23.ffn_down_exps.weight": "IQ4_NL"
+      "blk.23.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.23.ffn_down_exps.weight": "Q2_0"
     },
     "per_tensor_bytes": {
       "blk.0.ffn_gate_up_exps.weight": 132710400,
@@ -476,46 +636,46 @@
       "blk.2.ffn_down_exps.weight": 95551488,
       "blk.3.ffn_gate_up_exps.weight": 132710400,
       "blk.3.ffn_down_exps.weight": 95551488,
-      "blk.4.ffn_gate_up_exps.weight": 132710400,
+      "blk.4.ffn_gate_up_exps.weight": 148635648,
       "blk.4.ffn_down_exps.weight": 95551488,
-      "blk.5.ffn_gate_up_exps.weight": 196411392,
+      "blk.5.ffn_gate_up_exps.weight": 175177728,
       "blk.5.ffn_down_exps.weight": 95551488,
       "blk.6.ffn_gate_up_exps.weight": 175177728,
       "blk.6.ffn_down_exps.weight": 95551488,
-      "blk.7.ffn_gate_up_exps.weight": 148635648,
+      "blk.7.ffn_gate_up_exps.weight": 175177728,
       "blk.7.ffn_down_exps.weight": 95551488,
-      "blk.8.ffn_gate_up_exps.weight": 148635648,
+      "blk.8.ffn_gate_up_exps.weight": 175177728,
       "blk.8.ffn_down_exps.weight": 95551488,
-      "blk.9.ffn_gate_up_exps.weight": 148635648,
+      "blk.9.ffn_gate_up_exps.weight": 175177728,
       "blk.9.ffn_down_exps.weight": 95551488,
-      "blk.10.ffn_gate_up_exps.weight": 148635648,
+      "blk.10.ffn_gate_up_exps.weight": 175177728,
       "blk.10.ffn_down_exps.weight": 95551488,
-      "blk.11.ffn_gate_up_exps.weight": 196411392,
+      "blk.11.ffn_gate_up_exps.weight": 175177728,
       "blk.11.ffn_down_exps.weight": 95551488,
-      "blk.12.ffn_gate_up_exps.weight": 148635648,
+      "blk.12.ffn_gate_up_exps.weight": 175177728,
       "blk.12.ffn_down_exps.weight": 95551488,
-      "blk.13.ffn_gate_up_exps.weight": 148635648,
+      "blk.13.ffn_gate_up_exps.weight": 175177728,
       "blk.13.ffn_down_exps.weight": 95551488,
-      "blk.14.ffn_gate_up_exps.weight": 196411392,
+      "blk.14.ffn_gate_up_exps.weight": 175177728,
       "blk.14.ffn_down_exps.weight": 95551488,
-      "blk.15.ffn_gate_up_exps.weight": 196411392,
+      "blk.15.ffn_gate_up_exps.weight": 175177728,
       "blk.15.ffn_down_exps.weight": 95551488,
       "blk.16.ffn_gate_up_exps.weight": 196411392,
       "blk.16.ffn_down_exps.weight": 95551488,
-      "blk.17.ffn_gate_up_exps.weight": 217645056,
-      "blk.17.ffn_down_exps.weight": 191102976,
+      "blk.17.ffn_gate_up_exps.weight": 175177728,
+      "blk.17.ffn_down_exps.weight": 95551488,
       "blk.18.ffn_gate_up_exps.weight": 175177728,
-      "blk.18.ffn_down_exps.weight": 95551488,
-      "blk.19.ffn_gate_up_exps.weight": 148635648,
+      "blk.18.ffn_down_exps.weight": 191102976,
+      "blk.19.ffn_gate_up_exps.weight": 175177728,
       "blk.19.ffn_down_exps.weight": 95551488,
-      "blk.20.ffn_gate_up_exps.weight": 175177728,
+      "blk.20.ffn_gate_up_exps.weight": 196411392,
       "blk.20.ffn_down_exps.weight": 95551488,
-      "blk.21.ffn_gate_up_exps.weight": 175177728,
+      "blk.21.ffn_gate_up_exps.weight": 196411392,
       "blk.21.ffn_down_exps.weight": 95551488,
       "blk.22.ffn_gate_up_exps.weight": 196411392,
       "blk.22.ffn_down_exps.weight": 95551488,
-      "blk.23.ffn_gate_up_exps.weight": 217645056,
-      "blk.23.ffn_down_exps.weight": 191102976
+      "blk.23.ffn_gate_up_exps.weight": 196411392,
+      "blk.23.ffn_down_exps.weight": 95551488
     },
     "per_layer_summary": {
       "blk.0": {
@@ -540,12 +700,12 @@
       },
       "blk.4": {
         "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_S",
+        "ffn_gate_up_exps": "IQ1_M",
         "ffn_down_exps": "Q2_0"
       },
       "blk.5": {
         "region": "prelude",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.6": {
@@ -555,47 +715,47 @@
       },
       "blk.7": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.8": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.9": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.10": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.11": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.12": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.13": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.14": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.15": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.16": {
@@ -605,27 +765,27 @@
       },
       "blk.17": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "NVFP4"
+        "ffn_gate_up_exps": "IQ2_XXS",
+        "ffn_down_exps": "Q2_0"
       },
       "blk.18": {
         "region": "coda",
         "ffn_gate_up_exps": "IQ2_XXS",
-        "ffn_down_exps": "Q2_0"
+        "ffn_down_exps": "NVFP4"
       },
       "blk.19": {
         "region": "coda",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.20": {
         "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XXS",
+        "ffn_gate_up_exps": "IQ2_XS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.21": {
         "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XXS",
+        "ffn_gate_up_exps": "IQ2_XS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.22": {
@@ -635,8 +795,8 @@
       },
       "blk.23": {
         "region": "coda",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "IQ4_NL"
+        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_down_exps": "Q2_0"
       }
     },
     "tensor_type_rules": [
@@ -648,51 +808,51 @@
       "^blk\\.2\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.3\\.ffn_gate_up_exps\\.weight$=IQ1_S",
       "^blk\\.3\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.4\\.ffn_gate_up_exps\\.weight$=IQ1_S",
+      "^blk\\.4\\.ffn_gate_up_exps\\.weight$=IQ1_M",
       "^blk\\.4\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.5\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.5\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.5\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.6\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.6\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.7\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.7\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.7\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.8\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.8\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.8\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.9\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.9\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.9\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.10\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.10\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.10\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.11\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.11\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.11\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.12\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.12\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.12\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.13\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.13\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.13\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.14\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.14\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.14\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.15\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.15\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.15\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.16\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.16\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.17\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.17\\.ffn_down_exps\\.weight$=NVFP4",
+      "^blk\\.17\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
+      "^blk\\.17\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.18\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
-      "^blk\\.18\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.19\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.18\\.ffn_down_exps\\.weight$=NVFP4",
+      "^blk\\.19\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.19\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.20\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
+      "^blk\\.20\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.20\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.21\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
+      "^blk\\.21\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.21\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.22\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.22\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.23\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.23\\.ffn_down_exps\\.weight$=IQ4_NL"
+      "^blk\\.23\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.23\\.ffn_down_exps\\.weight$=Q2_0"
     ],
     "metadata": {
       "n_items": 48,
       "exact_dp": false,
-      "dp_unit_bytes": 15667,
+      "dp_unit_bytes": 3355,
       "budget_slack_bytes": 2190400
     }
   },
@@ -703,114 +863,114 @@
     "fixed_overhead_bytes": 1240000000,
     "total_params": 26070000000,
     "effective_bpw": 2.591,
-    "total_weighted_error": 0.00100921,
+    "total_weighted_error": 0.05334138,
     "loop_aware": false,
     "vision_aware": true,
-    "vision_alpha": 0.25,
+    "vision_alpha": 0.12,
     "assignments": {
-      "blk.0.ffn_gate_up_exps.weight": "IQ1_S",
+      "blk.0.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.0.ffn_down_exps.weight": "Q2_0",
       "blk.1.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.1.ffn_down_exps.weight": "Q2_0",
-      "blk.2.ffn_gate_up_exps.weight": "IQ2_XXS",
-      "blk.2.ffn_down_exps.weight": "Q2_0",
+      "blk.2.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.2.ffn_down_exps.weight": "NVFP4",
       "blk.3.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.3.ffn_down_exps.weight": "Q2_0",
       "blk.4.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.4.ffn_down_exps.weight": "Q2_0",
-      "blk.5.ffn_gate_up_exps.weight": "IQ2_S",
+      "blk.4.ffn_down_exps.weight": "NVFP4",
+      "blk.5.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.5.ffn_down_exps.weight": "NVFP4",
       "blk.6.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.6.ffn_down_exps.weight": "Q2_0",
-      "blk.7.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.7.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.7.ffn_down_exps.weight": "Q2_0",
-      "blk.8.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.8.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.8.ffn_down_exps.weight": "Q2_0",
-      "blk.9.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.9.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.9.ffn_down_exps.weight": "Q2_0",
-      "blk.10.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.10.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.10.ffn_down_exps.weight": "Q2_0",
       "blk.11.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.11.ffn_down_exps.weight": "Q2_0",
-      "blk.12.ffn_gate_up_exps.weight": "IQ1_M",
+      "blk.12.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.12.ffn_down_exps.weight": "Q2_0",
       "blk.13.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.13.ffn_down_exps.weight": "Q2_0",
-      "blk.14.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.14.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.14.ffn_down_exps.weight": "Q2_0",
-      "blk.15.ffn_gate_up_exps.weight": "IQ2_XS",
+      "blk.15.ffn_gate_up_exps.weight": "IQ2_XXS",
       "blk.15.ffn_down_exps.weight": "Q2_0",
       "blk.16.ffn_gate_up_exps.weight": "IQ2_XS",
       "blk.16.ffn_down_exps.weight": "Q2_0",
-      "blk.17.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.17.ffn_down_exps.weight": "NVFP4",
-      "blk.18.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.18.ffn_down_exps.weight": "Q2_0",
-      "blk.19.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.19.ffn_down_exps.weight": "Q2_0",
+      "blk.17.ffn_gate_up_exps.weight": "IQ2_XXS",
+      "blk.17.ffn_down_exps.weight": "Q2_0",
+      "blk.18.ffn_gate_up_exps.weight": "IQ2_XXS",
+      "blk.18.ffn_down_exps.weight": "NVFP4",
+      "blk.19.ffn_gate_up_exps.weight": "IQ2_S",
+      "blk.19.ffn_down_exps.weight": "NVFP4",
       "blk.20.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.20.ffn_down_exps.weight": "IQ4_NL",
+      "blk.20.ffn_down_exps.weight": "Q2_0",
       "blk.21.ffn_gate_up_exps.weight": "IQ2_S",
       "blk.21.ffn_down_exps.weight": "Q2_0",
       "blk.22.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.22.ffn_down_exps.weight": "IQ4_NL",
+      "blk.22.ffn_down_exps.weight": "Q2_0",
       "blk.23.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.23.ffn_down_exps.weight": "IQ4_NL"
+      "blk.23.ffn_down_exps.weight": "Q2_0"
     },
     "per_tensor_bytes": {
-      "blk.0.ffn_gate_up_exps.weight": 132710400,
+      "blk.0.ffn_gate_up_exps.weight": 175177728,
       "blk.0.ffn_down_exps.weight": 95551488,
       "blk.1.ffn_gate_up_exps.weight": 175177728,
       "blk.1.ffn_down_exps.weight": 95551488,
-      "blk.2.ffn_gate_up_exps.weight": 175177728,
-      "blk.2.ffn_down_exps.weight": 95551488,
+      "blk.2.ffn_gate_up_exps.weight": 148635648,
+      "blk.2.ffn_down_exps.weight": 191102976,
       "blk.3.ffn_gate_up_exps.weight": 175177728,
       "blk.3.ffn_down_exps.weight": 95551488,
       "blk.4.ffn_gate_up_exps.weight": 196411392,
-      "blk.4.ffn_down_exps.weight": 95551488,
-      "blk.5.ffn_gate_up_exps.weight": 217645056,
+      "blk.4.ffn_down_exps.weight": 191102976,
+      "blk.5.ffn_gate_up_exps.weight": 175177728,
       "blk.5.ffn_down_exps.weight": 191102976,
       "blk.6.ffn_gate_up_exps.weight": 175177728,
       "blk.6.ffn_down_exps.weight": 95551488,
-      "blk.7.ffn_gate_up_exps.weight": 148635648,
+      "blk.7.ffn_gate_up_exps.weight": 175177728,
       "blk.7.ffn_down_exps.weight": 95551488,
-      "blk.8.ffn_gate_up_exps.weight": 148635648,
+      "blk.8.ffn_gate_up_exps.weight": 175177728,
       "blk.8.ffn_down_exps.weight": 95551488,
-      "blk.9.ffn_gate_up_exps.weight": 148635648,
+      "blk.9.ffn_gate_up_exps.weight": 175177728,
       "blk.9.ffn_down_exps.weight": 95551488,
-      "blk.10.ffn_gate_up_exps.weight": 148635648,
+      "blk.10.ffn_gate_up_exps.weight": 175177728,
       "blk.10.ffn_down_exps.weight": 95551488,
       "blk.11.ffn_gate_up_exps.weight": 175177728,
       "blk.11.ffn_down_exps.weight": 95551488,
-      "blk.12.ffn_gate_up_exps.weight": 148635648,
+      "blk.12.ffn_gate_up_exps.weight": 175177728,
       "blk.12.ffn_down_exps.weight": 95551488,
       "blk.13.ffn_gate_up_exps.weight": 175177728,
       "blk.13.ffn_down_exps.weight": 95551488,
-      "blk.14.ffn_gate_up_exps.weight": 196411392,
+      "blk.14.ffn_gate_up_exps.weight": 175177728,
       "blk.14.ffn_down_exps.weight": 95551488,
-      "blk.15.ffn_gate_up_exps.weight": 196411392,
+      "blk.15.ffn_gate_up_exps.weight": 175177728,
       "blk.15.ffn_down_exps.weight": 95551488,
       "blk.16.ffn_gate_up_exps.weight": 196411392,
       "blk.16.ffn_down_exps.weight": 95551488,
-      "blk.17.ffn_gate_up_exps.weight": 217645056,
-      "blk.17.ffn_down_exps.weight": 191102976,
-      "blk.18.ffn_gate_up_exps.weight": 217645056,
-      "blk.18.ffn_down_exps.weight": 95551488,
-      "blk.19.ffn_gate_up_exps.weight": 196411392,
-      "blk.19.ffn_down_exps.weight": 95551488,
+      "blk.17.ffn_gate_up_exps.weight": 175177728,
+      "blk.17.ffn_down_exps.weight": 95551488,
+      "blk.18.ffn_gate_up_exps.weight": 175177728,
+      "blk.18.ffn_down_exps.weight": 191102976,
+      "blk.19.ffn_gate_up_exps.weight": 217645056,
+      "blk.19.ffn_down_exps.weight": 191102976,
       "blk.20.ffn_gate_up_exps.weight": 217645056,
-      "blk.20.ffn_down_exps.weight": 191102976,
+      "blk.20.ffn_down_exps.weight": 95551488,
       "blk.21.ffn_gate_up_exps.weight": 217645056,
       "blk.21.ffn_down_exps.weight": 95551488,
       "blk.22.ffn_gate_up_exps.weight": 217645056,
-      "blk.22.ffn_down_exps.weight": 191102976,
+      "blk.22.ffn_down_exps.weight": 95551488,
       "blk.23.ffn_gate_up_exps.weight": 217645056,
-      "blk.23.ffn_down_exps.weight": 191102976
+      "blk.23.ffn_down_exps.weight": 95551488
     },
     "per_layer_summary": {
       "blk.0": {
         "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_S",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.1": {
@@ -820,8 +980,8 @@
       },
       "blk.2": {
         "region": "prelude",
-        "ffn_gate_up_exps": "IQ2_XXS",
-        "ffn_down_exps": "Q2_0"
+        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_down_exps": "NVFP4"
       },
       "blk.3": {
         "region": "prelude",
@@ -831,11 +991,11 @@
       "blk.4": {
         "region": "prelude",
         "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
+        "ffn_down_exps": "NVFP4"
       },
       "blk.5": {
         "region": "prelude",
-        "ffn_gate_up_exps": "IQ2_S",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "NVFP4"
       },
       "blk.6": {
@@ -845,22 +1005,22 @@
       },
       "blk.7": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.8": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.9": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.10": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.11": {
@@ -870,7 +1030,7 @@
       },
       "blk.12": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ1_M",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.13": {
@@ -880,12 +1040,12 @@
       },
       "blk.14": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.15": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
+        "ffn_gate_up_exps": "IQ2_XXS",
         "ffn_down_exps": "Q2_0"
       },
       "blk.16": {
@@ -895,23 +1055,23 @@
       },
       "blk.17": {
         "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "NVFP4"
+        "ffn_gate_up_exps": "IQ2_XXS",
+        "ffn_down_exps": "Q2_0"
       },
       "blk.18": {
         "region": "coda",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "Q2_0"
+        "ffn_gate_up_exps": "IQ2_XXS",
+        "ffn_down_exps": "NVFP4"
       },
       "blk.19": {
         "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
+        "ffn_gate_up_exps": "IQ2_S",
+        "ffn_down_exps": "NVFP4"
       },
       "blk.20": {
         "region": "coda",
         "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "IQ4_NL"
+        "ffn_down_exps": "Q2_0"
       },
       "blk.21": {
         "region": "coda",
@@ -921,369 +1081,87 @@
       "blk.22": {
         "region": "coda",
         "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "IQ4_NL"
+        "ffn_down_exps": "Q2_0"
       },
       "blk.23": {
         "region": "coda",
         "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "IQ4_NL"
+        "ffn_down_exps": "Q2_0"
       }
     },
     "tensor_type_rules": [
-      "^blk\\.0\\.ffn_gate_up_exps\\.weight$=IQ1_S",
+      "^blk\\.0\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.0\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.1\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.1\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.2\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
-      "^blk\\.2\\.ffn_down_exps\\.weight$=Q2_0",
+      "^blk\\.2\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.2\\.ffn_down_exps\\.weight$=NVFP4",
       "^blk\\.3\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.3\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.4\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.4\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.5\\.ffn_gate_up_exps\\.weight$=IQ2_S",
+      "^blk\\.4\\.ffn_down_exps\\.weight$=NVFP4",
+      "^blk\\.5\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.5\\.ffn_down_exps\\.weight$=NVFP4",
       "^blk\\.6\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.6\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.7\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.7\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.7\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.8\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.8\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.8\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.9\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.9\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.9\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.10\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.10\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.10\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.11\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.11\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.12\\.ffn_gate_up_exps\\.weight$=IQ1_M",
+      "^blk\\.12\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.12\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.13\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.13\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.14\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.14\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.14\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.15\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
+      "^blk\\.15\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
       "^blk\\.15\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.16\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
       "^blk\\.16\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.17\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.17\\.ffn_down_exps\\.weight$=NVFP4",
-      "^blk\\.18\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.18\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.19\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.19\\.ffn_down_exps\\.weight$=Q2_0",
+      "^blk\\.17\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
+      "^blk\\.17\\.ffn_down_exps\\.weight$=Q2_0",
+      "^blk\\.18\\.ffn_gate_up_exps\\.weight$=IQ2_XXS",
+      "^blk\\.18\\.ffn_down_exps\\.weight$=NVFP4",
+      "^blk\\.19\\.ffn_gate_up_exps\\.weight$=IQ2_S",
+      "^blk\\.19\\.ffn_down_exps\\.weight$=NVFP4",
       "^blk\\.20\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.20\\.ffn_down_exps\\.weight$=IQ4_NL",
+      "^blk\\.20\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.21\\.ffn_gate_up_exps\\.weight$=IQ2_S",
       "^blk\\.21\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.22\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.22\\.ffn_down_exps\\.weight$=IQ4_NL",
+      "^blk\\.22\\.ffn_down_exps\\.weight$=Q2_0",
       "^blk\\.23\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.23\\.ffn_down_exps\\.weight$=IQ4_NL"
+      "^blk\\.23\\.ffn_down_exps\\.weight$=Q2_0"
     ],
     "metadata": {
       "n_items": 48,
       "exact_dp": false,
-      "dp_unit_bytes": 26348,
-      "budget_slack_bytes": 1479488
-    }
-  },
-  "ablation_text_only_2.6bpw": {
-    "budget_bytes": 8445000000,
-    "total_bytes": 8443520512,
-    "allocated_bytes": 7203520512,
-    "fixed_overhead_bytes": 1240000000,
-    "total_params": 26070000000,
-    "effective_bpw": 2.591,
-    "total_weighted_error": 0.00169287,
-    "loop_aware": true,
-    "vision_aware": false,
-    "vision_alpha": 0.0,
-    "assignments": {
-      "blk.0.ffn_gate_up_exps.weight": "IQ1_S",
-      "blk.0.ffn_down_exps.weight": "Q2_0",
-      "blk.1.ffn_gate_up_exps.weight": "IQ1_M",
-      "blk.1.ffn_down_exps.weight": "Q2_0",
-      "blk.2.ffn_gate_up_exps.weight": "IQ1_S",
-      "blk.2.ffn_down_exps.weight": "Q2_0",
-      "blk.3.ffn_gate_up_exps.weight": "IQ1_M",
-      "blk.3.ffn_down_exps.weight": "Q2_0",
-      "blk.4.ffn_gate_up_exps.weight": "IQ1_M",
-      "blk.4.ffn_down_exps.weight": "Q2_0",
-      "blk.5.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.5.ffn_down_exps.weight": "Q2_0",
-      "blk.6.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.6.ffn_down_exps.weight": "Q2_0",
-      "blk.7.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.7.ffn_down_exps.weight": "Q2_0",
-      "blk.8.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.8.ffn_down_exps.weight": "Q2_0",
-      "blk.9.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.9.ffn_down_exps.weight": "Q2_0",
-      "blk.10.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.10.ffn_down_exps.weight": "Q2_0",
-      "blk.11.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.11.ffn_down_exps.weight": "Q2_0",
-      "blk.12.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.12.ffn_down_exps.weight": "Q2_0",
-      "blk.13.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.13.ffn_down_exps.weight": "Q2_0",
-      "blk.14.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.14.ffn_down_exps.weight": "Q2_0",
-      "blk.15.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.15.ffn_down_exps.weight": "Q2_0",
-      "blk.16.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.16.ffn_down_exps.weight": "NVFP4",
-      "blk.17.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.17.ffn_down_exps.weight": "NVFP4",
-      "blk.18.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.18.ffn_down_exps.weight": "Q2_0",
-      "blk.19.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.19.ffn_down_exps.weight": "Q2_0",
-      "blk.20.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.20.ffn_down_exps.weight": "Q2_0",
-      "blk.21.ffn_gate_up_exps.weight": "IQ2_XS",
-      "blk.21.ffn_down_exps.weight": "Q2_0",
-      "blk.22.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.22.ffn_down_exps.weight": "IQ4_NL",
-      "blk.23.ffn_gate_up_exps.weight": "IQ2_S",
-      "blk.23.ffn_down_exps.weight": "IQ4_NL"
-    },
-    "per_tensor_bytes": {
-      "blk.0.ffn_gate_up_exps.weight": 132710400,
-      "blk.0.ffn_down_exps.weight": 95551488,
-      "blk.1.ffn_gate_up_exps.weight": 148635648,
-      "blk.1.ffn_down_exps.weight": 95551488,
-      "blk.2.ffn_gate_up_exps.weight": 132710400,
-      "blk.2.ffn_down_exps.weight": 95551488,
-      "blk.3.ffn_gate_up_exps.weight": 148635648,
-      "blk.3.ffn_down_exps.weight": 95551488,
-      "blk.4.ffn_gate_up_exps.weight": 148635648,
-      "blk.4.ffn_down_exps.weight": 95551488,
-      "blk.5.ffn_gate_up_exps.weight": 196411392,
-      "blk.5.ffn_down_exps.weight": 95551488,
-      "blk.6.ffn_gate_up_exps.weight": 196411392,
-      "blk.6.ffn_down_exps.weight": 95551488,
-      "blk.7.ffn_gate_up_exps.weight": 196411392,
-      "blk.7.ffn_down_exps.weight": 95551488,
-      "blk.8.ffn_gate_up_exps.weight": 196411392,
-      "blk.8.ffn_down_exps.weight": 95551488,
-      "blk.9.ffn_gate_up_exps.weight": 196411392,
-      "blk.9.ffn_down_exps.weight": 95551488,
-      "blk.10.ffn_gate_up_exps.weight": 196411392,
-      "blk.10.ffn_down_exps.weight": 95551488,
-      "blk.11.ffn_gate_up_exps.weight": 196411392,
-      "blk.11.ffn_down_exps.weight": 95551488,
-      "blk.12.ffn_gate_up_exps.weight": 196411392,
-      "blk.12.ffn_down_exps.weight": 95551488,
-      "blk.13.ffn_gate_up_exps.weight": 196411392,
-      "blk.13.ffn_down_exps.weight": 95551488,
-      "blk.14.ffn_gate_up_exps.weight": 196411392,
-      "blk.14.ffn_down_exps.weight": 95551488,
-      "blk.15.ffn_gate_up_exps.weight": 196411392,
-      "blk.15.ffn_down_exps.weight": 95551488,
-      "blk.16.ffn_gate_up_exps.weight": 217645056,
-      "blk.16.ffn_down_exps.weight": 191102976,
-      "blk.17.ffn_gate_up_exps.weight": 217645056,
-      "blk.17.ffn_down_exps.weight": 191102976,
-      "blk.18.ffn_gate_up_exps.weight": 196411392,
-      "blk.18.ffn_down_exps.weight": 95551488,
-      "blk.19.ffn_gate_up_exps.weight": 196411392,
-      "blk.19.ffn_down_exps.weight": 95551488,
-      "blk.20.ffn_gate_up_exps.weight": 196411392,
-      "blk.20.ffn_down_exps.weight": 95551488,
-      "blk.21.ffn_gate_up_exps.weight": 196411392,
-      "blk.21.ffn_down_exps.weight": 95551488,
-      "blk.22.ffn_gate_up_exps.weight": 217645056,
-      "blk.22.ffn_down_exps.weight": 191102976,
-      "blk.23.ffn_gate_up_exps.weight": 217645056,
-      "blk.23.ffn_down_exps.weight": 191102976
-    },
-    "per_layer_summary": {
-      "blk.0": {
-        "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_S",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.1": {
-        "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_M",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.2": {
-        "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_S",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.3": {
-        "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_M",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.4": {
-        "region": "prelude",
-        "ffn_gate_up_exps": "IQ1_M",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.5": {
-        "region": "prelude",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.6": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.7": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.8": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.9": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.10": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.11": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.12": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.13": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.14": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.15": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.16": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "NVFP4"
-      },
-      "blk.17": {
-        "region": "loop_core",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "NVFP4"
-      },
-      "blk.18": {
-        "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.19": {
-        "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.20": {
-        "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.21": {
-        "region": "coda",
-        "ffn_gate_up_exps": "IQ2_XS",
-        "ffn_down_exps": "Q2_0"
-      },
-      "blk.22": {
-        "region": "coda",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "IQ4_NL"
-      },
-      "blk.23": {
-        "region": "coda",
-        "ffn_gate_up_exps": "IQ2_S",
-        "ffn_down_exps": "IQ4_NL"
-      }
-    },
-    "tensor_type_rules": [
-      "^blk\\.0\\.ffn_gate_up_exps\\.weight$=IQ1_S",
-      "^blk\\.0\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.1\\.ffn_gate_up_exps\\.weight$=IQ1_M",
-      "^blk\\.1\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.2\\.ffn_gate_up_exps\\.weight$=IQ1_S",
-      "^blk\\.2\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.3\\.ffn_gate_up_exps\\.weight$=IQ1_M",
-      "^blk\\.3\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.4\\.ffn_gate_up_exps\\.weight$=IQ1_M",
-      "^blk\\.4\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.5\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.5\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.6\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.6\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.7\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.7\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.8\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.8\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.9\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.9\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.10\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.10\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.11\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.11\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.12\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.12\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.13\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.13\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.14\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.14\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.15\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.15\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.16\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.16\\.ffn_down_exps\\.weight$=NVFP4",
-      "^blk\\.17\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.17\\.ffn_down_exps\\.weight$=NVFP4",
-      "^blk\\.18\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.18\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.19\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.19\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.20\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.20\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.21\\.ffn_gate_up_exps\\.weight$=IQ2_XS",
-      "^blk\\.21\\.ffn_down_exps\\.weight$=Q2_0",
-      "^blk\\.22\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.22\\.ffn_down_exps\\.weight$=IQ4_NL",
-      "^blk\\.23\\.ffn_gate_up_exps\\.weight$=IQ2_S",
-      "^blk\\.23\\.ffn_down_exps\\.weight$=IQ4_NL"
-    ],
-    "metadata": {
-      "n_items": 48,
-      "exact_dp": false,
-      "dp_unit_bytes": 26348,
+      "dp_unit_bytes": 14036,
       "budget_slack_bytes": 1479488
     }
   },
   "loop_aware_vs_agnostic_diffs": {
+    "blk.0.ffn_gate_up_exps.weight": {
+      "loop_aware": "IQ1_S",
+      "loop_agnostic": "IQ2_XXS"
+    },
     "blk.1.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ1_M",
       "loop_agnostic": "IQ2_XXS"
     },
     "blk.10.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
-      "loop_agnostic": "IQ1_M"
+      "loop_agnostic": "IQ2_XXS"
+    },
+    "blk.11.ffn_down_exps.weight": {
+      "loop_aware": "NVFP4",
+      "loop_agnostic": "Q2_0"
     },
     "blk.11.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
@@ -1291,72 +1169,71 @@
     },
     "blk.12.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
-      "loop_agnostic": "IQ1_M"
+      "loop_agnostic": "IQ2_XXS"
     },
     "blk.13.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
       "loop_agnostic": "IQ2_XXS"
     },
-    "blk.16.ffn_down_exps.weight": {
+    "blk.15.ffn_down_exps.weight": {
       "loop_aware": "NVFP4",
       "loop_agnostic": "Q2_0"
     },
-    "blk.16.ffn_gate_up_exps.weight": {
-      "loop_aware": "IQ2_S",
-      "loop_agnostic": "IQ2_XS"
+    "blk.15.ffn_gate_up_exps.weight": {
+      "loop_aware": "IQ2_XS",
+      "loop_agnostic": "IQ2_XXS"
     },
-    "blk.18.ffn_gate_up_exps.weight": {
+    "blk.17.ffn_down_exps.weight": {
+      "loop_aware": "NVFP4",
+      "loop_agnostic": "Q2_0"
+    },
+    "blk.17.ffn_gate_up_exps.weight": {
+      "loop_aware": "IQ2_XS",
+      "loop_agnostic": "IQ2_XXS"
+    },
+    "blk.19.ffn_down_exps.weight": {
+      "loop_aware": "Q2_0",
+      "loop_agnostic": "NVFP4"
+    },
+    "blk.19.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
       "loop_agnostic": "IQ2_S"
+    },
+    "blk.2.ffn_down_exps.weight": {
+      "loop_aware": "Q2_0",
+      "loop_agnostic": "NVFP4"
     },
     "blk.2.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ1_S",
-      "loop_agnostic": "IQ2_XXS"
-    },
-    "blk.20.ffn_down_exps.weight": {
-      "loop_aware": "Q2_0",
-      "loop_agnostic": "IQ4_NL"
-    },
-    "blk.20.ffn_gate_up_exps.weight": {
-      "loop_aware": "IQ2_XS",
-      "loop_agnostic": "IQ2_S"
+      "loop_agnostic": "IQ1_M"
     },
     "blk.21.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
       "loop_agnostic": "IQ2_S"
     },
     "blk.3.ffn_gate_up_exps.weight": {
-      "loop_aware": "IQ1_M",
+      "loop_aware": "IQ1_S",
       "loop_agnostic": "IQ2_XXS"
     },
-    "blk.4.ffn_gate_up_exps.weight": {
-      "loop_aware": "IQ1_M",
-      "loop_agnostic": "IQ2_XS"
-    },
-    "blk.5.ffn_down_exps.weight": {
+    "blk.4.ffn_down_exps.weight": {
       "loop_aware": "Q2_0",
       "loop_agnostic": "NVFP4"
     },
-    "blk.5.ffn_gate_up_exps.weight": {
-      "loop_aware": "IQ2_XS",
-      "loop_agnostic": "IQ2_S"
-    },
-    "blk.6.ffn_gate_up_exps.weight": {
-      "loop_aware": "IQ2_XS",
-      "loop_agnostic": "IQ2_XXS"
+    "blk.4.ffn_gate_up_exps.weight": {
+      "loop_aware": "IQ2_XXS",
+      "loop_agnostic": "IQ2_XS"
     },
     "blk.7.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
-      "loop_agnostic": "IQ1_M"
+      "loop_agnostic": "IQ2_XXS"
     },
     "blk.8.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
-      "loop_agnostic": "IQ1_M"
+      "loop_agnostic": "IQ2_XXS"
     },
     "blk.9.ffn_gate_up_exps.weight": {
       "loop_aware": "IQ2_XS",
-      "loop_agnostic": "IQ1_M"
+      "loop_agnostic": "IQ2_XXS"
     }
-  },
-  "vision_aware_vs_text_only_diffs": {}
+  }
 }
