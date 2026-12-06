@@ -1,0 +1,93 @@
+{
+  "mode": "coords",
+  "viewport": [
+    1280,
+    800
+  ],
+  "tasks_total": 5,
+  "tasks_passed": 5,
+  "pass_rate": 1.0,
+  "mean_seconds_per_step": 4.778,
+  "outcomes": [
+    {
+      "task_id": "task1_checkout_btn",
+      "passed": true,
+      "pred_x": 245.0,
+      "pred_y": 138.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        161.5,
+        116.0,
+        326.578125,
+        159.0
+      ],
+      "elapsed_s": 4.731,
+      "raw_reply": "{\"x\": 245, \"y\": 138}"
+    },
+    {
+      "task_id": "task2_settings_toggle",
+      "passed": true,
+      "pred_x": 325.0,
+      "pred_y": 176.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        268.0,
+        156.0,
+        380.921875,
+        195.0
+      ],
+      "elapsed_s": 4.453,
+      "raw_reply": "{\"x\": 325, \"y\": 176}"
+    },
+    {
+      "task_id": "task3_export_report",
+      "passed": true,
+      "pred_x": 1181.0,
+      "pred_y": 57.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        1119.59375,
+        40.0,
+        1242.0,
+        75.0
+      ],
+      "elapsed_s": 5.581,
+      "raw_reply": "{\"x\": 1181, \"y\": 57}"
+    },
+    {
+      "task_id": "task4_modal_confirm",
+      "passed": true,
+      "pred_x": 652.0,
+      "pred_y": 269.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        586.859375,
+        251.4375,
+        716.9375,
+        286.4375
+      ],
+      "elapsed_s": 4.661,
+      "raw_reply": "{\"x\": 652, \"y\": 269}"
+    },
+    {
+      "task_id": "task5_nav_deploy",
+      "passed": true,
+      "pred_x": 429.0,
+      "pred_y": 198.0,
+      "pred_id": null,
+      "target_id": null,
+      "target_box": [
+        348.0,
+        177.0,
+        508.9375,
+        220.0
+      ],
+      "elapsed_s": 4.464,
+      "raw_reply": "{\"x\": 429, \"y\": 198}"
+    }
+  ]
+}
