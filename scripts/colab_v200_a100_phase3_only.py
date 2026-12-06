@@ -299,7 +299,7 @@ def main() -> None:
                 lr=args.lr,
                 scale_anchor_wd=args.scale_anchor_wd,
                 grad_accum=args.grad_accum,
-                micro_batch_size=args.micro_batch_size,
+                micro_batch_size=eff_mbs,
                 eval_every=args.eval_every,
                 smoke_steps=args.smoke_steps,
                 patience=3,
