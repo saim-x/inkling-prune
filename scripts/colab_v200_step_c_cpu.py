@@ -144,6 +144,7 @@ def build_calibrated_outlier_sensitivities(
     med_out = float(np.median(list(dn_outlier_ratio.values())))
     out_items: list[TensorSensitivity] = []
     for it in sens_items:
+        assert it.layer_idx is not None
         l_idx = it.layer_idx
         n_passes = float(max(1, pass_counts[l_idx]))
         per_pass_je = (float(grad2_sum[l_idx]) / n_passes) * float(dn_energy[l_idx])
@@ -311,6 +312,7 @@ def build_empirical_kl_sensitivities(
 
     out_items: list[TensorSensitivity] = []
     for it in sens_items:
+        assert it.layer_idx is not None
         l_idx = it.layer_idx
         n_passes = 3.0 if 6 <= l_idx <= 17 else 1.0
         new_opts: list[QuantOption] = []
