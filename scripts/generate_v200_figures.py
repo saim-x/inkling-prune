@@ -220,8 +220,12 @@ def plot_unified_pareto(
                 {
                     "label": lbl,
                     "size_gb": float(m["size_gb"]),
-                    "he": float(m["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
-                    "mbpp": float(m["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
+                    "he": float(m["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0
+                    if "humaneval_164_direct_effort0" in m
+                    else None,
+                    "mbpp": float(m["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0
+                    if "mbpp_100_direct_effort0" in m
+                    else None,
                     "color": col,
                 }
             )
@@ -239,9 +243,9 @@ def plot_unified_pareto(
                 }
             )
 
-    for la_key, la_lbl in (
-        ("la_quant_2.6bpw", "LA-Quant 2.6bpw (v2.0)"),
-        ("la_quant_2.6bpw_base", "LA-Quant 2.6bpw-base\n(Pre-Tuning)"),
+    for la_key, la_lbl, la_col in (
+        ("la_quant_2.6bpw", "LA-Quant 2.6bpw (v2.0)", "#059669"),
+        ("la_quant_2.4bpw", "LA-Quant 2.4bpw (v2.0)", "#0d9488"),
     ):
         if la_key in la and ("coding_eval" in la[la_key] or "coding_and_tool" in la[la_key]):
             lc = la[la_key].get("coding_eval") or la[la_key].get("coding_and_tool")
@@ -251,11 +255,10 @@ def plot_unified_pareto(
                     "size_gb": float(la[la_key]["size_gb"]),
                     "he": float(lc["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
                     "mbpp": float(lc["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
-                    "color": "#059669",
+                    "color": la_col,
                     "star": True,
                 }
             )
-            break
 
     fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.2), dpi=180)
     for ax, metric_key, title in (
@@ -264,6 +267,8 @@ def plot_unified_pareto(
     ):
         ax.axvline(8.5, linestyle="--", color="#ef4444", alpha=0.55, linewidth=1.2, label="RTX 3060 12 GB + mmproj + DSpark ceiling (~8.5 GB)")
         for p in pts:
+            if p.get(metric_key) is None:
+                continue
             is_star = p.get("star", False)
             ax.scatter(
                 p["size_gb"],
