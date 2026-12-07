@@ -1032,7 +1032,7 @@ def build_card_3(data: dict[str, Any]) -> str:
       <div class="c3-right">
         <div class="panel pw-panel">
           <div class="pw-head">
-            <div class="panel-title">Playwright 1280×800 Set-of-Marks (som)</div>
+            <div class="panel-title">Playwright 1280&times;800 Set-of-Marks (som)</div>
             <span class="pill pill-em">All 5 / 5 pass · s/step ↓</span>
           </div>
           <div class="pw-list">
@@ -1041,7 +1041,7 @@ def build_card_3(data: dict[str, Any]) -> str:
         </div>
         <div class="panel pw-panel">
           <div class="pw-head">
-            <div class="panel-title">Playwright 1280×800 Raw Pixels (coords)</div>
+            <div class="panel-title">Playwright 1280&times;800 Raw Pixels (coords)</div>
             <span class="pill pill-em">All 5 / 5 pass · s/step ↓</span>
           </div>
           <div class="pw-list">
@@ -1210,7 +1210,7 @@ def build_card_3(data: dict[str, Any]) -> str:
 
     return _base_html(
         card_num="03 / Multimodal Vision & GUI",
-        title="Multimodal Vision Intact: 12/12 KLD Wins vs Ora & Fastest 1280×800 Grounding",
+        title="Multimodal Vision Intact: 12/12 KLD Wins vs Ora & Fastest 1280\u00d7800 Grounding",
         subtitle="Multimodal KL distillation cuts Vision UI drift by up to 42.8% vs text-only tuning",
         body_html=body,
         footer_right="Source: results/v200/phase3_final_paired_summary.json · la_quant_rtx3060.json · baseline_ora_rtx3060.json",
@@ -1373,7 +1373,7 @@ def build_card_4(data: dict[str, Any]) -> str:
           {"".join(q_blocks)}
         </div>
         <div class="honest-note">
-          <strong>Honest forensic boundary:</strong> Remaining OOD text KLD gap vs Unsloth ({k['unsloth_ood']:.3f}) traces to Unsloth's closed &lt;3 bpw 3D MoE IQ1_S/IQ2_* quantizer (99.3–99.99% byte parity with mainline on 2D attn_q vs 59–77% on 3D MoE).
+          <strong>Honest forensic boundary:</strong> Remaining OOD text KLD gap vs Unsloth ({k['unsloth_ood']:.3f}) traces to Unsloth's closed &lt;3 bpw 3D MoE IQ1_S/IQ2_* quantizer (99.3&ndash;99.99% byte parity with mainline on 2D attn_q vs 59&ndash;77% on 3D MoE).
         </div>
       </div>
     </div>
