@@ -557,7 +557,7 @@ def build_card_1(data: dict[str, Any]) -> str:
     la24_64k = data["la24_64k"]
 
     speedup_pct = (la24["tok_s"] / unsloth["tok_s"] - 1.0) * 100.0
-    vram_saved_mib = unsloth["vram_mib"] - la24["vram_mib"]
+    vram_saved_mib = round(unsloth["vram_mib"]) - round(la24["vram_mib"])
     max_scale = 68.0
 
     row_blocks = []
@@ -610,13 +610,13 @@ def build_card_1(data: dict[str, Any]) -> str:
         </div>
         <div class="kpi-card">
           <div class="kpi-label">Peak VRAM at 64K Context</div>
-          <div class="kpi-val num">{la24_64k['vram_mib'] / 1024.0:.2f} <span class="kpi-unit">GiB</span></div>
-          <div class="kpi-detail num">{la24_64k['vram_mib']:,.0f} MiB ({la24_64k['tg']:.1f} tok/s decode · {la24_64k['rss_mib'] / 1024.0:.2f} GiB host RSS)</div>
+          <div class="kpi-val num">{la24_64k['vram_mib']:,.0f} <span class="kpi-unit">MiB</span></div>
+          <div class="kpi-detail num">{la24_64k['vram_mib'] / 1024.0:.2f} / 12.00 GiB · {la24_64k['tg']:.1f} tok/s · {la24_64k['rss_mib'] / 1024.0:.2f} GiB RSS</div>
         </div>
         <div class="kpi-card">
           <div class="kpi-label">VRAM Saved vs Unsloth (16K + Vision + DSpark)</div>
-          <div class="kpi-val num">-{vram_saved_mib:.0f} <span class="kpi-unit">MiB</span></div>
-          <div class="kpi-detail num">{la24['vram_mib']:,.0f} vs {unsloth['vram_mib']:,.0f} MiB · Host RSS {la24['rss_mib']:,.0f} MiB (-lm none)</div>
+          <div class="kpi-val num">-{vram_saved_mib:,} <span class="kpi-unit">MiB</span></div>
+          <div class="kpi-detail num">{la24['vram_mib']:,.0f} vs {unsloth['vram_mib']:,.0f} MiB · {la24['rss_mib'] / 1024.0:.2f} GiB RSS (-lm none)</div>
         </div>
       </div>
     </div>
@@ -814,7 +814,8 @@ def build_card_2(data: dict[str, Any]) -> str:
               <div class="m-track">
                 <div class="m-fill" style="width: {val:.1f}%; background: {m['color']}; opacity: {'1' if (is_la or is_best) else '0.78'};"></div>
               </div>
-              <div class="m-val num" style="color: {val_col};">{val:.1f}%{badge}</div>
+              <div class="m-val num" style="color: {val_col};">{val:.1f}%</div>
+              <div class="m-badge">{badge}</div>
             </div>
             """)
 
@@ -895,9 +896,9 @@ def build_card_2(data: dict[str, Any]) -> str:
     }
     .m-row {
       display: grid;
-      grid-template-columns: 196px 1fr 104px;
+      grid-template-columns: 196px 1fr 62px 44px;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
     .m-lbl {
       font-size: 14px;
@@ -920,10 +921,10 @@ def build_card_2(data: dict[str, Any]) -> str:
       text-align: right;
       font-size: 15px;
       font-weight: 600;
+    }
+    .m-badge {
       display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
+      justify-content: flex-start;
     }
     .win-tag {
       font-size: 10.5px;
@@ -1007,7 +1008,8 @@ def build_card_3(data: dict[str, Any]) -> str:
               <div class="pw-track">
                 <div class="pw-fill" style="width: {pct:.1f}%; background: {r['color']}; opacity: {'1' if is_la else '0.78'};"></div>
               </div>
-              <div class="pw-val num" style="color: {'#34D399' if (is_la and is_best) else ('#F8FAFC' if is_la else '#94A3B8')};">{r['s']:.2f}s{tag}</div>
+              <div class="pw-val num" style="color: {'#34D399' if (is_la and is_best) else ('#F8FAFC' if is_la else '#94A3B8')};">{r['s']:.2f}s</div>
+              <div class="pw-badge">{tag}</div>
             </div>
             """)
         return "".join(out)
@@ -1168,9 +1170,9 @@ def build_card_3(data: dict[str, Any]) -> str:
     }
     .pw-row {
       display: grid;
-      grid-template-columns: 168px 1fr 94px;
+      grid-template-columns: 168px 1fr 56px 34px;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
     }
     .pw-lbl {
       font-size: 14.5px;
@@ -1190,10 +1192,10 @@ def build_card_3(data: dict[str, Any]) -> str:
       text-align: right;
       font-size: 16px;
       font-weight: 600;
+    }
+    .pw-badge {
       display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
+      justify-content: flex-start;
     }
     .win-tag {
       font-size: 11px;
@@ -1356,6 +1358,9 @@ def build_card_4(data: dict[str, Any]) -> str:
         </div>
         <div class="st-list">
           {"".join(stage_blocks)}
+        </div>
+        <div class="honest-note honest-note-em">
+          <strong>Takeaway at fixed 7.74 GB:</strong> Keeping all 128 experts via LA-Quant gains <strong>+{j['v20_he'] - j['v11_he']:.1f} pts</strong> HumanEval, <strong>+{j['v20_mbpp'] - j['v11_mbpp']:.1f} pts</strong> MBPP, and <strong>+{j['v20_gsm8k'] - j['v11_gsm8k']:.1f} pts</strong> GSM8K over 50% pruning.
         </div>
       </div>
 
@@ -1538,6 +1543,9 @@ def build_card_4(data: dict[str, Any]) -> str:
     .honest-note strong {
       color: #E2E8F0;
       font-weight: 600;
+    }
+    .honest-note-em {
+      border-left: 3px solid #10B981;
     }
     """
 
