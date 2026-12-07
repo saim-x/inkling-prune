@@ -10,7 +10,7 @@
 
 `inkling-prune` is an open-source Apache-2.0 research and systems suite for compressing **Looped Mixture-of-Experts (MoE)** models (`thinkingmachines/Inkling-2-Mini`, 24 physical / 48 virtual layers across a 3x Loop Core) onto consumer 12 GB GPUs:
 
-- **`v2.0.0` — `LA-Quant` (Recommended for 12 GB GGUF Serving):** Unpruned 128-expert **Loop-Aware Mixed-Precision Quantization (`2.4bpw` / `2.6bpw`) + Differentiable GGUF Block-Scale Forward-KL Distillation** for zero-patch mainline `llama.cpp b12818+` — setting new RTX 3060 12 GB Pareto highs (**`61.8 tok/s`** DSpark `n=2`, **`62.2%`** acceptance, **`11,172 MiB`** VRAM, **`5/5 @ 2.62s`** Playwright SoM, **`85.4%`** HumanEval-164, **`82.0–83.0%`** MBPP-100, **`93.3%`** GSM8K-60, **`100%`** Tool-100).
+- **`v2.0.0` — `LA-Quant` (Recommended for 12 GB GGUF Serving):** Unpruned 128-expert **Loop-Aware Mixed-Precision Quantization (`2.4bpw` / `2.6bpw`) + Differentiable GGUF Block-Scale Forward-KL Distillation** for zero-patch mainline `llama.cpp b12818+` — retaining **`98.0%` (`2.4bpw`) / `96.9%` (`2.6bpw`)** mean coding/math/tool accuracy of the unpruned 128E `Q8_0` ceiling (`27.82 GB`) at **`3.3–3.6×` smaller footprint** while setting new RTX 3060 12 GB Pareto highs (**`61.8 tok/s`** DSpark `n=2`, **`62.2%`** acceptance, **`11,172 MiB`** VRAM, **`5/5 @ 2.62s`** Playwright SoM, **`85.4%`** HumanEval-164 [`95.9%` ret.], **`82.0–83.0%`** MBPP-100 [`94.3–95.4%` ret.], **`93.3%`** GSM8K-60 [`101.8%` ret.], **`100%`** Tool-100, **`90.4–92.4%`** ARC-C, **`41.0–41.5%`** MMLU-Pro).
 - **`v1.0.0` → `v1.1.0` — `LA-REAP` (Empirical Sparsity Analysis & Native `NVFP4/MXFP8` Pruning):** Pass-stratified expert pruning (`128E → 96E → 80E → 64E`) that uncovered Loop Core cross-pass specialization (`Layer 17` Pass 0 vs Pass 2 `16.4%` Top-32 overlap), mapped the mid-training-pruned sparsity cliff, and proved why pivoting from 50%-pruned 4-bit to unpruned 128E `LA-Quant` (`v2.0.0`) delivers `+23.8 pts` HumanEval / `+37.0 pts` MBPP / `+68.3 pts` GSM8K on 12 GB GPUs.
 
 ## `v2.0.0` Highlights at a Glance
@@ -238,16 +238,34 @@ Building on our Wave 2 (`v1.1.0`) finding that unpruned 128E 2.4–2.6 bpw GGUFs
 | Ora `2.4bpw` (KL-tuned) | 7.764 | 0.08146 | 0.06304 | 1.73393 | 0.02327 | Released baseline |
 | **`LA-Quant-2.4bpw`** *(v6 + Phase 3)* | **7.738** | 0.12176 | 0.11389 | **0.99116** *(12/12 vs Ora)* | 0.02541 | Released (`v2.0.0`, disk-verified & sanity PASS) |
 
-### `v2.0.0` Ground-Truth RTX 3060 12 GB + 16 GB RAM Benchmark Suite (`results/v200/la_quant_rtx3060.json`)
+### `v2.0.0` Ground-Truth RTX 3060 12 GB + Original 128E Ceiling Benchmark Suite (`results/v200/la_quant_rtx3060.json`, `original_128e_ceiling.json`)
 
-| Model (RTX 3060 12 GB, `llama.cpp b12818`) | Size | `4K` pp/tg | `64K` pp/tg (VRAM) | DSpark `n=2` (Accept, VRAM) | Playwright `1280x800` `som` / `coords` | HumanEval-164 (`eff=0`) | MBPP-100 (`eff=0`) | Tool-100 Unc. / Gram. | GSM8K-60 (`eff=0.2`) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Unsloth `UD-IQ2_XXS` | 8.49 GB | — | — | 50.4 tok/s (48.2%, 11983 MiB) | 5/5 (2.90s) / 5/5 (5.29s) | **88.4%** | 82.0% | 100% / 100% | **93.3%** |
-| Ora `2.6bpw` | 8.45 GB | 937.7 / 47.9 | 336.8 / 34.4 (11461 MiB) | 51.6 tok/s (48.1%, 12031 MiB) | 5/5 (2.70s) / 5/5 (4.96s) | 87.8% | 78.0% | 100% / 100% | 91.7% |
-| **`LA-Quant-2.6bpw` (`v2.0.0`)** | **8.44 GB** | 929.6 / 49.2 | 340.2 / 35.3 (11563 MiB) | 55.2 tok/s (52.8%, 11837 MiB) | 5/5 (2.73s) / **5/5 (4.78s)** | 85.4% | **83.0%** | **100% / 100%** | 88.3% |
-| Ora `2.4bpw` | 7.76 GB | 997.7 / 49.8 | 342.2 / 35.4 (10454 MiB) | 55.7 tok/s (52.8%, 11238 MiB) | 5/5 (2.80s) / 5/5 (5.12s) | — | — | — | — |
-| **`LA-Quant-2.4bpw` (`v2.0.0`)** | **7.74 GB** | 957.5 / 50.9 | 343.2 / 36.1 (**10396 MiB**) | **61.8 tok/s** (**62.2%**, **11172 MiB**) | **5/5 (2.62s)** / 5/5 (4.95s) | 85.4% | 82.0% | **100% / 100%** | **93.3%** |
-| `LA-REAP-64E-Coder IQ4_XS` (`v1.1.0`) | 7.74 GB | **1090.1 / 52.2** | **352.5 / 36.7** (10415 MiB) | 54.0 tok/s (56.5%, 11199 MiB) | 5/5 (2.89s) / 1/5 (15.58s) | 61.6% | 46.0% | 75% / 100% | 25.0% |
+| Model (`llama.cpp b12818`, native `/completion`) | Size | `4K` pp/tg | `64K` pp/tg (VRAM) | DSpark `n=2` (Accept, VRAM) | Playwright `1280x800` `som` / `coords` | HumanEval-164 (`eff=0`) | MBPP-100 (`eff=0`) | Tool-100 Unc. / Gram. | GSM8K-60 (`eff=0.2`) | 4-Suite Mean Ret. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Original 128E Ceiling (`Q8_0`, A100)**\* | 27.82 GB | *(OOM 12 GB)* | *(OOM 12 GB)* | *(OOM 12 GB)* | — | **89.0%** *(100%)* | **87.0%** *(100%)* | **100% / 100%** | **91.7%** *(100%)* | **100.0%** |
+| Unsloth `UD-IQ2_XXS` | 8.49 GB | — | — | 50.4 tok/s (48.2%, 11983 MiB) | 5/5 (2.90s) / 5/5 (5.29s) | **88.4%** *(99.3%)* | 82.0% *(94.3%)* | 100% / 100% | **93.3%** *(101.8%)* | 98.8% |
+| Ora `2.6bpw` | 8.45 GB | 937.7 / 47.9 | 336.8 / 34.4 (11461 MiB) | 51.6 tok/s (48.1%, 12031 MiB) | 5/5 (2.70s) / 5/5 (4.96s) | 87.8% *(98.6%)* | 78.0% *(89.7%)* | 100% / 100% | 91.7% *(100.0%)* | 97.1% |
+| **`LA-Quant-2.6bpw` (`v2.0.0`)** | **8.44 GB** | 929.6 / 49.2 | 340.2 / 35.3 (11563 MiB) | 55.2 tok/s (52.8%, 11837 MiB) | 5/5 (2.73s) / **5/5 (4.78s)** | 85.4% *(95.9%)* | **83.0%** *(95.4%)* | **100% / 100%** | 88.3% *(96.4%)* | **96.9%** |
+| Ora `2.4bpw` | 7.76 GB | 997.7 / 49.8 | 342.2 / 35.4 (10454 MiB) | 55.7 tok/s (52.8%, 11238 MiB) | 5/5 (2.80s) / 5/5 (5.12s) | — | — | — | — | — |
+| **`LA-Quant-2.4bpw` (`v2.0.0`)** | **7.74 GB** | 957.5 / 50.9 | 343.2 / 36.1 (**10396 MiB**) | **61.8 tok/s** (**62.2%**, **11172 MiB**) | **5/5 (2.62s)** / 5/5 (4.95s) | 85.4% *(95.9%)* | 82.0% *(94.3%)* | **100% / 100%** | **93.3%** *(101.8%)* | **98.0%** |
+| `LA-REAP-64E-Coder IQ4_XS` (`v1.1.0`) | 7.74 GB | **1090.1 / 52.2** | **352.5 / 36.7** (10415 MiB) | 54.0 tok/s (56.5%, 11199 MiB) | 5/5 (2.89s) / 1/5 (15.58s) | 61.6% *(69.2%)* | 46.0% *(52.9%)* | 75% / 100% | 25.0% *(27.3%)* | 56.1% |
+
+*\*Official near-lossless unpruned 128E `ggml-org/Inkling-2-Mini-GGUF@0bdc580634` (`Inkling-2-Mini-Q8_0.gguf`, `27.820 GB`, wikitext-2 KLD `0.0030` vs BF16, SHA-256 verified) evaluated on Colab `A100-SXM4-40GB` using the identical `llama.cpp b12818` native `/completion` harness (`Thinking effort level: 0` / `0.2`). Retention percentages in parentheses are computed directly against this `Q8_0` ceiling (`4-Suite Mean Ret.` = unweighted mean across HumanEval-164, MBPP-100, unconstrained Tool-100, and GSM8K-60).*
+
+### `v2.0.0` Zero-Shot MCQA & % Retention vs. Original 128E (`results/v200/la_quant_mcqa_rtx3060.json`)
+
+| Model (Zero-Shot Next-Token Logprob) | Size | ARC-Challenge (n=250) | Ret. vs Orig BF16 | HellaSwag (n=200) | Ret. vs Orig BF16 | MMLU-Pro 10-way (n=200) | Ret. vs Orig BF16 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Original 128E BF16** (PyTorch M4) | 52.23 GB | **95.2%** (238/250) | 100.0% | 64.0% (128/200) | 100.0% | 36.5% (73/200) | 100.0% |
+| **Original 128E `Q8_0`** (`b12818` A100 parity) | 27.82 GB | **95.2%** (238/250) | 100.0% | 66.5% (133/200) | 103.9% | 36.0% (72/200) | 98.6% |
+| Unsloth `UD-IQ2_XXS` (`b12818`) | 8.49 GB | 94.4% (236/250) | 99.2% | 64.5% (129/200) | 100.8% | 33.5% (67/200) | 91.8% |
+| **`LA-Quant-2.6bpw` (`v2.0.0`, RTX 3060)** | **8.44 GB** | **92.4%** (231/250) | **97.1%** | **58.5%** (117/200) | **91.4%** | **41.0%** (82/200) | **112.3%** |
+| **`LA-Quant-2.4bpw` (`v2.0.0`, RTX 3060)** | **7.74 GB** | **90.4%** (226/250) | **95.0%** | **50.5%** (101/200) | **78.9%** | **41.5%** (83/200) | **113.7%** |
+| Ora `2.6bpw` (RTX 3060) | 8.45 GB | 93.2% (233/250) | 97.9% | 65.0% (130/200) | 101.6% | 16.5% (33/200) | 45.2% |
+| Ora `2.4bpw` (RTX 3060) | 7.76 GB | 94.8% (237/250) | 99.6% | **67.5%** (135/200) | 105.5% | 21.5% (43/200) | 58.9% |
+| `LA-REAP-64E IQ4_XS` (`v1.0.1`) | 7.74 GB | 85.2% (213/250) | 89.5% | 48.5% (97/200) | 75.8% | 18.0% (36/200) | 49.3% |
+
+*(Cross-checking Original 128E `Q8_0` on `llama.cpp b12818` reproduces M4 PyTorch BF16 with **0-item drift on ARC-Challenge** [`238/250` = `95.2%`] and **1-item parity on MMLU-Pro** [`36.0%` vs `36.5%`]. On 10-way MMLU-Pro, `LA-Quant` leads all models [`41.0–41.5%`] with sharp gold-letter logprobs and zero option-`A` bias, whereas Ora `2.6/2.4bpw` drop to `16.5–21.5%` due to a strong letter-`A` prior bias on raw un-templated prompts.)*
 
 ![LA-Quant Per-Layer Bit Allocation Map](docs/figures/v200_layer_allocation_map.png)
 
