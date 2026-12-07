@@ -13,6 +13,14 @@
 - **`v2.0.0` — `LA-Quant` (Recommended for 12 GB GGUF Serving):** Unpruned 128-expert **Loop-Aware Mixed-Precision Quantization (`2.4bpw` / `2.6bpw`) + Differentiable GGUF Block-Scale Forward-KL Distillation** for zero-patch mainline `llama.cpp b12818+` — setting new RTX 3060 12 GB Pareto highs (**`61.8 tok/s`** DSpark `n=2`, **`62.2%`** acceptance, **`11,172 MiB`** VRAM, **`5/5 @ 2.62s`** Playwright SoM, **`85.4%`** HumanEval-164, **`82.0–83.0%`** MBPP-100, **`93.3%`** GSM8K-60, **`100%`** Tool-100).
 - **`v1.0.0` → `v1.1.0` — `LA-REAP` (Empirical Sparsity Analysis & Native `NVFP4/MXFP8` Pruning):** Pass-stratified expert pruning (`128E → 96E → 80E → 64E`) that uncovered Loop Core cross-pass specialization (`Layer 17` Pass 0 vs Pass 2 `16.4%` Top-32 overlap), mapped the mid-training-pruned sparsity cliff, and proved why pivoting from 50%-pruned 4-bit to unpruned 128E `LA-Quant` (`v2.0.0`) delivers `+23.8 pts` HumanEval / `+37.0 pts` MBPP / `+68.3 pts` GSM8K on 12 GB GPUs.
 
+## `v2.0.0` Highlights at a Glance
+
+| Speed & 12 GB Headroom | Downstream Coding, Math & Tools |
+| :---: | :---: |
+| ![RTX 3060 12 GB Speed & Headroom](docs/figures/cards/x_card_1_rtx3060_speed_vram.png) | ![Downstream Benchmarks](docs/figures/cards/x_card_2_downstream_benchmarks.png) |
+| **Multimodal Vision & Playwright Grounding** | **Pruning Cliff → LA-Quant & `Q2_0` Fix** |
+| ![Multimodal Vision & GUI Grounding](docs/figures/cards/x_card_3_vision_gui_grounding.png) | ![Engineering Progression & Q2_0 Fix](docs/figures/cards/x_card_4_journey_and_q2_fix.png) |
+
 ## 1-Command Quickstart (`LA-Quant-2.4bpw` — Recommended for RTX 3060 12 GB + 16 GB RAM)
 
 ```bash
