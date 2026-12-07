@@ -1,0 +1,108 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3060 12 GB",
+  "llama_cpp_tag": "b12818",
+  "harness": "zero_shot_next_token_logprob_completion_parity_v101",
+  "datasets": {
+    "arc_challenge_250": "allenai/ai2_arc (ARC-Challenge, test[:250])",
+    "hellaswag_200": "Rowan/hellaswag (default, validation[:200])",
+    "mmlu_pro_200": "TIGER-Lab/MMLU-Pro (default, test[:200])"
+  },
+  "models": {
+    "la_quant_2.4bpw": {
+      "label": "la_quant_2.4bpw",
+      "file": "Inkling-2-Mini-LA-Quant-2.4bpw.gguf",
+      "size_gb": 7.7378,
+      "vram_mib_loaded": 10095,
+      "arc_challenge_250": {
+        "n": 250,
+        "correct": 226,
+        "accuracy": 0.904,
+        "elapsed_s": 68.8
+      },
+      "hellaswag_200": {
+        "n": 200,
+        "correct": 101,
+        "accuracy": 0.505,
+        "elapsed_s": 62.8
+      },
+      "mmlu_pro_200": {
+        "n": 200,
+        "correct": 83,
+        "accuracy": 0.415,
+        "elapsed_s": 73.4
+      }
+    },
+    "la_quant_2.6bpw": {
+      "label": "la_quant_2.6bpw",
+      "file": "Inkling-2-Mini-LA-Quant-2.6bpw.gguf",
+      "size_gb": 8.4385,
+      "vram_mib_loaded": 10518,
+      "arc_challenge_250": {
+        "n": 250,
+        "correct": 231,
+        "accuracy": 0.924,
+        "elapsed_s": 71.5
+      },
+      "hellaswag_200": {
+        "n": 200,
+        "correct": 117,
+        "accuracy": 0.585,
+        "elapsed_s": 64.8
+      },
+      "mmlu_pro_200": {
+        "n": 200,
+        "correct": 82,
+        "accuracy": 0.41,
+        "elapsed_s": 76.4
+      }
+    },
+    "ora_2.6bpw": {
+      "label": "ora_2.6bpw",
+      "file": "Inkling-2-Mini-Ora-2.6bpw.gguf",
+      "size_gb": 8.4491,
+      "vram_mib_loaded": 10549,
+      "arc_challenge_250": {
+        "n": 250,
+        "correct": 233,
+        "accuracy": 0.932,
+        "elapsed_s": 68.9
+      },
+      "hellaswag_200": {
+        "n": 200,
+        "correct": 130,
+        "accuracy": 0.65,
+        "elapsed_s": 63.4
+      },
+      "mmlu_pro_200": {
+        "n": 200,
+        "correct": 33,
+        "accuracy": 0.165,
+        "elapsed_s": 73.5
+      }
+    },
+    "ora_2.4bpw": {
+      "label": "ora_2.4bpw",
+      "file": "Inkling-2-Mini-Ora-2.4bpw.gguf",
+      "size_gb": 7.7643,
+      "vram_mib_loaded": 9752,
+      "arc_challenge_250": {
+        "n": 250,
+        "correct": 237,
+        "accuracy": 0.948,
+        "elapsed_s": 65.6
+      },
+      "hellaswag_200": {
+        "n": 200,
+        "correct": 135,
+        "accuracy": 0.675,
+        "elapsed_s": 59.1
+      },
+      "mmlu_pro_200": {
+        "n": 200,
+        "correct": 43,
+        "accuracy": 0.215,
+        "elapsed_s": 68.7
+      }
+    }
+  }
+}
