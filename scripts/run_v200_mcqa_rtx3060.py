@@ -31,6 +31,7 @@ from typing import Any
 
 from scripts.run_m6b_rtx3060 import REPO_ROOT
 from scripts.run_v110_local_coding_eval import (
+    UNSLOTH_MODEL_DIR,
     _load_hf_split_rows,
     _start_local_server,
     _stop_local_server,
@@ -227,7 +228,7 @@ def main() -> None:
         "--models",
         nargs="+",
         default=["la_quant_2.4bpw", "la_quant_2.6bpw", "ora_2.6bpw", "ora_2.4bpw"],
-        choices=["la_quant_2.4bpw", "la_quant_2.6bpw", "ora_2.6bpw", "ora_2.4bpw"],
+        choices=["la_quant_2.4bpw", "la_quant_2.6bpw", "ora_2.6bpw", "ora_2.4bpw", "ud_iq2_xxs"],
     )
     parser.add_argument("--n-parallel", type=int, default=2)
     parser.add_argument("--port", type=int, default=8095)
@@ -265,6 +266,7 @@ def main() -> None:
         "la_quant_2.6bpw": LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.6bpw.gguf",
         "ora_2.6bpw": ORA_MODEL_DIR / "Inkling-2-Mini-Ora-2.6bpw.gguf",
         "ora_2.4bpw": ORA_MODEL_DIR / "Inkling-2-Mini-Ora-2.4bpw.gguf",
+        "ud_iq2_xxs": UNSLOTH_MODEL_DIR / "Inkling-2-Mini-UD-IQ2_XXS.gguf",
     }
 
     for tag in args.models:
