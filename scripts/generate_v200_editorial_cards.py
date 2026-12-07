@@ -549,10 +549,9 @@ def build_card_1(data: dict[str, Any]) -> str:
     speedup_pct = (la24["tok_s"] / unsloth["tok_s"] - 1.0) * 100.0
     vram_saved = round(unsloth["vram_mib"]) - round(la24["vram_mib"])
 
-    # SVG horizontal bar chart dimensions (left 980px column)
+    # SVG horizontal bar chart dimensions (left 960px column)
     svg_w = 960
     svg_h = 500
-    x_label_end = 224
     x_bar_start = 240
     x_bar_end = 676
     bar_span = x_bar_end - x_bar_start
@@ -958,7 +957,7 @@ def build_card_3(data: dict[str, Any]) -> str:
 
     # Left SVG: Lollipop chart for Vision UI-12 KLD (0.0 to 2.0)
     lw, lh = 660, 440
-    lx0, lx1 = 186, 560
+    lx0, lx1 = 216, 604
     lspan = lx1 - lx0
     lmax = 2.0
     ly0 = 42
@@ -1248,7 +1247,7 @@ def build_card_4(data: dict[str, Any]) -> str:
 
     # Right SVG: Step-down vertical waterfall for OOD-64 KLD (2.6bpw) + dashed Unsloth reference
     ww, wh = 696, 446
-    wx0, wx1 = 68, 668
+    wx0, wx1 = 62, 578
     wy_top, wy_bot = 46, 344
     w_h = wy_bot - wy_top
     wmax = 0.24
@@ -1266,19 +1265,9 @@ def build_card_4(data: dict[str, Any]) -> str:
             f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">{t:.2f}</text>'
         )
 
-    # Unsloth dashed reference line
-    uy = _wy(k["unsloth_ood"])
-    w_grid.append(
-        f'<line x1="{wx0}" y1="{uy:.1f}" x2="{wx1}" y2="{uy:.1f}" '
-        f'stroke="{PALETTE["base_dark"]}" stroke-dasharray="5,5" stroke-width="1.3" />'
-        f'<text x="{wx1}" y="{uy - 8:.1f}" text-anchor="end" '
-        f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["ink2"]}">'
-        f'Unsloth UD-IQ2_XXS ({k["unsloth_ood"]:.3f}, closed &lt;3 bpw quantizer)</text>'
-    )
-
     bars = [
         {
-            "x": 168,
+            "x": 152,
             "val": k["mainline_q2_0_ood"],
             "color": PALETTE["bug"],
             "lbl1": "Mainline b12818",
@@ -1287,7 +1276,7 @@ def build_card_4(data: dict[str, Any]) -> str:
             "delta": None,
         },
         {
-            "x": 368,
+            "x": 320,
             "val": k["v6_base_ood"],
             "color": PALETTE["la26"],
             "lbl1": "Signed 4L Q2_0 + v6",
@@ -1296,7 +1285,7 @@ def build_card_4(data: dict[str, Any]) -> str:
             "delta": f"{(k['v6_base_ood'] / k['mainline_q2_0_ood'] - 1.0) * 100.0:.1f}%",
         },
         {
-            "x": 568,
+            "x": 488,
             "val": k["v6_tuned_ood"],
             "color": PALETTE["la24"],
             "lbl1": "Phase 3 KL tuned",
@@ -1307,7 +1296,7 @@ def build_card_4(data: dict[str, Any]) -> str:
     ]
 
     w_bars = []
-    bw = 94
+    bw = 86
     for b in bars:
         by = _wy(b["val"])
         bh = wy_bot - by
@@ -1325,17 +1314,30 @@ def build_card_4(data: dict[str, Any]) -> str:
             )
         w_bars.append(
             f'<text x="{b["x"]}" y="{wy_bot + 24}" text-anchor="middle" '
-            f'font-family="Instrument Sans, sans-serif" font-size="14" font-weight="500" '
+            f'font-family="Instrument Sans, sans-serif" font-size="13.5" font-weight="500" '
             f'fill="{PALETTE["ink"]}">{b["lbl1"]}</text>'
             f'<text x="{b["x"]}" y="{wy_bot + 42}" text-anchor="middle" '
-            f'font-family="DM Sans, sans-serif" font-size="12.5" fill="{PALETTE["ink2"]}">{b["lbl2"]}</text>'
+            f'font-family="DM Sans, sans-serif" font-size="12" fill="{PALETTE["ink2"]}">{b["lbl2"]}</text>'
             f'<text x="{b["x"]}" y="{wy_bot + 60}" text-anchor="middle" '
-            f'font-family="JetBrains Mono, monospace" font-size="11" fill="{PALETTE["muted"]}">{b["sub"]}</text>'
+            f'font-family="JetBrains Mono, monospace" font-size="10.8" fill="{PALETTE["muted"]}">{b["sub"]}</text>'
         )
+
+    # Unsloth dashed reference line drawn cleanly on top with dedicated right-margin label (zero bar overlap)
+    uy = _wy(k["unsloth_ood"])
+    w_ref = (
+        f'<line x1="{wx0}" y1="{uy:.1f}" x2="{wx1 + 10}" y2="{uy:.1f}" '
+        f'stroke="{PALETTE["ink"]}" stroke-opacity="0.45" stroke-dasharray="4,4" stroke-width="1.3" />'
+        f'<text x="{wx1 + 18}" y="{uy - 4:.1f}" text-anchor="start" '
+        f'font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="500" fill="{PALETTE["ink2"]}">'
+        f'Unsloth ref</text>'
+        f'<text x="{wx1 + 18}" y="{uy + 12:.1f}" text-anchor="start" '
+        f'font-family="JetBrains Mono, monospace" font-size="12" fill="{PALETTE["muted"]}">'
+        f'{k["unsloth_ood"]:.3f} KLD</text>'
+    )
 
     right_svg = (
         f'<svg viewBox="0 0 {ww} {wh}" width="{ww}" height="{wh}" '
-        f'xmlns="http://www.w3.org/2000/svg">{"".join(w_grid)}{"".join(w_bars)}</svg>'
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(w_grid)}{"".join(w_bars)}{w_ref}</svg>'
     )
 
     body = f"""
