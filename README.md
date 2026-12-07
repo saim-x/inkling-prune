@@ -15,11 +15,13 @@
 
 ## `v2.0.0` Highlights at a Glance
 
-| Speed & 12 GB Headroom | Downstream Coding, Math & Tools |
-| :---: | :---: |
-| ![RTX 3060 12 GB Speed & Headroom](docs/figures/cards/x_card_1_rtx3060_speed_vram.png) | ![Downstream Benchmarks](docs/figures/cards/x_card_2_downstream_benchmarks.png) |
-| **Multimodal Vision & Playwright Grounding** | **Pruning Cliff → LA-Quant & `Q2_0` Fix** |
-| ![Multimodal Vision & GUI Grounding](docs/figures/cards/x_card_3_vision_gui_grounding.png) | ![Engineering Progression & Q2_0 Fix](docs/figures/cards/x_card_4_journey_and_q2_fix.png) |
+![RTX 3060 12 GB Speed & Headroom](docs/figures/cards/x_card_1_rtx3060_speed_vram.png)
+
+![Downstream Coding, Math & Tool Benchmarks](docs/figures/cards/x_card_2_downstream_benchmarks.png)
+
+![Multimodal Vision & 1280x800 Grounding](docs/figures/cards/x_card_3_vision_gui_grounding.png)
+
+![Why We Stopped Pruning at 7.74 GB & Fixed Q2_0](docs/figures/cards/x_card_4_journey_and_q2_fix.png)
 
 ## 1-Command Quickstart (`LA-Quant-2.4bpw` — Recommended for RTX 3060 12 GB + 16 GB RAM)
 
