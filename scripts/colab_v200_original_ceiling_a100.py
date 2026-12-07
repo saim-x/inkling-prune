@@ -1040,7 +1040,7 @@ def main() -> None:
     parser.add_argument("--skip-mcqa", action="store_true")
     parser.add_argument("--skip-playwright", action="store_true")
     parser.add_argument("--skip-sha256", action="store_true")
-    args = parser.parse_args()
+    args, _ = parser.parse_known_args()
 
     t_start = time.monotonic()
     assert torch.cuda.is_available(), "CUDA NOT AVAILABLE — aborting before burning compute units!"
