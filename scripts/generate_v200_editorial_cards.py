@@ -1156,7 +1156,7 @@ def build_card_4(data: dict[str, Any]) -> str:
                     f'font-family="{FONT_STACK}" font-size="13" fill="{PALETTE["ink2"]}">{val:.1f}%</text>'
                 )
             elif idx == 1:
-                dy = -12 if ser["name"] == "HumanEval" else (18 if ser["name"] == "GSM8K" else 18)
+                dy = -12 if ser["name"] == "HumanEval" else 18
                 s_lines.append(
                     f'<text x="{x:.1f}" y="{y + dy:.1f}" text-anchor="middle" '
                     f'font-family="{FONT_STACK}" font-size="12.5" fill="{PALETTE["ink2"]}">{val:.1f}%</text>'
