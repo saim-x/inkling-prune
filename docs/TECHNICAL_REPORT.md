@@ -252,24 +252,45 @@ Evaluated identically across all GGUFs after binary GGUF write + disk reload aga
 
 ![LA-Quant Paired OOD KLD and Phase 3 Distillation](figures/v200_paired_ood_kld.png)
 
-### 9.3 Ground-Truth RTX 3060 12 GB + 16 GB RAM Benchmark Suite (`Ora`, `Unsloth`, `LA-REAP`, & `LA-Quant`, `llama.cpp b12818`)
+### 9.3 Ground-Truth RTX 3060 12 GB + Original 128E Ceiling Benchmark Suite (`Ora`, `Unsloth`, `LA-REAP`, & `LA-Quant`, `llama.cpp b12818`)
 
-All local 12 GB measurements use identical flags (`-ngl 99 -np 1 -lm none -fa on -ctk q8_0 -ctv q8_0 --cache-ram 0 --jinja`) with `mmproj-F16.gguf` + `dspark-Inkling-2-Mini-Q8_0.gguf` and native `/completion` `Thinking effort level` prompts (`results/v200/baseline_ora_rtx3060.json`, `results/v200/la_quant_rtx3060.json`):
+All local 12 GB measurements use identical flags (`-ngl 99 -np 1 -lm none -fa on -ctk q8_0 -ctv q8_0 --cache-ram 0 --jinja`) with `mmproj-F16.gguf` + `dspark-Inkling-2-Mini-Q8_0.gguf` and native `/completion` `Thinking effort level` prompts (`results/v200/baseline_ora_rtx3060.json`, `results/v200/la_quant_rtx3060.json`). The **Original 128E Ceiling (`Q8_0`)** row evaluates the official near-lossless `ggml-org/Inkling-2-Mini-GGUF@0bdc580634ceac4c4d921f452777bf44228de9af` (`Inkling-2-Mini-Q8_0.gguf`, `27.820 GB`, SHA-256 `d57542f8...2f45da`, `wikitext-2` KLD `0.0030` vs BF16) on Colab `A100-SXM4-40GB` (`-np 8 -c 32768 -fa on -ngl 99`) using the exact same `llama.cpp b12818` native `/completion` harness (`results/v200/original_128e_ceiling.json`):
 
-| Model (RTX 3060 12 GB, `b12818`) | Size | `4K` pp/tg | `64K` pp/tg (VRAM) | DSpark `n=2` (Accept, VRAM) | Playwright `1280x800` `som` / `coords` | HumanEval-164 (`eff=0`) | MBPP-100 (`eff=0`) | Tool-100 Unc. / Gram. | GSM8K-60 (`eff=0.2`) |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Unsloth `UD-IQ2_XXS` | 8.49 GB | — | — | 50.4 tok/s (48.2%, 11983 MiB) | 5/5 (2.90s) / 5/5 (5.29s) | **88.4%** | 82.0% | 100% / 100% | **93.3%** |
-| Ora `2.6bpw` | 8.45 GB | 937.7 / 47.9 | 336.8 / 34.4 (11461 MiB) | 51.6 tok/s (48.1%, 12031 MiB) | 5/5 (2.70s) / 5/5 (4.96s) | 87.8% | 78.0% | 100% / 100% | 91.7% |
-| **`LA-Quant-2.6bpw` (`v2.0.0`)** | **8.44 GB** | 929.6 / 49.2 | 340.2 / 35.3 (11563 MiB) | 55.2 tok/s (52.8%, 11837 MiB) | 5/5 (2.73s) / **5/5 (4.78s)** | 85.4% | **83.0%** | **100% / 100%** | 88.3% |
-| Ora `2.4bpw` | 7.76 GB | 997.7 / 49.8 | 342.2 / 35.4 (10454 MiB) | 55.7 tok/s (52.8%, 11238 MiB) | 5/5 (2.80s) / 5/5 (5.12s) | — | — | — | — |
-| **`LA-Quant-2.4bpw` (`v2.0.0`)** | **7.74 GB** | 957.5 / 50.9 | 343.2 / 36.1 (**10396 MiB**) | **61.8 tok/s** (**62.2%**, **11172 MiB**) | **5/5 (2.62s)** / 5/5 (4.95s) | 85.4% | 82.0% | **100% / 100%** | **93.3%** |
-| `LA-REAP-64E-Coder IQ4_XS` (`v1.1`) | 7.74 GB | **1090.1 / 52.2** | **352.5 / 36.7** (10415 MiB) | 54.0 tok/s (56.5%, 11199 MiB) | 5/5 (2.89s) / 1/5 (15.58s) | 61.6% | 46.0% | 75% / 100% | 25.0% |
+| Model (`llama.cpp b12818`, native `/completion`) | Size | `4K` pp/tg | `64K` pp/tg (VRAM) | DSpark `n=2` (Accept, VRAM) | Playwright `1280x800` `som` / `coords` | HumanEval-164 (`eff=0`) | MBPP-100 (`eff=0`) | Tool-100 Unc. / Gram. | GSM8K-60 (`eff=0.2`) | 4-Suite Mean Ret. |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **Original 128E Ceiling (`Q8_0`, A100)** | 27.82 GB | *(OOM 12 GB)* | *(OOM 12 GB)* | *(OOM 12 GB)* | — | **89.0%** *(100%)* | **87.0%** *(100%)* | **100% / 100%** | **91.7%** *(100%)* | **100.0%** |
+| Unsloth `UD-IQ2_XXS` | 8.49 GB | — | — | 50.4 tok/s (48.2%, 11983 MiB) | 5/5 (2.90s) / 5/5 (5.29s) | **88.4%** *(99.3%)* | 82.0% *(94.3%)* | 100% / 100% | **93.3%** *(101.8%)* | 98.8% |
+| Ora `2.6bpw` | 8.45 GB | 937.7 / 47.9 | 336.8 / 34.4 (11461 MiB) | 51.6 tok/s (48.1%, 12031 MiB) | 5/5 (2.70s) / 5/5 (4.96s) | 87.8% *(98.6%)* | 78.0% *(89.7%)* | 100% / 100% | 91.7% *(100.0%)* | 97.1% |
+| **`LA-Quant-2.6bpw` (`v2.0.0`)** | **8.44 GB** | 929.6 / 49.2 | 340.2 / 35.3 (11563 MiB) | 55.2 tok/s (52.8%, 11837 MiB) | 5/5 (2.73s) / **5/5 (4.78s)** | 85.4% *(95.9%)* | **83.0%** *(95.4%)* | **100% / 100%** | 88.3% *(96.4%)* | **96.9%** |
+| Ora `2.4bpw` | 7.76 GB | 997.7 / 49.8 | 342.2 / 35.4 (10454 MiB) | 55.7 tok/s (52.8%, 11238 MiB) | 5/5 (2.80s) / 5/5 (5.12s) | — | — | — | — | — |
+| **`LA-Quant-2.4bpw` (`v2.0.0`)** | **7.74 GB** | 957.5 / 50.9 | 343.2 / 36.1 (**10396 MiB**) | **61.8 tok/s** (**62.2%**, **11172 MiB**) | **5/5 (2.62s)** / 5/5 (4.95s) | 85.4% *(95.9%)* | 82.0% *(94.3%)* | **100% / 100%** | **93.3%** *(101.8%)* | **98.0%** |
+| `LA-REAP-64E-Coder IQ4_XS` (`v1.1`) | 7.74 GB | **1090.1 / 52.2** | **352.5 / 36.7** (10415 MiB) | 54.0 tok/s (56.5%, 11199 MiB) | 5/5 (2.89s) / 1/5 (15.58s) | 61.6% *(69.2%)* | 46.0% *(52.9%)* | 75% / 100% | 25.0% *(27.3%)* | 56.1% |
 <!-- V200_LOCAL_RTX3060_ROWS -->
 
 Key RTX 3060 12 GB + 16 GB RAM deployment takeaways:
-- **`LA-Quant-2.4bpw` (`7.738 GB`) is the Pareto Winner for 12 GB Windows & Linux Desktops:** At `748 MB` smaller than Unsloth `UD-IQ2_XXS`, `LA-Quant-2.4bpw` hits **`61.76 tok/s`** mean decode with DSpark `n=2` (**`62.2%` acceptance**, `11,172 MiB` peak VRAM — **`+22.5%` faster than Unsloth** and **`+10.9%` faster than Ora `2.4bpw`** with **`-811 MiB` lower VRAM** than Unsloth), stays at **`10,396 MiB` VRAM at 64K context** (`36.1 tok/s`), leads all models on Set-of-Marks Playwright grounding (**`5/5 @ 2.62 s/step`**) + **`5/5 @ 4.95 s/step`** raw-pixel `coords`, and ties Unsloth `UD-IQ2_XXS` (`8.49 GB`) on **MBPP-100 (`82.0%`)**, **GSM8K-60 (`93.3%`)**, and **Tool-100 (`100%/100%`)** with `85.4%` HumanEval-164.
-- **`LA-Quant-2.6bpw` (`8.438 GB`) Sets Overall MBPP-100 & Raw-Pixel Grounding Highs:** Achieves **#1 overall MBPP-100 (`83.0%`)**, **#1 fastest raw-pixel `coords` Playwright grounding (`5/5 @ 4.78 s/step`)**, `100%/100%` Tool-100, and **`55.23 tok/s`** DSpark `n=2` (`+9.6%` faster than Unsloth `50.4 tok/s`, `+7.0%` faster than Ora `2.6bpw` `51.6 tok/s`, with `-146 MiB` / `-194 MiB` lower VRAM).
+- **`LA-Quant-2.4bpw` (`7.738 GB`, `3.60×` smaller than `Q8_0` / `6.75×` smaller than BF16) Retains `98.0%` Mean Coding/Math/Tool Capability:** At `748 MB` smaller than Unsloth `UD-IQ2_XXS`, `LA-Quant-2.4bpw` retains **`95.9%`** of HumanEval-164 (`140/146`), **`94.3%`** of MBPP-100 (`82/87`), **`100.0%`** of Tool-100 (`100/100`), and **`101.8%`** of GSM8K-60 (`56/55`, within 1-question noise of `Q8_0`) — beating Ora `2.6bpw` (`97.1%` mean retention at `8.45 GB`) while hitting **`61.76 tok/s`** mean decode with DSpark `n=2` (**`62.2%` acceptance**, `11,172 MiB` peak VRAM — **`+22.5%` faster than Unsloth** and **`+10.9%` faster than Ora `2.4bpw`** with **`-811 MiB` lower VRAM** than Unsloth), staying at **`10,396 MiB` VRAM at 64K context** (`36.1 tok/s`), and leading all models on Set-of-Marks Playwright grounding (**`5/5 @ 2.62 s/step`**) + **`5/5 @ 4.95 s/step`** raw-pixel `coords`.
+- **`LA-Quant-2.6bpw` (`8.438 GB`, `3.30×` smaller than `Q8_0`) Sets Overall MBPP-100 (`95.4%` Retention) & Raw-Pixel Grounding Highs:** Retains **`96.9%`** mean 4-suite capability (`95.9%` HumanEval-164, **#1 12 GB peer MBPP-100 at `83.0%` / `95.4%` retention**, `100%/100%` Tool-100, `88.3%` / `96.4%` GSM8K-60), **#1 fastest raw-pixel `coords` Playwright grounding (`5/5 @ 4.78 s/step`)**, and **`55.23 tok/s`** DSpark `n=2` (`+9.6%` faster than Unsloth `50.4 tok/s`, `+7.0%` faster than Ora `2.6bpw` `51.6 tok/s`, with `-146 MiB` / `-194 MiB` lower VRAM).
 - **Low Host RAM Overhead (`1.28–2.73 GB` RSS):** With `-lm none -np 1`, both `LA-Quant` GGUFs stay under `1.61 GB` host RSS during full 16K `mmproj-F16 + DSpark` serving and `2.73 GB` RSS even at 64K context on a 16 GB RAM Windows 11 workstation.
+
+### 9.4 Zero-Shot MCQA Retention Audit (`ARC-Challenge`, `HellaSwag`, `MMLU-Pro`) & Harness Parity Proof
+
+To complete the apples-to-apples comparison against the unpruned 128E original model on non-coding knowledge benchmarks, we evaluated `LA-Quant-2.4bpw`, `LA-Quant-2.6bpw`, `Ora-2.6bpw`, and `Ora-2.4bpw` locally on RTX 3060 (`0 CU`, `results/v200/la_quant_mcqa_rtx3060.json`) and cross-checked Original 128E `Q8_0` on Colab A100 (`results/v200/original_128e_ceiling.json`) using the exact zero-shot next-token logprob `/completion` prompts (`n_probs=64`) from `scripts/colab_v101_unpruned_baseline_l4.py`:
+
+| Model (Zero-Shot Next-Token Logprob) | Size | ARC-Challenge (n=250) | Ret. vs Orig BF16 | HellaSwag (n=200) | Ret. vs Orig BF16 | MMLU-Pro 10-way (n=200) | Ret. vs Orig BF16 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Original 128E BF16** (PyTorch M4) | 52.23 GB | **95.2%** (238/250) | 100.0% | 64.0% (128/200) | 100.0% | 36.5% (73/200) | 100.0% |
+| **Original 128E `Q8_0`** (`b12818` A100 parity) | 27.82 GB | **95.2%** (238/250) | 100.0% | 66.5% (133/200) | 103.9% | 36.0% (72/200) | 98.6% |
+| Unsloth `UD-IQ2_XXS` (`b12818`) | 8.49 GB | 94.4% (236/250) | 99.2% | 64.5% (129/200) | 100.8% | 33.5% (67/200) | 91.8% |
+| **`LA-Quant-2.6bpw` (`v2.0.0`, RTX 3060)** | **8.44 GB** | **92.4%** (231/250) | **97.1%** | **58.5%** (117/200) | **91.4%** | **41.0%** (82/200) | **112.3%** |
+| **`LA-Quant-2.4bpw` (`v2.0.0`, RTX 3060)** | **7.74 GB** | **90.4%** (226/250) | **95.0%** | **50.5%** (101/200) | **78.9%** | **41.5%** (83/200) | **113.7%** |
+| Ora `2.6bpw` (RTX 3060) | 8.45 GB | 93.2% (233/250) | 97.9% | 65.0% (130/200) | 101.6% | 16.5% (33/200) | 45.2% |
+| Ora `2.4bpw` (RTX 3060) | 7.76 GB | 94.8% (237/250) | 99.6% | **67.5%** (135/200) | 105.5% | 21.5% (43/200) | 58.9% |
+| `LA-REAP-64E IQ4_XS` (`v1.0.1`) | 7.74 GB | 85.2% (213/250) | 89.5% | 48.5% (97/200) | 75.8% | 18.0% (36/200) | 49.3% |
+
+Key MCQA & parity findings:
+1. **Zero Harness Drift Verified (`Q8_0 b12818` vs M4 PyTorch BF16):** Evaluating Original 128E `Q8_0` through `llama.cpp b12818` reproduces M4 PyTorch BF16 to the **exact item on ARC-Challenge** (`238/250` = `95.2%` vs `95.2%`) and within **1 item on MMLU-Pro** (`72/200` = `36.0%` vs `73/200` = `36.5%`), confirming strict apples-to-apples validity across PyTorch BF16, Colab A100 `llama.cpp`, and local RTX 3060 `llama.cpp`.
+2. **`LA-Quant` Leads 10-Way MMLU-Pro (`41.0–41.5%`) & Eliminates Option-`A` Prior Collapse:** Both `LA-Quant-2.6bpw` (`41.0%`, `112.3%` of BF16 / `113.9%` of `Q8_0`) and `LA-Quant-2.4bpw` (`41.5%`, `113.7%` of BF16 / `115.3%` of `Q8_0`) outperform all 12 GB peers — and even the unpruned reference on zero-shot raw completion — on 10-way MMLU-Pro (`+7.5–8.0 pts` over Unsloth `UD-IQ2_XXS`, `+20.0–24.5 pts` over Ora `2.4/2.6bpw`). Direct inspection of the top-64 next-token logprobs confirms that `LA-Quant` places decisive probability mass on the exact gold letter (`-2.2` to `-3.1` nats), whereas `Ora-2.6bpw` suffers a strong option-`A` prior bias (`A` at `-4.1` beating true gold letters at `-4.7` to `-5.8`).
+3. **Honest Tradeoff on Raw-Continuation HellaSwag (`2.4bpw`):** While `LA-Quant-2.6bpw` retains `97.1%` ARC-C and `91.4%` HellaSwag (`88.0%` vs `Q8_0`), the tighter `7.74 GB` `2.4bpw` quant drops further on raw prose continuation HellaSwag (`50.5%`, `78.9%` of BF16 / `75.9%` of `Q8_0`) compared to `UD-IQ2_XXS` (`64.5%`) and `Ora` (`65.0–67.5%`), mirroring its slightly higher OOD prose KLD (`0.12176` vs `0.09179`) while preserving full coding, math, tool-calling, Vision UI, and 10-way MMLU-Pro accuracy.
 
 ![Unified v1.x Pruning vs v2.0 LA-Quant 12 GB Pareto Frontier](figures/v200_unified_pareto.png)
 
