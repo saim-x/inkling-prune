@@ -146,7 +146,7 @@ def load_verified_data() -> dict[str, Any]:
     # Card 2: Downstream coding, math, and tool benchmarks
     la26_c = la_rtx["la_quant_2.6bpw"]["coding_and_tool"]
     la24_c = la_rtx["la_quant_2.4bpw"]["coding_and_tool"]
-    ora26_c = ora_rtx["ora_2.6bpw"]["coding_eval"]
+    ora26_c = ora_rtx["ora_2.6bpw"].get("coding_and_tool") or ora_rtx["ora_2.6bpw"]["coding_eval"]
     unsloth_c = h2h["unpruned_128e_UD_IQ2_XXS"]
     coder_c = h2h["la_reap_64e_coder_IQ4_XS"]
     gen_c = h2h["la_reap_64e_general_IQ4_XS"]
