@@ -1,7 +1,11 @@
-"""Generate 4 editorial X/social-ready visual cards (`1600x900 @ 2x DPR = 3200x1800`) for v2.0.0 LA-Quant.
+"""Generate 4 editorial research visual cards (`1600x900 @ 2x DPR = 3200x1800`) for v2.0.0 LA-Quant.
 
-Reads strictly from verified raw JSON artifacts under `results/` (zero fabricated numbers)
-and renders self-contained HTML/CSS+SVG cards via Playwright Chromium into `docs/figures/cards/`.
+Design language (unslop editorial research monograph):
+- Warm paper ground (#F7F4EE), deep charcoal ink (#181614), quiet hairlines, zero card-in-card chrome.
+- One botanical teal accent (#0F766E / #2E8B82) reserved strictly for LA-Quant; baselines sit in calm stone neutrals.
+- Instrument Sans (400/500) for display titles and KPIs, DM Sans (400/500) for body/labels, JetBrains Mono for tabular data.
+- Four distinct custom SVG chart forms (bar + open stats, grouped columns + table, lollipop + dual dot plot, slopegraph + waterfall).
+- Every figure is loaded directly from verified JSON artifacts under `results/`.
 """
 
 from __future__ import annotations
@@ -22,17 +26,26 @@ CARDS_DIR = REPO_ROOT / "docs" / "figures" / "cards"
 
 FONT_LINK = (
     "https://fonts.googleapis.com/css2?"
-    "family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&"
-    "family=Instrument+Sans:wght@400;500;600;700&display=swap"
+    "family=DM+Sans:ital,opsz,wght@0,9..40,400..600;1,9..40,400..600&"
+    "family=Instrument+Sans:wght@400;500;600&"
+    "family=JetBrains+Mono:wght@400;500&display=swap"
 )
 
-COLORS = {
-    "la24": "#10B981",
-    "la26": "#34D399",
-    "unsloth": "#60A5FA",
-    "ora": "#F59E0B",
-    "coder": "#A78BFA",
-    "general": "#64748B",
+# Restrained warm-paper editorial palette (single accent for LA-Quant, stone neutrals for baselines)
+PALETTE = {
+    "bg": "#F7F4EE",
+    "surface": "#EFECE4",
+    "ink": "#181614",
+    "ink2": "#57524A",
+    "muted": "#867F74",
+    "hairline": "rgba(24, 22, 20, 0.11)",
+    "grid": "rgba(24, 22, 20, 0.07)",
+    "la24": "#0F766E",       # Primary botanical teal (LA-Quant 2.4bpw)
+    "la26": "#3F9B91",       # Secondary sage-teal (LA-Quant 2.6bpw)
+    "base_dark": "#6E685F",  # Unsloth / strong baseline
+    "base_mid": "#ACA59A",   # Ora baseline
+    "base_light": "#CFC9BE", # Pruned / older baseline
+    "bug": "#B45309",        # Muted rust strictly for mainline Q2_0 bug
 }
 
 
@@ -47,13 +60,11 @@ def _dspark_metrics(server_eval: dict[str, Any], label: str = "draft_max_2") -> 
     mean_tok_s = sum(float(w["decode_tok_s"]) for w in ws) / len(ws)
     accs = [float(w["acceptance_rate"]) for w in ws if w.get("acceptance_rate") is not None]
     mean_acc_pct = (sum(accs) / len(accs) * 100.0) if accs else 0.0
-    vram_mib = float(run["telemetry"]["peak_gpu_vram_mib"])
-    rss_mib = float(run["telemetry"]["peak_host_process_rss_mib"])
     return {
         "tok_s": mean_tok_s,
         "accept_pct": mean_acc_pct,
-        "vram_mib": vram_mib,
-        "rss_mib": rss_mib,
+        "vram_mib": float(run["telemetry"]["peak_gpu_vram_mib"]),
+        "rss_mib": float(run["telemetry"]["peak_host_process_rss_mib"]),
     }
 
 
@@ -83,67 +94,65 @@ def load_verified_data() -> dict[str, Any]:
     coder_rtx = _load_json(V110_DIR / "rtx3060_64e_coder_iq4_xs.json")
     h2h = _load_json(V110_DIR / "coder_head_to_head.json")["models"]
 
-    # Card 1: DSpark n=2 + 64K headroom across all 6 RTX 3060 models
     dspark_rows = [
         {
             "id": "la24",
             "name": "LA-Quant 2.4bpw",
-            "tag": "v2.0 · Recommended",
+            "note": "v2.0",
             "size_gb": float(la_rtx["la_quant_2.4bpw"]["size_gb"]),
-            "color": COLORS["la24"],
-            "highlight": True,
+            "color": PALETTE["la24"],
+            "is_la": True,
             **_dspark_metrics(la_rtx["la_quant_2.4bpw"]["server_eval"]),
         },
         {
             "id": "ora24",
             "name": "Ora 2.4bpw",
-            "tag": "Baseline",
+            "note": "Baseline",
             "size_gb": float(ora_rtx["ora_2.4bpw"]["size_gb"]),
-            "color": COLORS["ora"],
-            "highlight": False,
+            "color": PALETTE["base_mid"],
+            "is_la": False,
             **_dspark_metrics(ora_rtx["ora_2.4bpw"]["server_eval"]),
         },
         {
             "id": "la26",
             "name": "LA-Quant 2.6bpw",
-            "tag": "v2.0",
+            "note": "v2.0",
             "size_gb": float(la_rtx["la_quant_2.6bpw"]["size_gb"]),
-            "color": COLORS["la26"],
-            "highlight": True,
+            "color": PALETTE["la26"],
+            "is_la": True,
             **_dspark_metrics(la_rtx["la_quant_2.6bpw"]["server_eval"]),
         },
         {
             "id": "coder",
             "name": "LA-REAP-64E-Coder",
-            "tag": "v1.1 · 50% Pruned",
+            "note": "v1.1 pruned",
             "size_gb": float(coder_rtx["size_gb"]),
-            "color": COLORS["coder"],
-            "highlight": False,
+            "color": PALETTE["base_light"],
+            "is_la": False,
             **_dspark_metrics(coder_rtx["server_eval"]),
         },
         {
             "id": "ora26",
             "name": "Ora 2.6bpw",
-            "tag": "Baseline",
+            "note": "Baseline",
             "size_gb": float(ora_rtx["ora_2.6bpw"]["size_gb"]),
-            "color": COLORS["ora"],
-            "highlight": False,
+            "color": PALETTE["base_mid"],
+            "is_la": False,
             **_dspark_metrics(ora_rtx["ora_2.6bpw"]["server_eval"]),
         },
         {
             "id": "unsloth",
             "name": "Unsloth UD-IQ2_XXS",
-            "tag": "Baseline",
+            "note": "Baseline",
             "size_gb": float(h2h["unpruned_128e_UD_IQ2_XXS"]["size_gb"]),
-            "color": COLORS["unsloth"],
-            "highlight": False,
+            "color": PALETTE["base_dark"],
+            "is_la": False,
             **_dspark_metrics(unsloth_rtx["server"]),
         },
     ]
     dspark_rows.sort(key=lambda r: r["tok_s"], reverse=True)
     la24_64k = _bench_64k_metrics(la_rtx["la_quant_2.4bpw"]["bench_12gb"])
 
-    # Card 2: Downstream coding, math, and tool benchmarks
     la26_c = la_rtx["la_quant_2.6bpw"]["coding_and_tool"]
     la24_c = la_rtx["la_quant_2.4bpw"]["coding_and_tool"]
     ora26_c = ora_rtx["ora_2.6bpw"].get("coding_and_tool") or ora_rtx["ora_2.6bpw"]["coding_eval"]
@@ -153,33 +162,36 @@ def load_verified_data() -> dict[str, Any]:
 
     bench_models = [
         {
-            "id": "la26",
-            "name": "LA-Quant 2.6bpw",
-            "size_gb": float(la_rtx["la_quant_2.6bpw"]["size_gb"]),
-            "color": COLORS["la26"],
-            "highlight": True,
-            "mbpp": float(la26_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
-            "gsm8k": float(la26_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
-            "humaneval": float(la26_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
-            "tool": float(la26_c["tool_calling_100"]["unconstrained_schema_adherence"]) * 100.0,
-        },
-        {
             "id": "la24",
             "name": "LA-Quant 2.4bpw",
+            "short": "LA-Quant 2.4",
             "size_gb": float(la_rtx["la_quant_2.4bpw"]["size_gb"]),
-            "color": COLORS["la24"],
-            "highlight": True,
+            "color": PALETTE["la24"],
+            "is_la": True,
             "mbpp": float(la24_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(la24_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
             "humaneval": float(la24_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
             "tool": float(la24_c["tool_calling_100"]["unconstrained_schema_adherence"]) * 100.0,
         },
         {
+            "id": "la26",
+            "name": "LA-Quant 2.6bpw",
+            "short": "LA-Quant 2.6",
+            "size_gb": float(la_rtx["la_quant_2.6bpw"]["size_gb"]),
+            "color": PALETTE["la26"],
+            "is_la": True,
+            "mbpp": float(la26_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
+            "gsm8k": float(la26_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
+            "humaneval": float(la26_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
+            "tool": float(la26_c["tool_calling_100"]["unconstrained_schema_adherence"]) * 100.0,
+        },
+        {
             "id": "unsloth",
             "name": "Unsloth UD-IQ2_XXS",
+            "short": "Unsloth 2.6",
             "size_gb": float(unsloth_c["size_gb"]),
-            "color": COLORS["unsloth"],
-            "highlight": False,
+            "color": PALETTE["base_dark"],
+            "is_la": False,
             "mbpp": float(unsloth_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(unsloth_l4["gsm8k_60"]["accuracy"]) * 100.0,
             "humaneval": float(unsloth_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
@@ -188,9 +200,10 @@ def load_verified_data() -> dict[str, Any]:
         {
             "id": "ora26",
             "name": "Ora 2.6bpw",
+            "short": "Ora 2.6",
             "size_gb": float(ora_rtx["ora_2.6bpw"]["size_gb"]),
-            "color": COLORS["ora"],
-            "highlight": False,
+            "color": PALETTE["base_mid"],
+            "is_la": False,
             "mbpp": float(ora26_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(ora26_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
             "humaneval": float(ora26_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
@@ -199,9 +212,10 @@ def load_verified_data() -> dict[str, Any]:
         {
             "id": "coder",
             "name": "v1.1 64E-Coder (pruned)",
+            "short": "v1.1 64E-Coder",
             "size_gb": float(coder_c["size_gb"]),
-            "color": COLORS["coder"],
-            "highlight": False,
+            "color": PALETTE["base_light"],
+            "is_la": False,
             "mbpp": float(coder_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(coder_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
             "humaneval": float(coder_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
@@ -209,131 +223,131 @@ def load_verified_data() -> dict[str, Any]:
         },
     ]
 
-    # Card 3: Vision UI-12 KLD & Playwright 1280x800 grounding
     g2 = p3_summary["gate2_v6_summary"]
-    vis_kld_unsloth = float(g2["unsloth_ud_iq2_xxs"]["vision_ui"]["token_weighted_kld"])
-    vis_kld_ora26 = float(g2["ora_2.6bpw"]["vision_ui"]["token_weighted_kld"])
-    vis_kld_ora24 = float(g2["ora_2.4bpw"]["vision_ui"]["token_weighted_kld"])
-    vis_kld_la26 = float(p3_summary["la_2.6_tuned_summary"]["vision_ui"]["token_weighted_kld"])
-    vis_kld_la24 = float(p3_summary["la_2.4_tuned_summary"]["vision_ui"]["token_weighted_kld"])
+    vis_unsloth = float(g2["unsloth_ud_iq2_xxs"]["vision_ui"]["token_weighted_kld"])
+    vis_ora26 = float(g2["ora_2.6bpw"]["vision_ui"]["token_weighted_kld"])
+    vis_ora24 = float(g2["ora_2.4bpw"]["vision_ui"]["token_weighted_kld"])
+    vis_la26 = float(p3_summary["la_2.6_tuned_summary"]["vision_ui"]["token_weighted_kld"])
+    vis_la24 = float(p3_summary["la_2.4_tuned_summary"]["vision_ui"]["token_weighted_kld"])
 
-    vision_kld_rows = [
-        {
-            "name": "Unsloth UD-IQ2_XXS",
-            "size_gb": float(unsloth_c["size_gb"]),
-            "kld": vis_kld_unsloth,
-            "delta": "Reference",
-            "color": COLORS["unsloth"],
-            "highlight": False,
-        },
-        {
-            "name": "LA-Quant 2.4bpw",
-            "size_gb": float(la_rtx["la_quant_2.4bpw"]["size_gb"]),
-            "kld": vis_kld_la24,
-            "delta": f"{(vis_kld_la24 / vis_kld_ora24 - 1.0) * 100.0:.1f}% vs Ora 2.4",
-            "color": COLORS["la24"],
-            "highlight": True,
-        },
-        {
-            "name": "LA-Quant 2.6bpw",
-            "size_gb": float(la_rtx["la_quant_2.6bpw"]["size_gb"]),
-            "kld": vis_kld_la26,
-            "delta": f"{(vis_kld_la26 / vis_kld_ora26 - 1.0) * 100.0:.1f}% vs Ora 2.6",
-            "color": COLORS["la26"],
-            "highlight": True,
-        },
-        {
-            "name": "Ora 2.6bpw",
-            "size_gb": float(ora_rtx["ora_2.6bpw"]["size_gb"]),
-            "kld": vis_kld_ora26,
-            "delta": "Text-only tuning",
-            "color": COLORS["ora"],
-            "highlight": False,
-        },
-        {
-            "name": "Ora 2.4bpw",
-            "size_gb": float(ora_rtx["ora_2.4bpw"]["size_gb"]),
-            "kld": vis_kld_ora24,
-            "delta": "Text-only tuning",
-            "color": COLORS["ora"],
-            "highlight": False,
-        },
-    ]
-    vision_kld_rows.sort(key=lambda r: r["kld"])
+    vision_kld_rows = sorted(
+        [
+            {
+                "name": "Unsloth UD-IQ2_XXS",
+                "size": f"{float(unsloth_c['size_gb']):.2f} GB",
+                "kld": vis_unsloth,
+                "note": "Reference",
+                "color": PALETTE["base_dark"],
+                "is_la": False,
+            },
+            {
+                "name": "LA-Quant 2.4bpw",
+                "size": f"{float(la_rtx['la_quant_2.4bpw']['size_gb']):.2f} GB",
+                "kld": vis_la24,
+                "note": f"{(vis_la24 / vis_ora24 - 1.0) * 100.0:.1f}% vs Ora 2.4",
+                "color": PALETTE["la24"],
+                "is_la": True,
+            },
+            {
+                "name": "LA-Quant 2.6bpw",
+                "size": f"{float(la_rtx['la_quant_2.6bpw']['size_gb']):.2f} GB",
+                "kld": vis_la26,
+                "note": f"{(vis_la26 / vis_ora26 - 1.0) * 100.0:.1f}% vs Ora 2.6",
+                "color": PALETTE["la26"],
+                "is_la": True,
+            },
+            {
+                "name": "Ora 2.6bpw",
+                "size": f"{float(ora_rtx['ora_2.6bpw']['size_gb']):.2f} GB",
+                "kld": vis_ora26,
+                "note": "Text-only tuning",
+                "color": PALETTE["base_mid"],
+                "is_la": False,
+            },
+            {
+                "name": "Ora 2.4bpw",
+                "size": f"{float(ora_rtx['ora_2.4bpw']['size_gb']):.2f} GB",
+                "kld": vis_ora24,
+                "note": "Text-only tuning",
+                "color": PALETTE["base_light"],
+                "is_la": False,
+            },
+        ],
+        key=lambda r: r["kld"],
+    )
 
-    pw_som_rows = sorted(
+    pw_som = sorted(
         [
             {
                 "name": "LA-Quant 2.4bpw",
                 "s": float(la_rtx["la_quant_2.4bpw"]["server_eval"]["playwright"]["som"]["mean_seconds_per_step"]),
-                "color": COLORS["la24"],
-                "highlight": True,
+                "color": PALETTE["la24"],
+                "is_la": True,
             },
             {
                 "name": "Ora 2.6bpw",
                 "s": float(ora_rtx["ora_2.6bpw"]["server_eval"]["playwright"]["som"]["mean_seconds_per_step"]),
-                "color": COLORS["ora"],
-                "highlight": False,
+                "color": PALETTE["base_mid"],
+                "is_la": False,
             },
             {
                 "name": "LA-Quant 2.6bpw",
                 "s": float(la_rtx["la_quant_2.6bpw"]["server_eval"]["playwright"]["som"]["mean_seconds_per_step"]),
-                "color": COLORS["la26"],
-                "highlight": True,
+                "color": PALETTE["la26"],
+                "is_la": True,
             },
             {
                 "name": "Ora 2.4bpw",
                 "s": float(ora_rtx["ora_2.4bpw"]["server_eval"]["playwright"]["som"]["mean_seconds_per_step"]),
-                "color": COLORS["ora"],
-                "highlight": False,
+                "color": PALETTE["base_light"],
+                "is_la": False,
             },
             {
                 "name": "Unsloth UD-IQ2_XXS",
                 "s": float(unsloth_pw_som["mean_seconds_per_step"]),
-                "color": COLORS["unsloth"],
-                "highlight": False,
+                "color": PALETTE["base_dark"],
+                "is_la": False,
             },
         ],
         key=lambda r: r["s"],
     )
 
-    pw_coords_rows = sorted(
+    pw_coords = sorted(
         [
             {
                 "name": "LA-Quant 2.6bpw",
                 "s": float(la_rtx["la_quant_2.6bpw"]["server_eval"]["playwright"]["coords"]["mean_seconds_per_step"]),
-                "color": COLORS["la26"],
-                "highlight": True,
+                "color": PALETTE["la26"],
+                "is_la": True,
             },
             {
                 "name": "LA-Quant 2.4bpw",
                 "s": float(la_rtx["la_quant_2.4bpw"]["server_eval"]["playwright"]["coords"]["mean_seconds_per_step"]),
-                "color": COLORS["la24"],
-                "highlight": True,
+                "color": PALETTE["la24"],
+                "is_la": True,
             },
             {
                 "name": "Ora 2.6bpw",
                 "s": float(ora_rtx["ora_2.6bpw"]["server_eval"]["playwright"]["coords"]["mean_seconds_per_step"]),
-                "color": COLORS["ora"],
-                "highlight": False,
+                "color": PALETTE["base_mid"],
+                "is_la": False,
             },
             {
                 "name": "Ora 2.4bpw",
                 "s": float(ora_rtx["ora_2.4bpw"]["server_eval"]["playwright"]["coords"]["mean_seconds_per_step"]),
-                "color": COLORS["ora"],
-                "highlight": False,
+                "color": PALETTE["base_light"],
+                "is_la": False,
             },
             {
                 "name": "Unsloth UD-IQ2_XXS",
                 "s": float(unsloth_pw_coords["mean_seconds_per_step"]),
-                "color": COLORS["unsloth"],
-                "highlight": False,
+                "color": PALETTE["base_dark"],
+                "is_la": False,
             },
         ],
         key=lambda r: r["s"],
     )
 
-    # Card 4: Progression & Q2_0 fix metrics
     journey_774 = {
         "v10_he": float(gen_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
         "v11_he": float(coder_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
@@ -343,13 +357,14 @@ def load_verified_data() -> dict[str, Any]:
         "v20_mbpp": float(la24_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
         "v20_gsm8k": float(la24_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
     }
+
     kld_prog = {
-        "mainline_q2_0_ood": 0.21244,  # documented pre-fix mainline Q2_0 baseline (TECHNICAL_REPORT.md §9.1)
+        "mainline_q2_0_ood": 0.21244,  # Pre-fix mainline Q2_0 baseline (TECHNICAL_REPORT.md §9.1)
         "v6_base_ood": float(p25_report["summary_by_model"]["la_quant_2.6bpw_base"]["ood_perfectblend"]["token_weighted_kld"]),
         "v6_tuned_ood": float(p3_summary["la_2.6_tuned_summary"]["ood_perfectblend"]["token_weighted_kld"]),
         "unsloth_ood": float(g2["unsloth_ud_iq2_xxs"]["ood_perfectblend"]["token_weighted_kld"]),
         "v6_base_vis": float(p25_report["summary_by_model"]["la_quant_2.6bpw_base"]["vision_ui"]["token_weighted_kld"]),
-        "v6_tuned_vis": vis_kld_la26,
+        "v6_tuned_vis": vis_la26,
         "v6_base_code": float(p25_report["summary_by_model"]["la_quant_2.6bpw_base"]["heldout_code"]["token_weighted_kld"]),
         "v6_tuned_code": float(p3_summary["la_2.6_tuned_summary"]["heldout_code"]["token_weighted_kld"]),
     }
@@ -359,8 +374,8 @@ def load_verified_data() -> dict[str, Any]:
         "la24_64k": la24_64k,
         "bench_models": bench_models,
         "vision_kld_rows": vision_kld_rows,
-        "pw_som_rows": pw_som_rows,
-        "pw_coords_rows": pw_coords_rows,
+        "pw_som": pw_som,
+        "pw_coords": pw_coords,
         "journey_774": journey_774,
         "kld_prog": kld_prog,
         "paired_vis_24": p3_summary["final_paired_comparisons"]["la_2.4_tuned_vs_ora_2.4_vision"],
@@ -368,13 +383,13 @@ def load_verified_data() -> dict[str, Any]:
     }
 
 
-def _base_html(
+def _page_shell(
     *,
-    card_num: str,
+    eyebrow_right: str,
     title: str,
     subtitle: str,
     body_html: str,
-    footer_right: str,
+    source_note: str,
     extra_css: str = "",
 ) -> str:
     return f"""<!DOCTYPE html>
@@ -394,155 +409,129 @@ def _base_html(
     width: 1600px;
     height: 900px;
     overflow: hidden;
-    background: #0B0F17;
-    color: #F8FAFC;
+    background: {PALETTE["bg"]};
+    color: {PALETTE["ink"]};
     font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: geometricPrecision;
   }}
-  .frame {{
+  .canvas {{
     width: 1600px;
     height: 900px;
-    padding: 40px 52px 32px 52px;
+    padding: 48px 64px 36px 64px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    background: #0B0F17;
   }}
-  .top-bar {{
+  .meta-row {{
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 14px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid {PALETTE["hairline"]};
+    margin-bottom: 24px;
   }}
   .brand {{
+    font-family: "Instrument Sans", sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: {PALETTE["ink2"]};
     display: flex;
     align-items: center;
     gap: 10px;
-    font-family: "Instrument Sans", sans-serif;
-    font-size: 14px;
-    font-weight: 600;
-    color: #94A3B8;
-    letter-spacing: 0.01em;
   }}
-  .brand-dot {{
-    width: 10px;
-    height: 10px;
-    border-radius: 3px;
-    background: #10B981;
+  .mark {{
+    width: 8px;
+    height: 8px;
+    background: {PALETTE["la24"]};
+    border-radius: 2px;
     display: inline-block;
   }}
-  .card-tag {{
-    font-family: "Instrument Sans", sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    color: #64748B;
-    font-variant-numeric: tabular-nums;
+  .meta-right {{
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12.5px;
+    color: {PALETTE["muted"]};
   }}
-  .header {{
-    margin-bottom: 24px;
+  .head {{
+    margin-bottom: 28px;
   }}
   .title {{
     font-family: "Instrument Sans", sans-serif;
-    font-size: 37px;
-    font-weight: 600;
-    line-height: 1.14;
+    font-size: 42px;
+    font-weight: 500;
+    line-height: 1.1;
     letter-spacing: -0.025em;
-    color: #F8FAFC;
-    margin-bottom: 8px;
+    color: {PALETTE["ink"]};
+    margin-bottom: 10px;
   }}
   .subtitle {{
     font-size: 18px;
     font-weight: 400;
-    line-height: 1.35;
-    color: #94A3B8;
+    line-height: 1.38;
+    color: {PALETTE["ink2"]};
+    max-width: 1120px;
   }}
-  .content {{
+  .main {{
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }}
-  .panel {{
-    background: #121826;
-    border: 1px solid #1E293B;
-    border-radius: 14px;
-    padding: 24px 28px;
+  .mono {{
+    font-family: "JetBrains Mono", monospace;
+    font-variant-numeric: tabular-nums;
   }}
-  .panel-title {{
+  .display {{
+    font-family: "Instrument Sans", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }}
+  .sec-title {{
     font-family: "Instrument Sans", sans-serif;
     font-size: 16px;
-    font-weight: 600;
-    color: #E2E8F0;
-    letter-spacing: -0.01em;
-  }}
-  .panel-sub {{
-    font-size: 13px;
-    color: #64748B;
-  }}
-  .num {{
-    font-family: "Instrument Sans", sans-serif;
-    font-variant-numeric: tabular-nums;
-  }}
-  .pill {{
-    display: inline-flex;
-    align-items: center;
-    padding: 3px 9px;
-    border-radius: 6px;
-    font-size: 12.5px;
     font-weight: 500;
-    font-variant-numeric: tabular-nums;
-    background: #0F172A;
-    border: 1px solid #1E293B;
-    color: #CBD5E1;
-    white-space: nowrap;
+    color: {PALETTE["ink"]};
+    margin-bottom: 4px;
   }}
-  .pill-em {{
-    background: rgba(16, 185, 129, 0.12);
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #6EE7B7;
-  }}
-  .pill-muted {{
-    background: #0E1420;
-    border: 1px solid #1E293B;
-    color: #94A3B8;
+  .sec-sub {{
+    font-size: 13.5px;
+    color: {PALETTE["muted"]};
   }}
   .footer {{
-    margin-top: 20px;
+    margin-top: 24px;
     padding-top: 14px;
-    border-top: 1px solid #1E293B;
+    border-top: 1px solid {PALETTE["hairline"]};
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 13px;
-    color: #64748B;
-    font-variant-numeric: tabular-nums;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 12px;
+    color: {PALETTE["muted"]};
   }}
   .footer strong {{
-    color: #94A3B8;
+    color: {PALETTE["ink2"]};
     font-weight: 500;
   }}
   {extra_css}
 </style>
 </head>
 <body>
-  <div class="frame">
+  <div class="canvas">
     <div>
-      <div class="top-bar">
-        <div class="brand"><span class="brand-dot"></span>Inkling-2-Mini · v2.0.0 LA-Quant</div>
-        <div class="card-tag">{html.escape(card_num)}</div>
+      <div class="meta-row">
+        <div class="brand"><span class="mark"></span>Inkling-2-Mini &middot; v2.0.0 LA-Quant</div>
+        <div class="meta-right">{html.escape(eyebrow_right)}</div>
       </div>
-      <div class="header">
+      <div class="head">
         <div class="title">{html.escape(title)}</div>
         <div class="subtitle">{html.escape(subtitle)}</div>
       </div>
     </div>
-    <div class="content">
+    <div class="main">
       {body_html}
     </div>
     <div class="footer">
-      <div><strong>RTX 3060 12 GB</strong> · llama.cpp b12818 · Apache-2.0 · github.com/saim-x/inkling-prune</div>
-      <div>{html.escape(footer_right)}</div>
+      <div><strong>RTX 3060 12 GB</strong> &middot; llama.cpp b12818 &middot; Apache-2.0 &middot; github.com/saim-x/inkling-prune</div>
+      <div>{html.escape(source_note)}</div>
     </div>
   </div>
 </body>
@@ -551,1010 +540,871 @@ def _base_html(
 
 
 def build_card_1(data: dict[str, Any]) -> str:
+    """Card 1: Open editorial SVG bar chart + 3 hairline-separated stat figures (zero nested boxes or pills)."""
     rows = data["dspark_rows"]
     la24 = next(r for r in rows if r["id"] == "la24")
     unsloth = next(r for r in rows if r["id"] == "unsloth")
     la24_64k = data["la24_64k"]
 
     speedup_pct = (la24["tok_s"] / unsloth["tok_s"] - 1.0) * 100.0
-    vram_saved_mib = round(unsloth["vram_mib"]) - round(la24["vram_mib"])
-    max_scale = 68.0
+    vram_saved = round(unsloth["vram_mib"]) - round(la24["vram_mib"])
 
-    row_blocks = []
-    for idx, r in enumerate(rows):
-        pct = min(100.0, (r["tok_s"] / max_scale) * 100.0)
+    # SVG horizontal bar chart dimensions (left 980px column)
+    svg_w = 960
+    svg_h = 500
+    x_label_end = 224
+    x_bar_start = 240
+    x_bar_end = 676
+    bar_span = x_bar_end - x_bar_start
+    max_val = 68.0
+    y_top = 44
+    row_h = 72
+    bar_h = 26
+
+    # Vertical gridlines & axis ticks
+    grid_svg = []
+    for tick in (0, 20, 40, 60):
+        tx = x_bar_start + (tick / max_val) * bar_span
+        grid_svg.append(
+            f'<line x1="{tx:.1f}" y1="{y_top - 12}" x2="{tx:.1f}" y2="{y_top + len(rows) * row_h - 14}" '
+            f'stroke="{PALETTE["grid"]}" stroke-width="1" />'
+        )
+        grid_svg.append(
+            f'<text x="{tx:.1f}" y="{y_top + len(rows) * row_h + 8}" text-anchor="middle" '
+            f'font-family="JetBrains Mono, monospace" font-size="12" fill="{PALETTE["muted"]}">{tick}</text>'
+        )
+    grid_svg.append(
+        f'<text x="{x_bar_end:.1f}" y="{y_top + len(rows) * row_h + 8}" text-anchor="end" '
+        f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">tok/s</text>'
+    )
+
+    # Column headers above right tabular columns
+    col_hdrs = (
+        f'<text x="{x_bar_start}" y="18" font-family="JetBrains Mono, monospace" font-size="11.5" '
+        f'fill="{PALETTE["muted"]}">DSpark n=2 decode (16K KV + mmproj-F16)</text>'
+        f'<text x="760" y="18" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" '
+        f'fill="{PALETTE["muted"]}">Decode</text>'
+        f'<text x="852" y="18" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" '
+        f'fill="{PALETTE["muted"]}">Accept</text>'
+        f'<text x="954" y="18" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11.5" '
+        f'fill="{PALETTE["muted"]}">Peak VRAM</text>'
+        f'<line x1="0" y1="28" x2="{svg_w}" y2="28" stroke="{PALETTE["hairline"]}" stroke-width="1" />'
+    )
+
+    bars_svg = []
+    for i, r in enumerate(rows):
+        cy = y_top + i * row_h + row_h / 2 - 4
+        bw = (r["tok_s"] / max_val) * bar_span
         is_top = r["id"] == "la24"
-        is_la = r["highlight"]
-        row_cls = "bar-row bar-row-top" if is_top else "bar-row"
-        pill_cls = "pill pill-em" if is_la else "pill"
-        val_color = "#34D399" if is_la else "#E2E8F0"
-        row_blocks.append(f"""
-        <div class="{row_cls}">
-          <div class="row-meta">
-            <div class="row-left">
-              <span class="rank num">#{idx + 1}</span>
-              <span class="model-name" style="color: {'#F8FAFC' if is_la else '#CBD5E1'};">{html.escape(r['name'])}</span>
-              <span class="pill pill-muted">{r['size_gb']:.2f} GB</span>
-              <span class="row-tag">{html.escape(r['tag'])}</span>
-            </div>
-            <div class="row-pills">
-              <span class="{pill_cls}">Accept {r['accept_pct']:.1f}%</span>
-              <span class="{pill_cls}">VRAM {r['vram_mib']:,.0f} MiB</span>
-            </div>
-          </div>
-          <div class="bar-track-wrap">
-            <div class="bar-track">
-              <div class="bar-fill" style="width: {pct:.2f}%; background: {r['color']};"></div>
-            </div>
-            <div class="bar-val num" style="color: {val_color};">{r['tok_s']:.1f} <span class="unit">tok/s</span></div>
-          </div>
-        </div>
-        """)
+        name_fill = PALETTE["ink"] if r["is_la"] else PALETTE["ink2"]
+        name_w = "500" if r["is_la"] else "400"
+        val_fill = PALETTE["la24"] if is_top else (PALETTE["ink"] if r["is_la"] else PALETTE["ink2"])
+
+        if is_top:
+            bars_svg.append(
+                f'<rect x="0" y="{y_top + i * row_h + 2:.1f}" width="{svg_w}" height="{row_h - 10}" '
+                f'rx="4" fill="rgba(15, 118, 110, 0.055)" />'
+            )
+
+        bars_svg.append(
+            f'<text x="8" y="{cy - 4:.1f}" font-family="Instrument Sans, sans-serif" font-size="16" '
+            f'font-weight="{name_w}" fill="{name_fill}">{html.escape(r["name"])}</text>'
+            f'<text x="8" y="{cy + 15:.1f}" font-family="JetBrains Mono, monospace" font-size="12" '
+            f'fill="{PALETTE["muted"]}">{r["size_gb"]:.2f} GB &middot; {html.escape(r["note"])}</text>'
+        )
+        bars_svg.append(
+            f'<rect x="{x_bar_start}" y="{cy - bar_h / 2:.1f}" width="{bw:.1f}" height="{bar_h}" '
+            f'rx="2" fill="{r["color"]}" />'
+        )
+        bars_svg.append(
+            f'<text x="760" y="{cy + 5:.1f}" text-anchor="end" font-family="JetBrains Mono, monospace" '
+            f'font-size="15.5" font-weight="{"500" if r["is_la"] else "400"}" fill="{val_fill}">{r["tok_s"]:.1f}</text>'
+            f'<text x="852" y="{cy + 5:.1f}" text-anchor="end" font-family="JetBrains Mono, monospace" '
+            f'font-size="14" fill="{PALETTE["ink2"] if r["is_la"] else PALETTE["muted"]}">{r["accept_pct"]:.1f}%</text>'
+            f'<text x="954" y="{cy + 5:.1f}" text-anchor="end" font-family="JetBrains Mono, monospace" '
+            f'font-size="14" fill="{PALETTE["ink2"] if r["is_la"] else PALETTE["muted"]}">{r["vram_mib"]:,.0f} MiB</text>'
+        )
+        if i < len(rows) - 1:
+            sep_y = y_top + (i + 1) * row_h - 4
+            bars_svg.append(
+                f'<line x1="0" y1="{sep_y:.1f}" x2="{svg_w}" y2="{sep_y:.1f}" '
+                f'stroke="{PALETTE["grid"]}" stroke-width="1" />'
+            )
+
+    svg = (
+        f'<svg viewBox="0 0 {svg_w} {svg_h}" width="{svg_w}" height="{svg_h}" '
+        f'xmlns="http://www.w3.org/2000/svg">{col_hdrs}{"".join(grid_svg)}{"".join(bars_svg)}</svg>'
+    )
 
     body = f"""
-    <div class="c1-grid">
-      <div class="panel c1-main">
-        <div class="panel-head">
-          <div class="panel-title">DSpark Speculative Decode Throughput (draft_max = 2, 16K q8_0 KV + mmproj-F16)</div>
-          <div class="panel-sub">Higher is better · Mean across prose, code, edit, and JSON workloads</div>
-        </div>
-        <div class="bars-list">
-          {"".join(row_blocks)}
-        </div>
+    <div class="c1-wrap">
+      <div class="c1-left">
+        {svg}
       </div>
-      <div class="c1-side">
-        <div class="kpi-card kpi-accent">
-          <div class="kpi-label">DSpark n=2 Speedup vs Unsloth</div>
-          <div class="kpi-val num" style="color: #10B981;">+{speedup_pct:.1f}%</div>
-          <div class="kpi-detail num">{la24['tok_s']:.1f} vs {unsloth['tok_s']:.1f} tok/s · {la24['accept_pct']:.1f}% vs {unsloth['accept_pct']:.1f}% accept</div>
+      <div class="c1-right">
+        <div class="stat">
+          <div class="stat-k">Throughput vs Unsloth</div>
+          <div class="stat-v display" style="color: {PALETTE["la24"]};">+{speedup_pct:.1f}%</div>
+          <div class="stat-d mono">{la24["tok_s"]:.1f} vs {unsloth["tok_s"]:.1f} tok/s &middot; {la24["accept_pct"]:.1f}% vs {unsloth["accept_pct"]:.1f}% accept</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">Peak VRAM at 64K Context</div>
-          <div class="kpi-val num">{la24_64k['vram_mib']:,.0f} <span class="kpi-unit">MiB</span></div>
-          <div class="kpi-detail num">{la24_64k['vram_mib'] / 1024.0:.2f} / 12.00 GiB · {la24_64k['tg']:.1f} tok/s · {la24_64k['rss_mib'] / 1024.0:.2f} GiB RSS</div>
+        <div class="stat">
+          <div class="stat-k">Peak VRAM at 64K context</div>
+          <div class="stat-v display">{la24_64k["vram_mib"]:,.0f} <span class="stat-u">MiB</span></div>
+          <div class="stat-d mono">{la24_64k["vram_mib"] / 1024.0:.2f} / 12.00 GiB &middot; {la24_64k["tg"]:.1f} tok/s &middot; {la24_64k["rss_mib"] / 1024.0:.2f} GiB RSS</div>
         </div>
-        <div class="kpi-card">
-          <div class="kpi-label">VRAM Saved vs Unsloth (16K + Vision + DSpark)</div>
-          <div class="kpi-val num">-{vram_saved_mib:,} <span class="kpi-unit">MiB</span></div>
-          <div class="kpi-detail num">{la24['vram_mib']:,.0f} vs {unsloth['vram_mib']:,.0f} MiB · {la24['rss_mib'] / 1024.0:.2f} GiB RSS (-lm none)</div>
+        <div class="stat stat-last">
+          <div class="stat-k">Serving VRAM saved vs Unsloth</div>
+          <div class="stat-v display">&minus;{vram_saved:,} <span class="stat-u">MiB</span></div>
+          <div class="stat-d mono">{la24["vram_mib"]:,.0f} vs {unsloth["vram_mib"]:,.0f} MiB &middot; {la24["rss_mib"] / 1024.0:.2f} GiB host RSS</div>
         </div>
       </div>
     </div>
     """
 
-    extra_css = """
-    .c1-grid {
+    extra_css = f"""
+    .c1-wrap {{
       display: grid;
-      grid-template-columns: 1fr 376px;
-      gap: 24px;
+      grid-template-columns: 960px 1fr;
+      gap: 48px;
       height: 100%;
-    }
-    .c1-main {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-    .panel-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      margin-bottom: 16px;
-    }
-    .bars-list {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      flex: 1;
-      justify-content: space-between;
-    }
-    .bar-row {
-      padding: 10px 14px;
-      border-radius: 10px;
-      background: #0E1420;
-      border: 1px solid #1B2538;
-    }
-    .bar-row-top {
-      background: rgba(16, 185, 129, 0.06);
-      border: 1px solid rgba(16, 185, 129, 0.30);
-    }
-    .row-meta {
+      align-items: center;
+    }}
+    .c1-left {{
       display: flex;
       align-items: center;
+    }}
+    .c1-right {{
+      border-left: 1px solid {PALETTE["hairline"]};
+      padding-left: 44px;
+      height: 484px;
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      margin-bottom: 8px;
-    }
-    .row-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .rank {
-      font-size: 13px;
-      font-weight: 600;
-      color: #64748B;
-      width: 22px;
-    }
-    .model-name {
-      font-family: "Instrument Sans", sans-serif;
-      font-size: 16px;
-      font-weight: 600;
-    }
-    .row-tag {
-      font-size: 12.5px;
-      color: #64748B;
-    }
-    .row-pills {
-      display: flex;
-      gap: 8px;
-    }
-    .bar-track-wrap {
-      display: grid;
-      grid-template-columns: 1fr 122px;
-      align-items: center;
-      gap: 16px;
-    }
-    .bar-track {
-      height: 16px;
-      border-radius: 6px;
-      background: #1A2336;
-      overflow: hidden;
-    }
-    .bar-fill {
-      height: 100%;
-      border-radius: 6px;
-    }
-    .bar-val {
-      text-align: right;
-      font-size: 20px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-    .bar-val .unit {
-      font-size: 13px;
-      font-weight: 500;
-      color: #64748B;
-    }
-    .c1-side {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      height: 100%;
-    }
-    .kpi-card {
-      flex: 1;
-      background: #121826;
-      border: 1px solid #1E293B;
-      border-radius: 14px;
-      padding: 24px 26px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .kpi-accent {
-      border-left: 3px solid #10B981;
-      background: linear-gradient(180deg, rgba(16, 185, 129, 0.06) 0%, #121826 100%);
-    }
-    .kpi-label {
+    }}
+    .stat {{
+      padding-bottom: 28px;
+      border-bottom: 1px solid {PALETTE["hairline"]};
+    }}
+    .stat-last {{
+      padding-bottom: 0;
+      border-bottom: none;
+    }}
+    .stat-k {{
       font-size: 14px;
+      color: {PALETTE["ink2"]};
+      margin-bottom: 8px;
+    }}
+    .stat-v {{
+      font-size: 52px;
       font-weight: 500;
-      color: #94A3B8;
-      margin-bottom: 10px;
-    }
-    .kpi-val {
-      font-size: 46px;
-      font-weight: 600;
-      line-height: 1.05;
+      line-height: 1.02;
       letter-spacing: -0.03em;
-      color: #F8FAFC;
-      margin-bottom: 10px;
-    }
-    .kpi-unit {
+      color: {PALETTE["ink"]};
+      margin-bottom: 8px;
+    }}
+    .stat-u {{
       font-size: 24px;
-      font-weight: 500;
-      color: #94A3B8;
-    }
-    .kpi-detail {
-      font-size: 13.5px;
-      color: #64748B;
-      line-height: 1.35;
-    }
+      font-weight: 400;
+      color: {PALETTE["muted"]};
+    }}
+    .stat-d {{
+      font-size: 12.5px;
+      color: {PALETTE["muted"]};
+      line-height: 1.4;
+    }}
     """
 
-    return _base_html(
-        card_num="01 / Speed & 12 GB Headroom",
-        title="61.8 tok/s on RTX 3060 12 GB — 100% VRAM with Vision + DSpark",
+    return _page_shell(
+        eyebrow_right="01 / Speed & 12 GB Headroom",
+        title="61.8 tok/s on a 12 GB RTX 3060 — Vision and DSpark inside VRAM",
         subtitle=(
-            f"LA-Quant 2.4bpw ({la24['size_gb']:.2f} GB) is +{speedup_pct:.1f}% faster than "
-            f"Unsloth UD-IQ2_XXS with {vram_saved_mib:.0f} MiB lower VRAM"
+            f"LA-Quant 2.4bpw ({la24['size_gb']:.2f} GB) runs +{speedup_pct:.1f}% faster than "
+            f"Unsloth UD-IQ2_XXS while freeing {vram_saved:,} MiB of GPU memory"
         ),
         body_html=body,
-        footer_right="Source: results/v200/la_quant_rtx3060.json · baseline_ora_rtx3060.json · v101/v110 logs",
+        source_note="results/v200/la_quant_rtx3060.json · baseline_ora_rtx3060.json · v101/v110 logs",
         extra_css=extra_css,
     )
 
 
 def build_card_2(data: dict[str, Any]) -> str:
+    """Card 2: Single wide SVG grouped column chart + clean architectural summary table (zero 2x2 box grid)."""
     models = data["bench_models"]
-
-    legend_items = []
-    for m in models:
-        legend_items.append(
-            f'<div class="leg-item">'
-            f'<span class="leg-sw" style="background: {m["color"]};"></span>'
-            f'<span class="leg-name" style="color: {"#F8FAFC" if m["highlight"] else "#CBD5E1"};">{html.escape(m["name"])}</span>'
-            f'<span class="leg-sz num">{m["size_gb"]:.2f} GB</span>'
-            f"</div>"
-        )
-
-    panels_spec = [
-        ("MBPP-100 Direct (effort=0)", "mbpp", "LA-Quant 2.6bpw #1 overall (83.0%) · 2.4bpw ties Unsloth at 7.74 GB"),
-        ("GSM8K-60 Reasoning (effort=0.2)", "gsm8k", "LA-Quant 2.4bpw ties Unsloth (93.3%) at 748 MB smaller size"),
-        ("HumanEval-164 Direct (effort=0)", "humaneval", "Unsloth leads (88.4%) · Both LA-Quant variants hold 85.4% (+23.8 pts vs pruned)"),
-        ("Tool-100 Unconstrained JSON", "tool", "All unpruned 128E models hit 100% · Pruned 64E-Coder hits 100% with grammar"),
+    metrics = [
+        ("mbpp", "MBPP-100", "effort=0"),
+        ("gsm8k", "GSM8K-60", "effort=0.2"),
+        ("humaneval", "HumanEval-164", "effort=0"),
+        ("tool", "Tool-100", "Unconstrained JSON"),
     ]
 
-    panel_blocks = []
-    for p_title, key, p_note in panels_spec:
-        sorted_m = sorted(models, key=lambda x: (-x[key], x["size_gb"]))
-        top_val = sorted_m[0][key]
-        rows_html = []
-        for m in sorted_m:
-            val = m[key]
-            is_best = abs(val - top_val) < 0.05
-            is_la = m["highlight"]
-            val_col = "#34D399" if (is_la and is_best) else ("#F8FAFC" if is_la or is_best else "#94A3B8")
-            badge = ""
-            if is_la and is_best:
-                badge = '<span class="win-tag">Top</span>'
-            elif m["id"] == "unsloth" and key == "humaneval":
-                badge = '<span class="ref-tag">Lead</span>'
-            rows_html.append(f"""
-            <div class="m-row">
-              <div class="m-lbl" style="color: {'#F8FAFC' if is_la else '#CBD5E1'};">{html.escape(m['name'])}</div>
-              <div class="m-track">
-                <div class="m-fill" style="width: {val:.1f}%; background: {m['color']}; opacity: {'1' if (is_la or is_best) else '0.78'};"></div>
-              </div>
-              <div class="m-val num" style="color: {val_col};">{val:.1f}%</div>
-              <div class="m-badge">{badge}</div>
-            </div>
-            """)
+    svg_w = 1472
+    svg_h = 330
+    x_left = 56
+    x_right = 1456
+    y_top = 26
+    y_bot = 278
+    plot_h = y_bot - y_top
+    group_w = (x_right - x_left) / len(metrics)
 
-        panel_blocks.append(f"""
-        <div class="panel b-panel">
-          <div class="b-head">
-            <div class="panel-title">{html.escape(p_title)}</div>
-          </div>
-          <div class="b-rows">
-            {"".join(rows_html)}
-          </div>
-          <div class="b-note">{html.escape(p_note)}</div>
-        </div>
-        """)
+    grid_svg = []
+    for tick in (0, 25, 50, 75, 100):
+        gy = y_bot - (tick / 100.0) * plot_h
+        stroke = PALETTE["hairline"] if tick == 0 else PALETTE["grid"]
+        grid_svg.append(
+            f'<line x1="{x_left}" y1="{gy:.1f}" x2="{x_right}" y2="{gy:.1f}" '
+            f'stroke="{stroke}" stroke-width="1" />'
+        )
+        grid_svg.append(
+            f'<text x="{x_left - 12}" y="{gy + 4:.1f}" text-anchor="end" '
+            f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">{tick}%</text>'
+        )
+
+    cols_svg = []
+    bar_w = 42
+    bar_gap = 10
+    total_bars_w = len(models) * bar_w + (len(models) - 1) * bar_gap
+
+    for g_idx, (m_key, m_title, m_sub) in enumerate(metrics):
+        gx_center = x_left + (g_idx + 0.5) * group_w
+        gx_start = gx_center - total_bars_w / 2.0
+        best_val = max(m[m_key] for m in models)
+
+        for b_idx, m in enumerate(models):
+            val = m[m_key]
+            bx = gx_start + b_idx * (bar_w + bar_gap)
+            bh = (val / 100.0) * plot_h
+            by = y_bot - bh
+            is_best = abs(val - best_val) < 0.05
+            lbl_fill = PALETTE["la24"] if (m["is_la"] and is_best) else (PALETTE["ink"] if (m["is_la"] or is_best) else PALETTE["muted"])
+            lbl_w = "500" if (m["is_la"] or is_best) else "400"
+
+            cols_svg.append(
+                f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w}" height="{bh:.1f}" '
+                f'rx="2" fill="{m["color"]}" />'
+            )
+            val_txt = f"{val:.0f}" if val >= 99.9 else f"{val:.1f}"
+            cols_svg.append(
+                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 8:.1f}" text-anchor="middle" '
+                f'font-family="JetBrains Mono, monospace" font-size="12" font-weight="{lbl_w}" '
+                f'fill="{lbl_fill}">{val_txt}</text>'
+            )
+
+        cols_svg.append(
+            f'<text x="{gx_center:.1f}" y="{y_bot + 26}" text-anchor="middle" '
+            f'font-family="Instrument Sans, sans-serif" font-size="15.5" font-weight="500" '
+            f'fill="{PALETTE["ink"]}">{m_title}</text>'
+            f'<text x="{gx_center:.1f}" y="{y_bot + 44}" text-anchor="middle" '
+            f'font-family="JetBrains Mono, monospace" font-size="11.5" '
+            f'fill="{PALETTE["muted"]}">{m_sub}</text>'
+        )
+
+    svg = (
+        f'<svg viewBox="0 0 {svg_w} {svg_h}" width="{svg_w}" height="{svg_h}" '
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(grid_svg)}{"".join(cols_svg)}</svg>'
+    )
+
+    # Compact inline legend above chart
+    leg_html = "".join(
+        f'<div class="leg-it">'
+        f'<span class="leg-sq" style="background: {m["color"]};"></span>'
+        f'<span style="color: {PALETTE["ink"] if m["is_la"] else PALETTE["ink2"]}; font-weight: {"500" if m["is_la"] else "400"};">'
+        f'{html.escape(m["name"])}</span>'
+        f'<span class="mono leg-sz">{m["size_gb"]:.2f} GB</span>'
+        f"</div>"
+        for m in models
+    )
+
+    # Clean architectural bottom data table (hairlines only)
+    tbl_rows = []
+    best_by = {k: max(m[k] for m in models) for k, _, _ in metrics}
+    for m in models:
+        cells = []
+        for k, _, _ in metrics:
+            v = m[k]
+            is_top = abs(v - best_by[k]) < 0.05
+            col = PALETTE["la24"] if (m["is_la"] and is_top) else (PALETTE["ink"] if is_top or m["is_la"] else PALETTE["ink2"])
+            w = "500" if (is_top or m["is_la"]) else "400"
+            cells.append(f'<td class="mono num-td" style="color: {col}; font-weight: {w};">{v:.1f}%</td>')
+        row_bg = ' style="background: rgba(15, 118, 110, 0.05);"' if m["is_la"] else ""
+        tbl_rows.append(
+            f"<tr{row_bg}>"
+            f'<td class="name-td"><span class="dot-sm" style="background: {m["color"]};"></span>'
+            f'<span style="font-weight: {"500" if m["is_la"] else "400"}; color: {PALETTE["ink"] if m["is_la"] else PALETTE["ink2"]};">'
+            f'{html.escape(m["name"])}</span></td>'
+            f'<td class="mono num-td" style="color: {PALETTE["muted"]};">{m["size_gb"]:.2f} GB</td>'
+            f'{"".join(cells)}'
+            f"</tr>"
+        )
 
     body = f"""
-    <div class="leg-bar">
-      {"".join(legend_items)}
-    </div>
-    <div class="b-grid">
-      {"".join(panel_blocks)}
+    <div class="c2-wrap">
+      <div class="leg-row">{leg_html}</div>
+      <div class="chart-box">{svg}</div>
+      <div class="tbl-wrap">
+        <table class="data-tbl">
+          <thead>
+            <tr>
+              <th style="text-align: left;">Model (RTX 3060 12 GB, native /completion)</th>
+              <th class="num-th">Size</th>
+              <th class="num-th">MBPP-100</th>
+              <th class="num-th">GSM8K-60</th>
+              <th class="num-th">HumanEval-164</th>
+              <th class="num-th">Tool-100 Unc.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {"".join(tbl_rows)}
+          </tbody>
+        </table>
+        <div class="tbl-foot">
+          LA-Quant 2.6bpw leads MBPP-100 (83.0%). LA-Quant 2.4bpw ties Unsloth on GSM8K-60 (93.3%), MBPP-100 (82.0%), and Tool-100 (100%) at 748 MB smaller. Unsloth leads HumanEval-164 (88.4% vs 85.4%).
+        </div>
+      </div>
     </div>
     """
 
-    extra_css = """
-    .leg-bar {
+    extra_css = f"""
+    .c2-wrap {{
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }}
+    .leg-row {{
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 12px 20px;
-      background: #121826;
-      border: 1px solid #1E293B;
-      border-radius: 10px;
-      margin-bottom: 18px;
-    }
-    .leg-item {
+      gap: 28px;
+      margin-bottom: 6px;
+    }}
+    .leg-it {{
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 14px;
-    }
-    .leg-sw {
-      width: 11px;
-      height: 11px;
-      border-radius: 3px;
+      font-size: 13.5px;
+    }}
+    .leg-sq {{
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
       display: inline-block;
-    }
-    .leg-name {
-      font-weight: 500;
-    }
-    .leg-sz {
-      color: #64748B;
-      font-size: 13px;
-    }
-    .b-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 1fr 1fr;
-      gap: 18px;
-      flex: 1;
-      min-height: 0;
-    }
-    .b-panel {
+    }}
+    .leg-sz {{
+      font-size: 12px;
+      color: {PALETTE["muted"]};
+    }}
+    .chart-box {{
       display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 20px 24px 18px 24px;
-    }
-    .b-head {
-      margin-bottom: 12px;
-    }
-    .b-rows {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      flex: 1;
-      justify-content: center;
-    }
-    .m-row {
-      display: grid;
-      grid-template-columns: 196px 1fr 62px 44px;
       align-items: center;
-      gap: 12px;
-    }
-    .m-lbl {
-      font-size: 14px;
+    }}
+    .tbl-wrap {{
+      margin-top: 8px;
+    }}
+    .data-tbl {{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }}
+    .data-tbl th {{
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
       font-weight: 500;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .m-track {
-      height: 14px;
-      background: #1A2336;
-      border-radius: 5px;
-      overflow: hidden;
-    }
-    .m-fill {
-      height: 100%;
-      border-radius: 5px;
-    }
-    .m-val {
+      color: {PALETTE["muted"]};
+      padding: 6px 12px;
+      border-top: 1px solid {PALETTE["hairline"]};
+      border-bottom: 1px solid {PALETTE["hairline"]};
+    }}
+    .num-th, .num-td {{
       text-align: right;
-      font-size: 15px;
-      font-weight: 600;
-    }
-    .m-badge {
+    }}
+    .data-tbl td {{
+      padding: 7px 12px;
+      border-bottom: 1px solid {PALETTE["grid"]};
+    }}
+    .name-td {{
       display: flex;
-      justify-content: flex-start;
-    }
-    .win-tag {
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6EE7B7;
-    }
-    .ref-tag {
-      font-size: 10.5px;
-      font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: rgba(96, 165, 250, 0.14);
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      color: #93C5FD;
-    }
-    .b-note {
-      margin-top: 12px;
-      padding-top: 10px;
-      border-top: 1px solid #1B2538;
-      font-size: 12.8px;
-      color: #94A3B8;
-    }
+      align-items: center;
+      gap: 10px;
+    }}
+    .dot-sm {{
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+    }}
+    .tbl-foot {{
+      margin-top: 10px;
+      font-size: 13px;
+      color: {PALETTE["ink2"]};
+    }}
     """
 
-    return _base_html(
-        card_num="02 / Downstream Benchmarks",
-        title="7.74 GB Ties 8.49 GB on Math, Coding & Tools — and Leads MBPP-100",
-        subtitle="Apples-to-apples local RTX 3060 execution · 100% open-source Apache-2.0 pipeline",
+    return _page_shell(
+        eyebrow_right="02 / Downstream Benchmarks",
+        title="7.74 GB ties 8.49 GB on math, coding, and tools — and leads MBPP-100",
+        subtitle="Apples-to-apples local RTX 3060 execution across 424 evaluated prompts in an open-source Apache-2.0 pipeline",
         body_html=body,
-        footer_right="Source: results/v200/la_quant_rtx3060.json · baseline_ora_rtx3060.json · v110/coder_head_to_head.json",
+        source_note="results/v200/la_quant_rtx3060.json · baseline_ora_rtx3060.json · v110/coder_head_to_head.json",
         extra_css=extra_css,
     )
 
 
 def build_card_3(data: dict[str, Any]) -> str:
-    vis_rows = data["vision_kld_rows"]
-    som_rows = data["pw_som_rows"]
-    coords_rows = data["pw_coords_rows"]
+    """Card 3: Left Vision UI-12 KLD lollipop chart + Right zoomed Playwright som/coords dot-stem charts."""
+    vis = data["vision_kld_rows"]
+    som = data["pw_som"]
+    coords = data["pw_coords"]
     p24 = data["paired_vis_24"]
     p26 = data["paired_vis_26"]
 
-    max_kld = 1.95
-    kld_blocks = []
-    for r in vis_rows:
-        pct = min(100.0, (r["kld"] / max_kld) * 100.0)
-        is_la = r["highlight"]
-        pill_cls = "pill pill-em" if is_la else "pill pill-muted"
-        kld_blocks.append(f"""
-        <div class="v-row {'v-row-hi' if is_la else ''}">
-          <div class="v-meta">
-            <div class="v-name-wrap">
-              <span class="v-name" style="color: {'#F8FAFC' if is_la else '#CBD5E1'};">{html.escape(r['name'])}</span>
-              <span class="v-sz num">{r['size_gb']:.2f} GB</span>
-            </div>
-            <span class="{pill_cls}">{html.escape(r['delta'])}</span>
-          </div>
-          <div class="v-track-wrap">
-            <div class="v-track">
-              <div class="v-fill" style="width: {pct:.1f}%; background: {r['color']};"></div>
-            </div>
-            <div class="v-val num" style="color: {'#34D399' if is_la else '#E2E8F0'};">{r['kld']:.2f}</div>
-          </div>
-        </div>
-        """)
+    # Left SVG: Lollipop chart for Vision UI-12 KLD (0.0 to 2.0)
+    lw, lh = 660, 440
+    lx0, lx1 = 186, 560
+    lspan = lx1 - lx0
+    lmax = 2.0
+    ly0 = 42
+    lstep = 74
 
-    def _pw_block(rows: list[dict[str, Any]], max_s: float) -> str:
-        out = []
+    l_grid = []
+    for t in (0.0, 0.5, 1.0, 1.5, 2.0):
+        tx = lx0 + (t / lmax) * lspan
+        l_grid.append(
+            f'<line x1="{tx:.1f}" y1="{ly0 - 10}" x2="{tx:.1f}" y2="{ly0 + len(vis) * lstep - 16}" '
+            f'stroke="{PALETTE["grid"]}" stroke-width="1" />'
+            f'<text x="{tx:.1f}" y="{ly0 + len(vis) * lstep + 6}" text-anchor="middle" '
+            f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">{t:.1f}</text>'
+        )
+    l_grid.append(
+        f'<text x="{lx1}" y="{ly0 + len(vis) * lstep + 24}" text-anchor="end" '
+        f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">Vision UI-12 KLD (lower is better)</text>'
+    )
+
+    l_items = []
+    for i, r in enumerate(vis):
+        cy = ly0 + i * lstep + 24
+        px = lx0 + (r["kld"] / lmax) * lspan
+        nf = PALETTE["ink"] if r["is_la"] else PALETTE["ink2"]
+        nw = "500" if r["is_la"] else "400"
+        vf = PALETTE["la24"] if r["is_la"] else PALETTE["ink2"]
+
+        l_items.append(
+            f'<text x="0" y="{cy - 2:.1f}" font-family="Instrument Sans, sans-serif" font-size="15.5" '
+            f'font-weight="{nw}" fill="{nf}">{html.escape(r["name"])}</text>'
+            f'<text x="0" y="{cy + 15:.1f}" font-family="JetBrains Mono, monospace" font-size="11.5" '
+            f'fill="{PALETTE["la24"] if r["is_la"] else PALETTE["muted"]}">{html.escape(r["size"])} &middot; {html.escape(r["note"])}</text>'
+            f'<line x1="{lx0}" y1="{cy:.1f}" x2="{px:.1f}" y2="{cy:.1f}" '
+            f'stroke="{r["color"]}" stroke-width="{"3.5" if r["is_la"] else "2.5"}" />'
+            f'<circle cx="{px:.1f}" cy="{cy:.1f}" r="{"7.5" if r["is_la"] else "6"}" fill="{r["color"]}" />'
+            f'<text x="{px + 14:.1f}" y="{cy + 5:.1f}" font-family="JetBrains Mono, monospace" '
+            f'font-size="14.5" font-weight="{"500" if r["is_la"] else "400"}" fill="{vf}">{r["kld"]:.2f}</text>'
+        )
+
+    left_svg = (
+        f'<svg viewBox="0 0 {lw} {lh}" width="{lw}" height="{lh}" '
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(l_grid)}{"".join(l_items)}</svg>'
+    )
+
+    # Right SVG helper: Zoomed dot-stem chart for Playwright latency (s/step)
+    def _latency_svg(rows: list[dict[str, Any]], vmin: float, vmax: float, ticks: tuple[float, ...]) -> str:
+        rw, rh = 720, 214
+        rx0, rx1 = 192, 626
+        rspan = rx1 - rx0
+        ry0 = 16
+        rstep = 34
         best_s = rows[0]["s"]
-        for r in rows:
-            pct = min(100.0, (r["s"] / max_s) * 100.0)
+
+        g_els = []
+        for t in ticks:
+            tx = rx0 + ((t - vmin) / (vmax - vmin)) * rspan
+            g_els.append(
+                f'<line x1="{tx:.1f}" y1="{ry0 - 4}" x2="{tx:.1f}" y2="{ry0 + len(rows) * rstep - 8}" '
+                f'stroke="{PALETTE["grid"]}" stroke-width="1" />'
+                f'<text x="{tx:.1f}" y="{ry0 + len(rows) * rstep + 12}" text-anchor="middle" '
+                f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">{t:.1f}s</text>'
+            )
+
+        r_els = []
+        for i, r in enumerate(rows):
+            cy = ry0 + i * rstep + 12
+            px = rx0 + ((r["s"] - vmin) / (vmax - vmin)) * rspan
             is_best = abs(r["s"] - best_s) < 0.005
-            is_la = r["highlight"]
-            tag = '<span class="win-tag">#1</span>' if (is_best and is_la) else ""
-            out.append(f"""
-            <div class="pw-row">
-              <div class="pw-lbl" style="color: {'#F8FAFC' if is_la else '#CBD5E1'};">{html.escape(r['name'])}</div>
-              <div class="pw-track">
-                <div class="pw-fill" style="width: {pct:.1f}%; background: {r['color']}; opacity: {'1' if is_la else '0.78'};"></div>
-              </div>
-              <div class="pw-val num" style="color: {'#34D399' if (is_la and is_best) else ('#F8FAFC' if is_la else '#94A3B8')};">{r['s']:.2f}s</div>
-              <div class="pw-badge">{tag}</div>
-            </div>
-            """)
-        return "".join(out)
+            nf = PALETTE["ink"] if r["is_la"] else PALETTE["ink2"]
+            vf = PALETTE["la24"] if (r["is_la"] and is_best) else (PALETTE["ink"] if r["is_la"] else PALETTE["ink2"])
+            r_els.append(
+                f'<text x="0" y="{cy + 4:.1f}" font-family="Instrument Sans, sans-serif" font-size="14.5" '
+                f'font-weight="{"500" if r["is_la"] else "400"}" fill="{nf}">{html.escape(r["name"])}</text>'
+                f'<line x1="{rx0}" y1="{cy:.1f}" x2="{px:.1f}" y2="{cy:.1f}" '
+                f'stroke="{r["color"]}" stroke-width="{"3" if r["is_la"] else "2"}" />'
+                f'<circle cx="{px:.1f}" cy="{cy:.1f}" r="{"6.5" if r["is_la"] else "5.5"}" fill="{r["color"]}" />'
+                f'<text x="698" y="{cy + 4:.1f}" text-anchor="end" font-family="JetBrains Mono, monospace" '
+                f'font-size="14" font-weight="{"500" if (r["is_la"] or is_best) else "400"}" fill="{vf}">{r["s"]:.2f}s</text>'
+            )
+            if is_best and r["is_la"]:
+                r_els.append(
+                    f'<text x="720" y="{cy + 4:.1f}" text-anchor="end" font-family="JetBrains Mono, monospace" '
+                    f'font-size="11.5" font-weight="500" fill="{PALETTE["la24"]}">#1</text>'
+                )
+
+        return (
+            f'<svg viewBox="0 0 {rw} {rh}" width="{rw}" height="{rh}" '
+            f'xmlns="http://www.w3.org/2000/svg">{"".join(g_els)}{"".join(r_els)}</svg>'
+        )
+
+    som_svg = _latency_svg(som, 2.4, 3.0, (2.4, 2.6, 2.8, 3.0))
+    coords_svg = _latency_svg(coords, 4.5, 5.5, (4.5, 4.8, 5.1, 5.4))
 
     body = f"""
-    <div class="c3-grid">
-      <div class="panel c3-left">
-        <div class="c3-head">
-          <div class="panel-title">Held-Out Vision UI-12 KLD (↓ lower is better)</div>
-          <div class="panel-sub">Disk-verified post-image KL divergence vs 128E teacher</div>
+    <div class="c3-wrap">
+      <div class="c3-left">
+        <div>
+          <div class="sec-title">Held-out Vision UI-12 KLD</div>
+          <div class="sec-sub">Post-image KL divergence vs unpruned 128E teacher (disk-verified)</div>
         </div>
-        <div class="v-list">
-          {"".join(kld_blocks)}
-        </div>
-        <div class="callout-strip">
-          <span class="callout-strong">12 / 12 paired wins ({p24['pct_closer']:.0f}%)</span> vs Ora at both 2.4bpw (CI [{p24['ci95_low']:.2f}, {p24['ci95_high']:.2f}]) and 2.6bpw (CI [{p26['ci95_low']:.2f}, {p26['ci95_high']:.2f}])
+        <div class="svg-slot">{left_svg}</div>
+        <div class="note-line">
+          <strong>12 / 12 paired wins ({p24["pct_closer"]:.0f}%)</strong> vs Ora at 2.4bpw (95% CI [{p24["ci95_low"]:.2f}, {p24["ci95_high"]:.2f}]) and 2.6bpw ([{p26["ci95_low"]:.2f}, {p26["ci95_high"]:.2f}]).
         </div>
       </div>
-
       <div class="c3-right">
-        <div class="panel pw-panel">
+        <div class="pw-block">
           <div class="pw-head">
-            <div class="panel-title">Playwright 1280&times;800 Set-of-Marks (som)</div>
-            <span class="pill pill-em">All 5 / 5 pass · s/step ↓</span>
+            <div class="sec-title">Playwright 1280&times;800 Set-of-Marks (som)</div>
+            <div class="mono pw-meta">All 5/5 pass &middot; seconds per step (lower is faster)</div>
           </div>
-          <div class="pw-list">
-            {_pw_block(som_rows, 3.2)}
-          </div>
+          {som_svg}
         </div>
-        <div class="panel pw-panel">
+        <div class="pw-div"></div>
+        <div class="pw-block">
           <div class="pw-head">
-            <div class="panel-title">Playwright 1280&times;800 Raw Pixels (coords)</div>
-            <span class="pill pill-em">All 5 / 5 pass · s/step ↓</span>
+            <div class="sec-title">Playwright 1280&times;800 Raw Pixels (coords)</div>
+            <div class="mono pw-meta">All 5/5 pass &middot; zoomed axis 4.5s&ndash;5.5s</div>
           </div>
-          <div class="pw-list">
-            {_pw_block(coords_rows, 5.8)}
-          </div>
+          {coords_svg}
         </div>
       </div>
     </div>
     """
 
-    extra_css = """
-    .c3-grid {
+    extra_css = f"""
+    .c3-wrap {{
       display: grid;
-      grid-template-columns: 1fr 1.06fr;
-      gap: 24px;
+      grid-template-columns: 668px 1fr;
+      gap: 44px;
       height: 100%;
-    }
-    .c3-left {
+    }}
+    .c3-left {{
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-    }
-    .c3-head {
-      margin-bottom: 14px;
-    }
-    .c3-head .panel-sub {
-      margin-top: 4px;
-    }
-    .v-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-      justify-content: center;
-    }
-    .v-row {
-      padding: 11px 14px;
-      border-radius: 10px;
-      background: #0E1420;
-      border: 1px solid #1B2538;
-    }
-    .v-row-hi {
-      background: rgba(16, 185, 129, 0.06);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-    }
-    .v-meta {
+    }}
+    .svg-slot {{
       display: flex;
       align-items: center;
+      margin-top: 8px;
+    }}
+    .note-line {{
+      font-size: 13.5px;
+      color: {PALETTE["ink2"]};
+      padding-top: 12px;
+      border-top: 1px solid {PALETTE["hairline"]};
+      font-variant-numeric: tabular-nums;
+    }}
+    .note-line strong {{
+      color: {PALETTE["la24"]};
+      font-weight: 500;
+    }}
+    .c3-right {{
+      border-left: 1px solid {PALETTE["hairline"]};
+      padding-left: 44px;
+      display: flex;
+      flex-direction: column;
       justify-content: space-between;
-      margin-bottom: 7px;
-    }
-    .v-name-wrap {
+    }}
+    .pw-block {{
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }}
+    .pw-head {{
       display: flex;
       align-items: baseline;
-      gap: 8px;
-    }
-    .v-name {
-      font-family: "Instrument Sans", sans-serif;
-      font-size: 15.5px;
-      font-weight: 600;
-    }
-    .v-sz {
-      font-size: 12.5px;
-      color: #64748B;
-    }
-    .v-track-wrap {
-      display: grid;
-      grid-template-columns: 1fr 58px;
-      align-items: center;
-      gap: 14px;
-    }
-    .v-track {
-      height: 14px;
-      border-radius: 5px;
-      background: #1A2336;
-      overflow: hidden;
-    }
-    .v-fill {
-      height: 100%;
-      border-radius: 5px;
-    }
-    .v-val {
-      text-align: right;
-      font-size: 17px;
-      font-weight: 600;
-    }
-    .callout-strip {
-      margin-top: 14px;
-      padding: 11px 14px;
-      border-radius: 8px;
-      background: rgba(16, 185, 129, 0.08);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      font-size: 13px;
-      color: #CBD5E1;
-      font-variant-numeric: tabular-nums;
-    }
-    .callout-strong {
-      color: #6EE7B7;
-      font-weight: 600;
-    }
-    .c3-right {
-      display: flex;
-      flex-direction: column;
-      gap: 20px;
-      height: 100%;
-    }
-    .pw-panel {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
       justify-content: space-between;
-      padding: 22px 26px;
-    }
-    .pw-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
-    .pw-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-      justify-content: center;
-    }
-    .pw-row {
-      display: grid;
-      grid-template-columns: 168px 1fr 56px 34px;
-      align-items: center;
-      gap: 12px;
-    }
-    .pw-lbl {
-      font-size: 14.5px;
-      font-weight: 500;
-    }
-    .pw-track {
-      height: 15px;
-      background: #1A2336;
-      border-radius: 5px;
-      overflow: hidden;
-    }
-    .pw-fill {
-      height: 100%;
-      border-radius: 5px;
-    }
-    .pw-val {
-      text-align: right;
-      font-size: 16px;
-      font-weight: 600;
-    }
-    .pw-badge {
-      display: flex;
-      justify-content: flex-start;
-    }
-    .win-tag {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: rgba(16, 185, 129, 0.16);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6EE7B7;
-    }
+    }}
+    .pw-meta {{
+      font-size: 12px;
+      color: {PALETTE["muted"]};
+    }}
+    .pw-div {{
+      height: 1px;
+      background: {PALETTE["hairline"]};
+    }}
     """
 
-    return _base_html(
-        card_num="03 / Multimodal Vision & GUI",
-        title="Multimodal Vision Intact: 12/12 KLD Wins vs Ora & Fastest 1280\u00d7800 Grounding",
-        subtitle="Multimodal KL distillation cuts Vision UI drift by up to 42.8% vs text-only tuning",
+    return _page_shell(
+        eyebrow_right="03 / Multimodal Vision & GUI",
+        title="Multimodal vision intact: 12/12 KLD wins vs Ora and fastest 1280\u00d7800 grounding",
+        subtitle="Multimodal block-scale KL distillation cuts Vision UI drift by up to 42.8% compared to text-only tuning",
         body_html=body,
-        footer_right="Source: results/v200/phase3_final_paired_summary.json · la_quant_rtx3060.json · baseline_ora_rtx3060.json",
+        source_note="results/v200/phase3_final_paired_summary.json · la_quant_rtx3060.json · baseline_ora_rtx3060.json",
         extra_css=extra_css,
     )
 
 
 def build_card_4(data: dict[str, Any]) -> str:
+    """Card 4: Left endpoint-labeled SVG slopegraph (fixed 7.74 GB pivot) + Right Q2_0 KLD step-down waterfall."""
     j = data["journey_774"]
     k = data["kld_prog"]
 
-    # Left panel: 3 stages at identical 7.74 GB footprint
-    stages = [
+    # Left SVG: 3-column slopegraph at identical 7.74 GB footprint
+    sw, sh = 676, 446
+    sx = [108, 338, 540]
+    sy_top, sy_bot = 52, 370
+    s_h = sy_bot - sy_top
+
+    def _sy(pct: float) -> float:
+        return sy_bot - (pct / 100.0) * s_h
+
+    s_grid = []
+    for tick in (0, 25, 50, 75, 100):
+        gy = _sy(tick)
+        s_grid.append(
+            f'<line x1="56" y1="{gy:.1f}" x2="648" y2="{gy:.1f}" '
+            f'stroke="{PALETTE["hairline"] if tick == 0 else PALETTE["grid"]}" stroke-width="1" />'
+            f'<text x="44" y="{gy + 4:.1f}" text-anchor="end" '
+            f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">{tick}%</text>'
+        )
+
+    stage_labels = [
+        ("v1.0 General", "64E pruned · 7.74 GB"),
+        ("v1.1 Coder", "64E pruned · 7.74 GB"),
+        ("v2.0 LA-Quant", "128E unpruned · 7.74 GB"),
+    ]
+    for idx, (st_t, st_s) in enumerate(stage_labels):
+        is_v2 = idx == 2
+        s_grid.append(
+            f'<line x1="{sx[idx]}" y1="{sy_top - 8}" x2="{sx[idx]}" y2="{sy_bot}" '
+            f'stroke="{PALETTE["hairline"]}" stroke-dasharray="3,4" stroke-width="1" />'
+            f'<text x="{sx[idx]}" y="{sy_bot + 26}" text-anchor="middle" '
+            f'font-family="Instrument Sans, sans-serif" font-size="14.5" font-weight="{"500" if is_v2 else "400"}" '
+            f'fill="{PALETTE["la24"] if is_v2 else PALETTE["ink"]}">{st_t}</text>'
+            f'<text x="{sx[idx]}" y="{sy_bot + 44}" text-anchor="middle" '
+            f'font-family="JetBrains Mono, monospace" font-size="11" fill="{PALETTE["muted"]}">{st_s}</text>'
+        )
+
+    series = [
         {
-            "ver": "v1.0",
-            "name": "LA-REAP-64E General",
-            "sub": "50% expert pruning · IQ4_XS · 7.74 GB",
-            "color": COLORS["general"],
-            "highlight": False,
-            "metrics": [
-                ("HumanEval-164", j["v10_he"]),
-                ("MBPP-100", None),
-                ("GSM8K-60", None),
-            ],
+            "name": "GSM8K-60",
+            "color": PALETTE["la24"],
+            "pts": [(1, j["v11_gsm8k"]), (2, j["v20_gsm8k"])],
+            "end_dy": -4,
         },
         {
-            "ver": "v1.1",
-            "name": "LA-REAP-64E-Coder",
-            "sub": "Code-calibrated 50% pruning · IQ4_XS · 7.74 GB",
-            "color": COLORS["coder"],
-            "highlight": False,
-            "metrics": [
-                ("HumanEval-164", j["v11_he"]),
-                ("MBPP-100", j["v11_mbpp"]),
-                ("GSM8K-60", j["v11_gsm8k"]),
-            ],
+            "name": "HumanEval",
+            "color": PALETTE["ink"],
+            "pts": [(0, j["v10_he"]), (1, j["v11_he"]), (2, j["v20_he"])],
+            "end_dy": -4,
         },
         {
-            "ver": "v2.0",
-            "name": "LA-Quant 2.4bpw (Unpruned 128E)",
-            "sub": "Loop-Aware MCKP + Phase 3 KL Tuning · 7.74 GB",
-            "color": COLORS["la24"],
-            "highlight": True,
-            "metrics": [
-                ("HumanEval-164", j["v20_he"]),
-                ("MBPP-100", j["v20_mbpp"]),
-                ("GSM8K-60", j["v20_gsm8k"]),
-            ],
+            "name": "MBPP-100",
+            "color": PALETTE["la26"],
+            "pts": [(1, j["v11_mbpp"]), (2, j["v20_mbpp"])],
+            "end_dy": 14,
         },
     ]
 
-    stage_blocks = []
-    for st in stages:
-        m_html = []
-        for m_lbl, m_val in st["metrics"]:
-            if m_val is None:
-                m_html.append(f"""
-                <div class="j-metric">
-                  <span class="j-mlbl">{m_lbl}</span>
-                  <div class="j-track"><div class="j-na">Not eval'd (superseded by v1.1)</div></div>
-                  <span class="j-mval num" style="color: #475569;">—</span>
-                </div>
-                """)
+    s_lines = []
+    for ser in series:
+        pts_xy = [(sx[idx], _sy(val), val, idx) for idx, val in ser["pts"]]
+        poly = " ".join(f"{x:.1f},{y:.1f}" for x, y, _, _ in pts_xy)
+        s_lines.append(
+            f'<polyline points="{poly}" fill="none" stroke="{ser["color"]}" stroke-width="2.6" />'
+        )
+        for x, y, val, idx in pts_xy:
+            s_lines.append(
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="{PALETTE["bg"]}" '
+                f'stroke="{ser["color"]}" stroke-width="2.5" />'
+            )
+            if idx == 0:
+                s_lines.append(
+                    f'<text x="{x - 12:.1f}" y="{y + 4:.1f}" text-anchor="end" '
+                    f'font-family="JetBrains Mono, monospace" font-size="12.5" fill="{PALETTE["ink2"]}">{val:.1f}%</text>'
+                )
+            elif idx == 1:
+                dy = -12 if ser["name"] == "HumanEval" else (18 if ser["name"] == "GSM8K-60" else 16)
+                s_lines.append(
+                    f'<text x="{x:.1f}" y="{y + dy:.1f}" text-anchor="middle" '
+                    f'font-family="JetBrains Mono, monospace" font-size="12" fill="{PALETTE["ink2"]}">{val:.1f}%</text>'
+                )
             else:
-                m_html.append(f"""
-                <div class="j-metric">
-                  <span class="j-mlbl">{m_lbl}</span>
-                  <div class="j-track">
-                    <div class="j-fill" style="width: {m_val:.1f}%; background: {st['color']};"></div>
-                  </div>
-                  <span class="j-mval num" style="color: {'#34D399' if st['highlight'] else '#E2E8F0'};">{m_val:.1f}%</span>
-                </div>
-                """)
-        stage_blocks.append(f"""
-        <div class="st-card {'st-card-hi' if st['highlight'] else ''}">
-          <div class="st-head">
-            <span class="st-ver num" style="background: {'rgba(16,185,129,0.16)' if st['highlight'] else '#1A2336'}; color: {'#6EE7B7' if st['highlight'] else '#94A3B8'};">{st['ver']}</span>
-            <div>
-              <div class="st-name" style="color: {'#F8FAFC' if st['highlight'] else '#E2E8F0'};">{html.escape(st['name'])}</div>
-              <div class="st-sub">{html.escape(st['sub'])}</div>
-            </div>
-          </div>
-          <div class="st-metrics">{"".join(m_html)}</div>
-        </div>
-        """)
+                s_lines.append(
+                    f'<text x="{x + 12:.1f}" y="{y + ser["end_dy"]:.1f}" text-anchor="start" '
+                    f'font-family="JetBrains Mono, monospace" font-size="13" font-weight="500" '
+                    f'fill="{ser["color"]}">{val:.1f}% {ser["name"]}</text>'
+                )
 
-    # Right panel: Fixing mainline llama-quantize b12818 Q2_0 waterfall
-    q_steps = [
+    left_svg = (
+        f'<svg viewBox="0 0 {sw} {sh}" width="{sw}" height="{sh}" '
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(s_grid)}{"".join(s_lines)}</svg>'
+    )
+
+    # Right SVG: Step-down vertical waterfall for OOD-64 KLD (2.6bpw) + dashed Unsloth reference
+    ww, wh = 696, 446
+    wx0, wx1 = 68, 668
+    wy_top, wy_bot = 46, 344
+    w_h = wy_bot - wy_top
+    wmax = 0.24
+
+    def _wy(v: float) -> float:
+        return wy_bot - (v / wmax) * w_h
+
+    w_grid = []
+    for t in (0.00, 0.05, 0.10, 0.15, 0.20):
+        gy = _wy(t)
+        w_grid.append(
+            f'<line x1="{wx0}" y1="{gy:.1f}" x2="{wx1}" y2="{gy:.1f}" '
+            f'stroke="{PALETTE["hairline"] if t == 0 else PALETTE["grid"]}" stroke-width="1" />'
+            f'<text x="{wx0 - 12}" y="{gy + 4:.1f}" text-anchor="end" '
+            f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">{t:.2f}</text>'
+        )
+
+    # Unsloth dashed reference line
+    uy = _wy(k["unsloth_ood"])
+    w_grid.append(
+        f'<line x1="{wx0}" y1="{uy:.1f}" x2="{wx1}" y2="{uy:.1f}" '
+        f'stroke="{PALETTE["base_dark"]}" stroke-dasharray="5,5" stroke-width="1.3" />'
+        f'<text x="{wx1}" y="{uy - 8:.1f}" text-anchor="end" '
+        f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["ink2"]}">'
+        f'Unsloth UD-IQ2_XXS ({k["unsloth_ood"]:.3f}, closed &lt;3 bpw quantizer)</text>'
+    )
+
+    bars = [
         {
-            "step": "Step 1 · Bug Found",
-            "name": "Mainline llama-quantize b12818 Q2_0",
-            "desc": "Unsigned d > 0 collapses to ternary (77.6% zeros, cos = 0.685)",
-            "kld": k["mainline_q2_0_ood"],
-            "badge": "Baseline bug",
-            "color": "#EF4444",
-            "hi": False,
+            "x": 168,
+            "val": k["mainline_q2_0_ood"],
+            "color": PALETTE["bug"],
+            "lbl1": "Mainline b12818",
+            "lbl2": "Unsigned Q2_0 bug",
+            "sub": "cos 0.685 · 77.6% zeros",
+            "delta": None,
         },
         {
-            "step": "Step 2 · Base Fix (v6)",
-            "name": "Signed 4-Level Q2_0 + EB MoE Imatrix + MCKP",
-            "desc": "Optimal ±d solver (cos = 0.936, -9.2% to -20.9% MSE vs Unsloth/Ora Q2_0)",
-            "kld": k["v6_base_ood"],
-            "badge": f"{(k['v6_base_ood'] / k['mainline_q2_0_ood'] - 1.0) * 100.0:.1f}% KLD",
-            "color": "#34D399",
-            "hi": True,
+            "x": 368,
+            "val": k["v6_base_ood"],
+            "color": PALETTE["la26"],
+            "lbl1": "Signed 4L Q2_0 + v6",
+            "lbl2": "EB imatrix + MCKP",
+            "sub": "cos 0.936 · -20.9% MSE",
+            "delta": f"{(k['v6_base_ood'] / k['mainline_q2_0_ood'] - 1.0) * 100.0:.1f}%",
         },
         {
-            "step": "Step 3 · Phase 3 Tuned",
-            "name": "L2-Anchored Block-Scale KL Distillation",
-            "desc": f"272.5M scales · Vision {k['v6_base_vis']:.2f}→{k['v6_tuned_vis']:.2f}, Code {k['v6_base_code']:.4f}→{k['v6_tuned_code']:.4f}",
-            "kld": k["v6_tuned_ood"],
-            "badge": f"{(k['v6_tuned_ood'] / k['mainline_q2_0_ood'] - 1.0) * 100.0:.1f}% total",
-            "color": "#10B981",
-            "hi": True,
+            "x": 568,
+            "val": k["v6_tuned_ood"],
+            "color": PALETTE["la24"],
+            "lbl1": "Phase 3 KL tuned",
+            "lbl2": "272.5M L2 scales",
+            "sub": f"Vis {k['v6_base_vis']:.2f}→{k['v6_tuned_vis']:.2f}",
+            "delta": f"{(k['v6_tuned_ood'] / k['mainline_q2_0_ood'] - 1.0) * 100.0:.1f}%",
         },
     ]
 
-    max_ood = 0.23
-    q_blocks = []
-    for qs in q_steps:
-        pct = min(100.0, (qs["kld"] / max_ood) * 100.0)
-        q_blocks.append(f"""
-        <div class="q-card {'q-card-hi' if qs['hi'] else ''}">
-          <div class="q-top">
-            <span class="q-step">{html.escape(qs['step'])}</span>
-            <span class="pill {'pill-em' if qs['hi'] else 'pill-err'}">{html.escape(qs['badge'])}</span>
-          </div>
-          <div class="q-name">{html.escape(qs['name'])}</div>
-          <div class="q-desc">{html.escape(qs['desc'])}</div>
-          <div class="q-bar-wrap">
-            <div class="q-track">
-              <div class="q-fill" style="width: {pct:.1f}%; background: {qs['color']};"></div>
-            </div>
-            <div class="q-val num" style="color: {'#34D399' if qs['hi'] else '#FCA5A5'};">{qs['kld']:.3f} <span class="q-unit">OOD KLD</span></div>
-          </div>
-        </div>
-        """)
+    w_bars = []
+    bw = 94
+    for b in bars:
+        by = _wy(b["val"])
+        bh = wy_bot - by
+        bx = b["x"] - bw / 2
+        w_bars.append(
+            f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="2" fill="{b["color"]}" />'
+            f'<text x="{b["x"]}" y="{by - 10:.1f}" text-anchor="middle" '
+            f'font-family="JetBrains Mono, monospace" font-size="15" font-weight="500" '
+            f'fill="{b["color"]}">{b["val"]:.3f}</text>'
+        )
+        if b["delta"]:
+            w_bars.append(
+                f'<text x="{b["x"]}" y="{by - 28:.1f}" text-anchor="middle" '
+                f'font-family="JetBrains Mono, monospace" font-size="11.5" fill="{PALETTE["muted"]}">{b["delta"]} KLD</text>'
+            )
+        w_bars.append(
+            f'<text x="{b["x"]}" y="{wy_bot + 24}" text-anchor="middle" '
+            f'font-family="Instrument Sans, sans-serif" font-size="14" font-weight="500" '
+            f'fill="{PALETTE["ink"]}">{b["lbl1"]}</text>'
+            f'<text x="{b["x"]}" y="{wy_bot + 42}" text-anchor="middle" '
+            f'font-family="DM Sans, sans-serif" font-size="12.5" fill="{PALETTE["ink2"]}">{b["lbl2"]}</text>'
+            f'<text x="{b["x"]}" y="{wy_bot + 60}" text-anchor="middle" '
+            f'font-family="JetBrains Mono, monospace" font-size="11" fill="{PALETTE["muted"]}">{b["sub"]}</text>'
+        )
+
+    right_svg = (
+        f'<svg viewBox="0 0 {ww} {wh}" width="{ww}" height="{wh}" '
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(w_grid)}{"".join(w_bars)}</svg>'
+    )
 
     body = f"""
-    <div class="c4-grid">
-      <div class="panel c4-col">
-        <div class="c4-head">
-          <div class="panel-title">1. Same 7.74 GB Footprint: Why We Pivoted from Pruning</div>
-          <div class="panel-sub">Upstream 384E → 128E mid-training pruning leaves a steep sparsity cliff</div>
+    <div class="c4-wrap">
+      <div class="c4-col">
+        <div>
+          <div class="sec-title">1. Fixed 7.74 GB footprint: pruning cliff vs unpruned LA-Quant</div>
+          <div class="sec-sub">Downstream accuracy progression across v1.0, v1.1, and v2.0</div>
         </div>
-        <div class="st-list">
-          {"".join(stage_blocks)}
-        </div>
-        <div class="honest-note honest-note-em">
-          <strong>Takeaway at fixed 7.74 GB:</strong> Keeping all 128 experts via LA-Quant gains <strong>+{j['v20_he'] - j['v11_he']:.1f} pts</strong> HumanEval, <strong>+{j['v20_mbpp'] - j['v11_mbpp']:.1f} pts</strong> MBPP, and <strong>+{j['v20_gsm8k'] - j['v11_gsm8k']:.1f} pts</strong> GSM8K over 50% pruning.
+        <div class="c4-svg">{left_svg}</div>
+        <div class="c4-note">
+          Keeping all 128 experts via LA-Quant adds <strong>+{j["v20_he"] - j["v11_he"]:.1f} pts</strong> HumanEval, <strong>+{j["v20_mbpp"] - j["v11_mbpp"]:.1f} pts</strong> MBPP, and <strong>+{j["v20_gsm8k"] - j["v11_gsm8k"]:.1f} pts</strong> GSM8K over 50% pruning.
         </div>
       </div>
 
-      <div class="panel c4-col">
-        <div class="c4-head">
-          <div class="panel-title">2. Fixing Mainline llama-quantize b12818 Q2_0 (2.6bpw)</div>
-          <div class="panel-sub">Held-out OOD-64 token-weighted KLD ↓ across each engineering fix</div>
+      <div class="c4-col c4-right">
+        <div>
+          <div class="sec-title">2. Fixing mainline llama-quantize b12818 Q2_0 (OOD-64 KLD &darr;)</div>
+          <div class="sec-sub">Token-weighted KL divergence drop from unsigned ternary bug to Phase 3</div>
         </div>
-        <div class="q-list">
-          {"".join(q_blocks)}
-        </div>
-        <div class="honest-note">
-          <strong>Honest forensic boundary:</strong> Remaining OOD text KLD gap vs Unsloth ({k['unsloth_ood']:.3f}) traces to Unsloth's closed &lt;3 bpw 3D MoE IQ1_S/IQ2_* quantizer (99.3&ndash;99.99% byte parity with mainline on 2D attn_q vs 59&ndash;77% on 3D MoE).
+        <div class="c4-svg">{right_svg}</div>
+        <div class="c4-note">
+          <strong>Forensic boundary:</strong> Remaining OOD gap vs Unsloth ({k["unsloth_ood"]:.3f}) traces to Unsloth's closed &lt;3 bpw 3D MoE IQ1_S/IQ2_* quantizer (99.3&ndash;99.99% byte parity on 2D attn_q vs 59&ndash;77% on 3D MoE).
         </div>
       </div>
     </div>
     """
 
-    extra_css = """
-    .c4-grid {
+    extra_css = f"""
+    .c4-wrap {{
       display: grid;
-      grid-template-columns: 1.02fr 1fr;
-      gap: 24px;
+      grid-template-columns: 1fr 1fr;
+      gap: 44px;
       height: 100%;
-    }
-    .c4-col {
+    }}
+    .c4-col {{
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 22px 26px;
-    }
-    .c4-head {
-      margin-bottom: 14px;
-    }
-    .c4-head .panel-sub {
-      margin-top: 3px;
-    }
-    .st-list, .q-list {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      flex: 1;
-      justify-content: center;
-    }
-    .st-card, .q-card {
-      padding: 13px 16px;
-      border-radius: 10px;
-      background: #0E1420;
-      border: 1px solid #1B2538;
-    }
-    .st-card-hi, .q-card-hi {
-      background: rgba(16, 185, 129, 0.06);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-    }
-    .st-head {
+    }}
+    .c4-right {{
+      border-left: 1px solid {PALETTE["hairline"]};
+      padding-left: 44px;
+    }}
+    .c4-svg {{
       display: flex;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
-    }
-    .st-ver {
+      margin-top: 6px;
+    }}
+    .c4-note {{
       font-size: 13px;
-      font-weight: 600;
-      padding: 4px 10px;
-      border-radius: 6px;
-    }
-    .st-name {
-      font-family: "Instrument Sans", sans-serif;
-      font-size: 15.5px;
-      font-weight: 600;
-    }
-    .st-sub {
-      font-size: 12.2px;
-      color: #64748B;
-    }
-    .st-metrics {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .j-metric {
-      display: grid;
-      grid-template-columns: 118px 1fr 56px;
-      align-items: center;
-      gap: 10px;
-    }
-    .j-mlbl {
-      font-size: 12.8px;
-      color: #94A3B8;
-    }
-    .j-track {
-      height: 11px;
-      background: #1A2336;
-      border-radius: 4px;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-    }
-    .j-fill {
-      height: 100%;
-      border-radius: 4px;
-    }
-    .j-na {
-      font-size: 10.5px;
-      color: #475569;
-      padding-left: 8px;
-    }
-    .j-mval {
-      text-align: right;
-      font-size: 13.5px;
-      font-weight: 600;
-    }
-    .q-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 5px;
-    }
-    .q-step {
-      font-family: "Instrument Sans", sans-serif;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: #94A3B8;
-    }
-    .pill-err {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.30);
-      color: #FCA5A5;
-    }
-    .q-name {
-      font-family: "Instrument Sans", sans-serif;
-      font-size: 15.5px;
-      font-weight: 600;
-      color: #F8FAFC;
-      margin-bottom: 3px;
-    }
-    .q-desc {
-      font-size: 12.5px;
-      color: #94A3B8;
-      margin-bottom: 9px;
+      line-height: 1.42;
+      color: {PALETTE["ink2"]};
+      padding-top: 12px;
+      border-top: 1px solid {PALETTE["hairline"]};
       font-variant-numeric: tabular-nums;
-    }
-    .q-bar-wrap {
-      display: grid;
-      grid-template-columns: 1fr 122px;
-      align-items: center;
-      gap: 12px;
-    }
-    .q-track {
-      height: 13px;
-      background: #1A2336;
-      border-radius: 4px;
-      overflow: hidden;
-    }
-    .q-fill {
-      height: 100%;
-      border-radius: 4px;
-    }
-    .q-val {
-      text-align: right;
-      font-size: 15.5px;
-      font-weight: 600;
-    }
-    .q-unit {
-      font-size: 11px;
+    }}
+    .c4-note strong {{
+      color: {PALETTE["ink"]};
       font-weight: 500;
-      color: #64748B;
-    }
-    .honest-note {
-      margin-top: 12px;
-      padding: 11px 14px;
-      border-radius: 8px;
-      background: #0E1420;
-      border: 1px solid #1E293B;
-      border-left: 3px solid #60A5FA;
-      font-size: 12.5px;
-      line-height: 1.4;
-      color: #94A3B8;
-    }
-    .honest-note strong {
-      color: #E2E8F0;
-      font-weight: 600;
-    }
-    .honest-note-em {
-      border-left: 3px solid #10B981;
-    }
+    }}
     """
 
-    return _base_html(
-        card_num="04 / Engineering Progression",
-        title="From Pruning Cliff to Open-Source LA-Quant: Two Key Discoveries",
+    return _page_shell(
+        eyebrow_right="04 / Engineering Progression",
+        title="From pruning cliff to open-source LA-Quant: two key discoveries",
         subtitle="Honest engineering progression on Inkling-2-Mini (26B Looped MoE) inside 12 GB VRAM",
         body_html=body,
-        footer_right="Source: results/v110/coder_head_to_head.json · v200/phase25_ood_kld_report.json · phase3_final_paired_summary.json",
+        source_note="results/v110/coder_head_to_head.json · v200/phase25_ood_kld_report.json · phase3_final_paired_summary.json",
         extra_css=extra_css,
     )
 
