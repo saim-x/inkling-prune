@@ -1,8 +1,8 @@
 """Generate 4 editorial research visual cards (`1600x900 @ 2x DPR = 3200x1800`) for v2.0.0 LA-Quant.
 
 - Typography: DM Sans exclusively (with tabular-nums for all figures).
-- Copy: Audited with `theclaymethod/unslop` (zero fluff, zero em-dashes, zero redundant recaps).
-- Design: Warm paper (#F7F4EE), charcoal ink (#181614), single botanical teal accent (#0F766E) for LA-Quant.
+- Copy: Audited with `theclaymethod/unslop` (zero corner fluff, zero em-dashes, explicit higher/lower-is-better cues).
+- Visual grammar: Botanical teal (#0F766E / #3F9B91) strictly means LA-Quant across all 4 cards; baselines/pruned sit in stone grey.
 - Data: Loaded strictly from verified JSON artifacts under `results/`.
 """
 
@@ -362,11 +362,9 @@ def load_verified_data() -> dict[str, Any]:
 
 def _page_shell(
     *,
-    meta_right: str,
     title: str,
     subtitle: str,
     body_html: str,
-    footer_right: str,
     extra_css: str = "",
 ) -> str:
     return f"""<!DOCTYPE html>
@@ -403,7 +401,6 @@ def _page_shell(
   .meta-row {{
     display: flex;
     align-items: center;
-    justify-content: space-between;
     padding-bottom: 16px;
     border-bottom: 1px solid {PALETTE["hairline"]};
     margin-bottom: 24px;
@@ -423,12 +420,6 @@ def _page_shell(
     border-radius: 2px;
     display: inline-block;
   }}
-  .meta-right {{
-    font-size: 13.5px;
-    font-weight: 400;
-    color: {PALETTE["muted"]};
-    font-variant-numeric: tabular-nums;
-  }}
   .head {{
     margin-bottom: 28px;
   }}
@@ -445,7 +436,7 @@ def _page_shell(
     font-weight: 400;
     line-height: 1.38;
     color: {PALETTE["ink2"]};
-    max-width: 1120px;
+    max-width: 1160px;
     font-variant-numeric: tabular-nums;
   }}
   .main {{
@@ -467,13 +458,16 @@ def _page_shell(
     font-size: 13.5px;
     color: {PALETTE["muted"]};
   }}
+  .dir-cue {{
+    font-weight: 400;
+    color: {PALETTE["muted"]};
+  }}
   .footer {{
     margin-top: 22px;
     padding-top: 14px;
     border-top: 1px solid {PALETTE["hairline"]};
     display: flex;
     align-items: center;
-    justify-content: space-between;
     font-size: 13px;
     color: {PALETTE["muted"]};
     font-variant-numeric: tabular-nums;
@@ -490,7 +484,6 @@ def _page_shell(
     <div>
       <div class="meta-row">
         <div class="brand"><span class="mark"></span>Inkling-2-Mini &middot; LA-Quant v2.0</div>
-        <div class="meta-right">{html.escape(meta_right)}</div>
       </div>
       <div class="head">
         <div class="title">{html.escape(title)}</div>
@@ -501,8 +494,7 @@ def _page_shell(
       {body_html}
     </div>
     <div class="footer">
-      <div><strong>Apache-2.0</strong> &middot; github.com/saim-x/inkling-prune</div>
-      <div>{html.escape(footer_right)}</div>
+      <div><strong>RTX 3060 12 GB</strong> &middot; llama.cpp b12818 &middot; Apache-2.0 &middot; github.com/saim-x/inkling-prune</div>
     </div>
   </div>
 </body>
@@ -547,7 +539,7 @@ def build_card_1(data: dict[str, Any]) -> str:
         f'<text x="8" y="18" font-family="{FONT_STACK}" font-size="12.5" font-weight="500" '
         f'fill="{PALETTE["muted"]}">Model</text>'
         f'<text x="{x_bar_start}" y="18" font-family="{FONT_STACK}" font-size="12.5" font-weight="500" '
-        f'fill="{PALETTE["muted"]}">DSpark n=2 (16K q8_0 KV)</text>'
+        f'fill="{PALETTE["muted"]}">DSpark n=2 decode · 16K KV (higher is better)</text>'
         f'<text x="768" y="18" text-anchor="end" font-family="{FONT_STACK}" font-size="12.5" font-weight="500" '
         f'fill="{PALETTE["muted"]}">tok/s</text>'
         f'<text x="854" y="18" text-anchor="end" font-family="{FONT_STACK}" font-size="12.5" font-weight="500" '
@@ -678,11 +670,9 @@ def build_card_1(data: dict[str, Any]) -> str:
     """
 
     return _page_shell(
-        meta_right="RTX 3060 12 GB · llama.cpp b12818",
         title="61.8 tok/s on a 12 GB RTX 3060",
         subtitle="Full 128-expert model with mmproj-F16 vision and DSpark n=2 in VRAM.",
         body_html=body,
-        footer_right="16K q8_0 KV · -lm none",
         extra_css=extra_css,
     )
 
@@ -793,7 +783,10 @@ def build_card_2(data: dict[str, Any]) -> str:
 
     body = f"""
     <div class="c2-wrap">
-      <div class="leg-row">{leg_html}</div>
+      <div class="leg-bar">
+        <div class="leg-row">{leg_html}</div>
+        <div class="dir-cue" style="font-size: 13px;">Score % (higher is better)</div>
+      </div>
       <div class="chart-box">{svg}</div>
       <div class="tbl-wrap">
         <table class="data-tbl">
@@ -822,10 +815,15 @@ def build_card_2(data: dict[str, Any]) -> str:
       justify-content: space-between;
       height: 100%;
     }}
+    .leg-bar {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }}
     .leg-row {{
       display: flex;
       align-items: center;
-      gap: 28px;
+      gap: 26px;
     }}
     .leg-it {{
       display: flex;
@@ -881,11 +879,9 @@ def build_card_2(data: dict[str, Any]) -> str:
     """
 
     return _page_shell(
-        meta_right="RTX 3060 12 GB · native /completion",
         title="Downstream coding, math, and tool benchmarks",
         subtitle="LA-Quant 2.4bpw (7.74 GB) matches 8.49 GB Unsloth on MBPP, GSM8K, and Tool-100. LA-Quant 2.6bpw leads MBPP at 83.0%.",
         body_html=body,
-        footer_right="424 local prompts · effort=0 (code/tool), 0.2 (GSM8K)",
         extra_css=extra_css,
     )
 
@@ -991,8 +987,8 @@ def build_card_3(data: dict[str, Any]) -> str:
     <div class="c3-wrap">
       <div class="c3-left">
         <div>
-          <div class="sec-title">Vision UI-12 KLD</div>
-          <div class="sec-sub">Lower is closer to the unpruned 128E teacher</div>
+          <div class="sec-title">Vision UI-12 KLD <span class="dir-cue">(lower is better)</span></div>
+          <div class="sec-sub">KL divergence vs unpruned 128E teacher</div>
         </div>
         <div class="svg-slot">{left_svg}</div>
         <div class="note-line num">
@@ -1002,7 +998,7 @@ def build_card_3(data: dict[str, Any]) -> str:
       <div class="c3-right">
         <div class="pw-block">
           <div class="pw-head">
-            <div class="sec-title">Set-of-Marks (som)</div>
+            <div class="sec-title">Set-of-Marks (som) <span class="dir-cue">(lower is better)</span></div>
             <div class="num pw-meta">5/5 pass &middot; s/step</div>
           </div>
           {som_svg}
@@ -1010,7 +1006,7 @@ def build_card_3(data: dict[str, Any]) -> str:
         <div class="pw-div"></div>
         <div class="pw-block">
           <div class="pw-head">
-            <div class="sec-title">Raw pixel coords</div>
+            <div class="sec-title">Raw pixel coords <span class="dir-cue">(lower is better)</span></div>
             <div class="num pw-meta">5/5 pass &middot; s/step</div>
           </div>
           {coords_svg}
@@ -1069,11 +1065,9 @@ def build_card_3(data: dict[str, Any]) -> str:
     """
 
     return _page_shell(
-        meta_right="Multimodal vision & GUI grounding",
         title="Vision UI fidelity and 1280\u00d7800 grounding speed",
         subtitle="Multimodal KL scale tuning cuts Vision UI KLD by 42.8% vs Ora 2.4bpw (12/12 paired wins).",
         body_html=body,
-        footer_right="Playwright 1280\u00d7800 · 5 tasks · RTX 3060 12 GB",
         extra_css=extra_css,
     )
 
@@ -1082,97 +1076,85 @@ def build_card_4(data: dict[str, Any]) -> str:
     j = data["journey_774"]
     k = data["kld_prog"]
 
-    sw, sh = 676, 466
-    sx = [108, 336, 536]
-    sy_top, sy_bot = 46, 386
-    s_h = sy_bot - sy_top
+    # Left SVG: Grouped vertical bar chart by benchmark where COLOR = MODEL (100% consistent with Cards 1-3!)
+    lw, lh = 676, 404
+    lx0, lx1 = 50, 658
+    ly_top, ly_bot = 34, 344
+    l_h = ly_bot - ly_top
 
-    def _sy(pct: float) -> float:
-        return sy_bot - (pct / 100.0) * s_h
+    def _ly(pct: float) -> float:
+        return ly_bot - (pct / 100.0) * l_h
 
-    s_grid = []
+    l_grid = []
     for tick in (0, 25, 50, 75, 100):
-        gy = _sy(tick)
-        s_grid.append(
-            f'<line x1="56" y1="{gy:.1f}" x2="652" y2="{gy:.1f}" '
+        gy = _ly(tick)
+        l_grid.append(
+            f'<line x1="{lx0}" y1="{gy:.1f}" x2="{lx1}" y2="{gy:.1f}" '
             f'stroke="{PALETTE["hairline"] if tick == 0 else PALETTE["grid"]}" stroke-width="1" />'
-            f'<text x="44" y="{gy + 4:.1f}" text-anchor="end" '
-            f'font-family="{FONT_STACK}" font-size="12.5" fill="{PALETTE["muted"]}">{tick}%</text>'
+            f'<text x="{lx0 - 10}" y="{gy + 4:.1f}" text-anchor="end" '
+            f'font-family="{FONT_STACK}" font-size="12" fill="{PALETTE["muted"]}">{tick}%</text>'
         )
 
-    stage_labels = [
-        ("v1.0 General", "64E pruned"),
-        ("v1.1 Coder", "64E pruned"),
-        ("v2.0 LA-Quant", "128E unpruned"),
-    ]
-    for idx, (st_t, st_s) in enumerate(stage_labels):
-        is_v2 = idx == 2
-        s_grid.append(
-            f'<line x1="{sx[idx]}" y1="{sy_top - 8}" x2="{sx[idx]}" y2="{sy_bot}" '
-            f'stroke="{PALETTE["hairline"]}" stroke-dasharray="3,4" stroke-width="1" />'
-            f'<text x="{sx[idx]}" y="{sy_bot + 28}" text-anchor="middle" '
-            f'font-family="{FONT_STACK}" font-size="14.5" font-weight="{"500" if is_v2 else "400"}" '
-            f'fill="{PALETTE["la24"] if is_v2 else PALETTE["ink"]}">{st_t}</text>'
-            f'<text x="{sx[idx]}" y="{sy_bot + 46}" text-anchor="middle" '
-            f'font-family="{FONT_STACK}" font-size="12" fill="{PALETTE["muted"]}">{st_s}</text>'
-        )
-
-    series = [
-        {
-            "name": "GSM8K",
-            "color": PALETTE["la24"],
-            "pts": [(1, j["v11_gsm8k"]), (2, j["v20_gsm8k"])],
-            "end_dy": -4,
-        },
-        {
-            "name": "HumanEval",
-            "color": PALETTE["ink"],
-            "pts": [(0, j["v10_he"]), (1, j["v11_he"]), (2, j["v20_he"])],
-            "end_dy": -4,
-        },
-        {
-            "name": "MBPP",
-            "color": PALETTE["la26"],
-            "pts": [(1, j["v11_mbpp"]), (2, j["v20_mbpp"])],
-            "end_dy": 14,
-        },
+    groups = [
+        (
+            "HumanEval-164",
+            "effort=0",
+            [
+                ("v1.0 General", j["v10_he"], PALETTE["base_light"], False),
+                ("v1.1 Coder", j["v11_he"], PALETTE["base_dark"], False),
+                ("v2.0 LA-Quant", j["v20_he"], PALETTE["la24"], True),
+            ],
+        ),
+        (
+            "MBPP-100",
+            "effort=0",
+            [
+                ("v1.1 Coder", j["v11_mbpp"], PALETTE["base_dark"], False),
+                ("v2.0 LA-Quant", j["v20_mbpp"], PALETTE["la24"], True),
+            ],
+        ),
+        (
+            "GSM8K-60",
+            "effort=0.2",
+            [
+                ("v1.1 Coder", j["v11_gsm8k"], PALETTE["base_dark"], False),
+                ("v2.0 LA-Quant", j["v20_gsm8k"], PALETTE["la24"], True),
+            ],
+        ),
     ]
 
-    s_lines = []
-    for ser in series:
-        pts_xy = [(sx[idx], _sy(val), val, idx) for idx, val in ser["pts"]]
-        poly = " ".join(f"{x:.1f},{y:.1f}" for x, y, _, _ in pts_xy)
-        s_lines.append(
-            f'<polyline points="{poly}" fill="none" stroke="{ser["color"]}" stroke-width="2.6" />'
-        )
-        for x, y, val, idx in pts_xy:
-            s_lines.append(
-                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="5.5" fill="{PALETTE["bg"]}" '
-                f'stroke="{ser["color"]}" stroke-width="2.5" />'
+    l_bars = []
+    gw = (lx1 - lx0) / len(groups)
+    bw = 46
+    bgap = 10
+    for g_idx, (g_title, g_sub, items) in enumerate(groups):
+        gc = lx0 + (g_idx + 0.5) * gw
+        tot_w = len(items) * bw + (len(items) - 1) * bgap
+        x_start = gc - tot_w / 2.0
+        for b_idx, (_, val, col, is_la) in enumerate(items):
+            bx = x_start + b_idx * (bw + bgap)
+            by = _ly(val)
+            bh = ly_bot - by
+            l_bars.append(
+                f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="2" fill="{col}" />'
+                f'<text x="{bx + bw / 2:.1f}" y="{by - 8:.1f}" text-anchor="middle" '
+                f'font-family="{FONT_STACK}" font-size="13.5" font-weight="{"600" if is_la else "400"}" '
+                f'fill="{PALETTE["la24"] if is_la else PALETTE["ink2"]}">{val:.1f}%</text>'
             )
-            if idx == 0:
-                s_lines.append(
-                    f'<text x="{x - 12:.1f}" y="{y + 4:.1f}" text-anchor="end" '
-                    f'font-family="{FONT_STACK}" font-size="13" fill="{PALETTE["ink2"]}">{val:.1f}%</text>'
-                )
-            elif idx == 1:
-                dy = -12 if ser["name"] == "HumanEval" else 18
-                s_lines.append(
-                    f'<text x="{x:.1f}" y="{y + dy:.1f}" text-anchor="middle" '
-                    f'font-family="{FONT_STACK}" font-size="12.5" fill="{PALETTE["ink2"]}">{val:.1f}%</text>'
-                )
-            else:
-                s_lines.append(
-                    f'<text x="{x + 12:.1f}" y="{y + ser["end_dy"]:.1f}" text-anchor="start" '
-                    f'font-family="{FONT_STACK}" font-size="13.5" font-weight="600" '
-                    f'fill="{ser["color"]}">{val:.1f}% {ser["name"]}</text>'
-                )
+        l_bars.append(
+            f'<text x="{gc:.1f}" y="{ly_bot + 26}" text-anchor="middle" '
+            f'font-family="{FONT_STACK}" font-size="15" font-weight="500" '
+            f'fill="{PALETTE["ink"]}">{g_title}</text>'
+            f'<text x="{gc:.1f}" y="{ly_bot + 44}" text-anchor="middle" '
+            f'font-family="{FONT_STACK}" font-size="12" fill="{PALETTE["muted"]}">{g_sub}</text>'
+        )
 
     left_svg = (
-        f'<svg viewBox="0 0 {sw} {sh}" width="{sw}" height="{sh}" '
-        f'xmlns="http://www.w3.org/2000/svg">{"".join(s_grid)}{"".join(s_lines)}</svg>'
+        f'<svg viewBox="0 0 {lw} {lh}" width="{lw}" height="{lh}" '
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(l_grid)}{"".join(l_bars)}</svg>'
     )
 
+    # Right SVG: Step-down OOD-64 KLD waterfall (2.6bpw)
     ww, wh = 696, 420
     wx0, wx1 = 58, 578
     wy_top, wy_bot = 40, 326
@@ -1223,13 +1205,13 @@ def build_card_4(data: dict[str, Any]) -> str:
     ]
 
     w_bars = []
-    bw = 86
+    bw_r = 86
     for b in bars:
         by = _wy(b["val"])
         bh = wy_bot - by
-        bx = b["x"] - bw / 2
+        bx = b["x"] - bw_r / 2
         w_bars.append(
-            f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="2" fill="{b["color"]}" />'
+            f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw_r}" height="{bh:.1f}" rx="2" fill="{b["color"]}" />'
             f'<text x="{b["x"]}" y="{by - 10:.1f}" text-anchor="middle" '
             f'font-family="{FONT_STACK}" font-size="16" font-weight="600" '
             f'fill="{b["color"]}">{b["val"]:.3f}</text>'
@@ -1270,16 +1252,23 @@ def build_card_4(data: dict[str, Any]) -> str:
     <div class="c4-wrap">
       <div class="c4-col">
         <div>
-          <div class="sec-title">Same 7.74 GB size: 64E pruned vs 128E quantized</div>
-          <div class="sec-sub">Local RTX 3060 pass@1 and GSM8K accuracy</div>
+          <div class="sec-title">Same 7.74 GB size: 64E pruned vs 128E LA-Quant <span class="dir-cue">(higher is better)</span></div>
+          <div class="c4-leg">
+            <span><i class="sw" style="background:{PALETTE["base_light"]};"></i>v1.0 General (64E)</span>
+            <span><i class="sw" style="background:{PALETTE["base_dark"]};"></i>v1.1 Coder (64E)</span>
+            <span style="color:{PALETTE["ink"]}; font-weight:500;"><i class="sw" style="background:{PALETTE["la24"]};"></i>v2.0 LA-Quant 2.4bpw (128E)</span>
+          </div>
         </div>
         <div class="c4-svg">{left_svg}</div>
+        <div class="c4-note">
+          v1.0 General was only evaluated on HumanEval (18.9%) before pivoting to v1.1 Coder and v2.0 LA-Quant.
+        </div>
       </div>
 
       <div class="c4-col c4-right">
         <div>
-          <div class="sec-title">Mainline llama-quantize b12818 Q2_0 fix (2.6bpw OOD-64 KLD)</div>
-          <div class="sec-sub">Token-weighted KL divergence vs 128E teacher</div>
+          <div class="sec-title">Mainline llama-quantize b12818 Q2_0 fix <span class="dir-cue">(lower is better)</span></div>
+          <div class="sec-sub">2.6bpw OOD-64 token-weighted KLD vs 128E teacher</div>
         </div>
         <div class="c4-svg">{right_svg}</div>
         <div class="c4-note num">
@@ -1305,13 +1294,29 @@ def build_card_4(data: dict[str, Any]) -> str:
       border-left: 1px solid {PALETTE["hairline"]};
       padding-left: 44px;
     }}
+    .c4-leg {{
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-top: 8px;
+      font-size: 13px;
+      color: {PALETTE["ink2"]};
+    }}
+    .sw {{
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }}
     .c4-svg {{
       display: flex;
       align-items: center;
       flex: 1;
     }}
     .c4-note {{
-      font-size: 13.5px;
+      font-size: 13px;
       line-height: 1.42;
       color: {PALETTE["muted"]};
       padding-top: 12px;
@@ -1320,11 +1325,9 @@ def build_card_4(data: dict[str, Any]) -> str:
     """
 
     return _page_shell(
-        meta_right="26B Looped MoE · 12 GB VRAM",
         title="Why we stopped pruning at 7.74 GB, and how we fixed Q2_0",
         subtitle="Keeping all 128 experts beat 50% pruning across every benchmark. Fixing mainline Q2_0 cut OOD KLD by 56.8%.",
         body_html=body,
-        footer_right="64 OOD prompts · 13-gram decontaminated",
         extra_css=extra_css,
     )
 
