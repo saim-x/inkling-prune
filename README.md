@@ -23,6 +23,8 @@
 
 ![Why We Stopped Pruning at 7.74 GB & Fixed Q2_0](docs/figures/cards/x_card_4_journey_and_q2_fix.png)
 
+![Zero-Shot MCQA Retention vs Original 128E](docs/figures/cards/x_card_5_mcqa_and_ceiling_retention.png)
+
 ## 1-Command Quickstart (`LA-Quant-2.4bpw` — Recommended for RTX 3060 12 GB + 16 GB RAM)
 
 ```bash
