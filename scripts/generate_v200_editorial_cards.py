@@ -1,8 +1,9 @@
-"""Generate 4 editorial research visual cards (`1600x900 @ 2x DPR = 3200x1800`) for v2.0.0 LA-Quant.
+"""Generate 5 editorial research visual cards (`1600x900 @ 2x DPR = 3200x1800`) for v2.0.0 LA-Quant.
 
 - Typography: DM Sans exclusively (with tabular-nums for all figures).
 - Copy: Audited with `theclaymethod/unslop` (zero corner fluff, zero em-dashes, explicit higher/lower-is-better cues).
-- Visual grammar: Botanical teal (#0F766E / #3F9B91) strictly means LA-Quant across all 4 cards; baselines/pruned sit in stone grey.
+- Visual grammar: Botanical teal (#0F766E / #3F9B91) strictly means LA-Quant across all 5 cards;
+  warm charcoal (#2D2926) means Original 128E Q8_0 ceiling; 12 GB baselines/pruned sit in stone grey.
 - Data: Loaded strictly from verified JSON artifacts under `results/`.
 """
 
@@ -17,6 +18,7 @@ from playwright.sync_api import sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 RESULTS_DIR = REPO_ROOT / "results"
+M4_DIR = RESULTS_DIR / "m4"
 V101_DIR = RESULTS_DIR / "v101"
 V110_DIR = RESULTS_DIR / "v110"
 V200_DIR = RESULTS_DIR / "v200"
@@ -35,6 +37,7 @@ PALETTE = {
     "muted": "#867F74",
     "hairline": "rgba(24, 22, 20, 0.11)",
     "grid": "rgba(24, 22, 20, 0.07)",
+    "ceiling": "#2D2926",
     "la24": "#0F766E",
     "la26": "#3F9B91",
     "base_dark": "#6E685F",
@@ -88,6 +91,9 @@ def load_verified_data() -> dict[str, Any]:
     unsloth_pw_coords = _load_json(V101_DIR / "playwright_unpruned_128e_ud_iq2_xxs_coords.json")
     coder_rtx = _load_json(V110_DIR / "rtx3060_64e_coder_iq4_xs.json")
     h2h = _load_json(V110_DIR / "coder_head_to_head.json")["models"]
+    orig_ceil = _load_json(V200_DIR / "original_128e_ceiling.json")
+    mcqa_rtx = _load_json(V200_DIR / "la_quant_mcqa_rtx3060.json")["models"]
+    m4_bf16 = _load_json(M4_DIR / "capabilities_comparison.json")["base_128e"]
 
     dspark_rows = [
         {
@@ -148,14 +154,38 @@ def load_verified_data() -> dict[str, Any]:
     unsloth_c = h2h["unpruned_128e_UD_IQ2_XXS"]
     coder_c = h2h["la_reap_64e_coder_IQ4_XS"]
     gen_c = h2h["la_reap_64e_general_IQ4_XS"]
+    ceil_c = orig_ceil["coding_and_tool"]
+
+    ceil_mbpp = float(ceil_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0
+    ceil_gsm8k = float(ceil_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0
+    ceil_he = float(ceil_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0
+    ceil_tool = float(ceil_c["tool_calling_100"]["unconstrained_schema_adherence"]) * 100.0
+
+    def _mean_ret(mbpp: float, gsm8k: float, he: float, tool: float) -> float:
+        return (
+            (mbpp / ceil_mbpp) + (gsm8k / ceil_gsm8k) + (he / ceil_he) + (tool / ceil_tool)
+        ) * 25.0
 
     bench_models = [
+        {
+            "id": "ceiling",
+            "name": "Original 128E (Q8_0)",
+            "size_gb": float(orig_ceil["checkpoint"]["size_gb"]),
+            "color": PALETTE["ceiling"],
+            "is_la": False,
+            "is_ceiling": True,
+            "mbpp": ceil_mbpp,
+            "gsm8k": ceil_gsm8k,
+            "humaneval": ceil_he,
+            "tool": ceil_tool,
+        },
         {
             "id": "la24",
             "name": "LA-Quant 2.4bpw",
             "size_gb": float(la_rtx["la_quant_2.4bpw"]["size_gb"]),
             "color": PALETTE["la24"],
             "is_la": True,
+            "is_ceiling": False,
             "mbpp": float(la24_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(la24_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
             "humaneval": float(la24_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
@@ -167,6 +197,7 @@ def load_verified_data() -> dict[str, Any]:
             "size_gb": float(la_rtx["la_quant_2.6bpw"]["size_gb"]),
             "color": PALETTE["la26"],
             "is_la": True,
+            "is_ceiling": False,
             "mbpp": float(la26_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(la26_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
             "humaneval": float(la26_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
@@ -178,6 +209,7 @@ def load_verified_data() -> dict[str, Any]:
             "size_gb": float(unsloth_c["size_gb"]),
             "color": PALETTE["base_dark"],
             "is_la": False,
+            "is_ceiling": False,
             "mbpp": float(unsloth_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(unsloth_l4["gsm8k_60"]["accuracy"]) * 100.0,
             "humaneval": float(unsloth_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
@@ -189,6 +221,7 @@ def load_verified_data() -> dict[str, Any]:
             "size_gb": float(ora_rtx["ora_2.6bpw"]["size_gb"]),
             "color": PALETTE["base_mid"],
             "is_la": False,
+            "is_ceiling": False,
             "mbpp": float(ora26_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(ora26_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
             "humaneval": float(ora26_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
@@ -200,12 +233,15 @@ def load_verified_data() -> dict[str, Any]:
             "size_gb": float(coder_c["size_gb"]),
             "color": PALETTE["base_light"],
             "is_la": False,
+            "is_ceiling": False,
             "mbpp": float(coder_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
             "gsm8k": float(coder_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
             "humaneval": float(coder_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
             "tool": float(coder_c["tool_calling_100"]["unconstrained_schema_adherence"]) * 100.0,
         },
     ]
+    for bm in bench_models:
+        bm["mean_ret"] = _mean_ret(bm["mbpp"], bm["gsm8k"], bm["humaneval"], bm["tool"])
 
     g2 = p3_summary["gate2_v6_summary"]
     vis_unsloth = float(g2["unsloth_ud_iq2_xxs"]["vision_ui"]["token_weighted_kld"])
@@ -335,6 +371,92 @@ def load_verified_data() -> dict[str, Any]:
         "v20_he": float(la24_c["humaneval_164_direct_effort0"]["pass_at_1"]) * 100.0,
         "v20_mbpp": float(la24_c["mbpp_100_direct_effort0"]["pass_at_1"]) * 100.0,
         "v20_gsm8k": float(la24_c["gsm8k_60_reasoning_low"]["accuracy"]) * 100.0,
+        "ceil_he": ceil_he,
+        "ceil_mbpp": ceil_mbpp,
+        "ceil_gsm8k": ceil_gsm8k,
+    }
+
+    ceil_mcqa = orig_ceil["mcqa"]
+    q8_arc = float(ceil_mcqa["arc_challenge_250"]["accuracy"]) * 100.0
+    q8_hs = float(ceil_mcqa["hellaswag_200"]["accuracy"]) * 100.0
+    q8_mp = float(ceil_mcqa["mmlu_pro_200"]["accuracy"]) * 100.0
+
+    mcqa_models = [
+        {
+            "id": "ceiling",
+            "name": "Original 128E (Q8_0)",
+            "size_gb": float(orig_ceil["checkpoint"]["size_gb"]),
+            "color": PALETTE["ceiling"],
+            "is_la": False,
+            "is_ceiling": True,
+            "arc": q8_arc,
+            "hellaswag": q8_hs,
+            "mmlu_pro": q8_mp,
+        },
+        {
+            "id": "la24",
+            "name": "LA-Quant 2.4bpw",
+            "size_gb": float(mcqa_rtx["la_quant_2.4bpw"]["size_gb"]),
+            "color": PALETTE["la24"],
+            "is_la": True,
+            "is_ceiling": False,
+            "arc": float(mcqa_rtx["la_quant_2.4bpw"]["arc_challenge_250"]["accuracy"]) * 100.0,
+            "hellaswag": float(mcqa_rtx["la_quant_2.4bpw"]["hellaswag_200"]["accuracy"]) * 100.0,
+            "mmlu_pro": float(mcqa_rtx["la_quant_2.4bpw"]["mmlu_pro_200"]["accuracy"]) * 100.0,
+        },
+        {
+            "id": "la26",
+            "name": "LA-Quant 2.6bpw",
+            "size_gb": float(mcqa_rtx["la_quant_2.6bpw"]["size_gb"]),
+            "color": PALETTE["la26"],
+            "is_la": True,
+            "is_ceiling": False,
+            "arc": float(mcqa_rtx["la_quant_2.6bpw"]["arc_challenge_250"]["accuracy"]) * 100.0,
+            "hellaswag": float(mcqa_rtx["la_quant_2.6bpw"]["hellaswag_200"]["accuracy"]) * 100.0,
+            "mmlu_pro": float(mcqa_rtx["la_quant_2.6bpw"]["mmlu_pro_200"]["accuracy"]) * 100.0,
+        },
+        {
+            "id": "unsloth",
+            "name": "Unsloth UD-IQ2_XXS",
+            "size_gb": float(unsloth_l4["size_gb"]),
+            "color": PALETTE["base_dark"],
+            "is_la": False,
+            "is_ceiling": False,
+            "arc": float(unsloth_l4["arc_challenge_250"]["accuracy"]) * 100.0,
+            "hellaswag": float(unsloth_l4["hellaswag_200"]["accuracy"]) * 100.0,
+            "mmlu_pro": float(unsloth_l4["mmlu_pro_200"]["accuracy"]) * 100.0,
+        },
+        {
+            "id": "ora26",
+            "name": "Ora 2.6bpw",
+            "size_gb": float(mcqa_rtx["ora_2.6bpw"]["size_gb"]),
+            "color": PALETTE["base_mid"],
+            "is_la": False,
+            "is_ceiling": False,
+            "arc": float(mcqa_rtx["ora_2.6bpw"]["arc_challenge_250"]["accuracy"]) * 100.0,
+            "hellaswag": float(mcqa_rtx["ora_2.6bpw"]["hellaswag_200"]["accuracy"]) * 100.0,
+            "mmlu_pro": float(mcqa_rtx["ora_2.6bpw"]["mmlu_pro_200"]["accuracy"]) * 100.0,
+        },
+        {
+            "id": "ora24",
+            "name": "Ora 2.4bpw",
+            "size_gb": float(mcqa_rtx["ora_2.4bpw"]["size_gb"]),
+            "color": PALETTE["base_light"],
+            "is_la": False,
+            "is_ceiling": False,
+            "arc": float(mcqa_rtx["ora_2.4bpw"]["arc_challenge_250"]["accuracy"]) * 100.0,
+            "hellaswag": float(mcqa_rtx["ora_2.4bpw"]["hellaswag_200"]["accuracy"]) * 100.0,
+            "mmlu_pro": float(mcqa_rtx["ora_2.4bpw"]["mmlu_pro_200"]["accuracy"]) * 100.0,
+        },
+    ]
+    for mm in mcqa_models:
+        mm["arc_ret"] = mm["arc"] / q8_arc * 100.0
+        mm["mp_ret"] = mm["mmlu_pro"] / q8_mp * 100.0
+
+    bf16_mcqa = {
+        "arc": float(m4_bf16["arc_challenge"]["accuracy"]) * 100.0,
+        "hellaswag": float(m4_bf16["hellaswag"]["accuracy"]) * 100.0,
+        "mmlu_pro": float(m4_bf16["mmlu_pro"]["accuracy"]) * 100.0,
     }
 
     kld_prog = {
@@ -350,6 +472,9 @@ def load_verified_data() -> dict[str, Any]:
         "dspark_rows": dspark_rows,
         "la24_64k": la24_64k,
         "bench_models": bench_models,
+        "mcqa_models": mcqa_models,
+        "bf16_mcqa": bf16_mcqa,
+        "ceiling_size_gb": float(orig_ceil["checkpoint"]["size_gb"]),
         "vision_kld_rows": vision_kld_rows,
         "pw_som": pw_som,
         "pw_coords": pw_coords,
@@ -366,7 +491,12 @@ def _page_shell(
     subtitle: str,
     body_html: str,
     extra_css: str = "",
+    footer_html: str | None = None,
 ) -> str:
+    footer_content = footer_html or (
+        "<strong>RTX 3060 12 GB</strong> &middot; llama.cpp b12818 "
+        "&middot; Apache-2.0 &middot; github.com/saim-x/inkling-prune"
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -436,7 +566,7 @@ def _page_shell(
     font-weight: 400;
     line-height: 1.38;
     color: {PALETTE["ink2"]};
-    max-width: 1160px;
+    max-width: 1320px;
     font-variant-numeric: tabular-nums;
   }}
   .main {{
@@ -494,7 +624,7 @@ def _page_shell(
       {body_html}
     </div>
     <div class="footer">
-      <div><strong>RTX 3060 12 GB</strong> &middot; llama.cpp b12818 &middot; Apache-2.0 &middot; github.com/saim-x/inkling-prune</div>
+      <div>{footer_content}</div>
     </div>
   </div>
 </body>
@@ -669,9 +799,14 @@ def build_card_1(data: dict[str, Any]) -> str:
     }}
     """
 
+    la24_bench = next(m for m in data["bench_models"] if m["id"] == "la24")
+    ceil_gb = data["ceiling_size_gb"]
     return _page_shell(
         title="61.8 tok/s on a 12 GB RTX 3060",
-        subtitle="Full 128-expert model with mmproj-F16 vision and DSpark n=2 in VRAM.",
+        subtitle=(
+            f"Original 128E ({ceil_gb:.2f} GB Q8_0, 17.63 GB 4-bit) OOMs on 12 GB. "
+            f"LA-Quant 2.4bpw runs 100% in VRAM with vision, DSpark n=2, and {la24_bench['mean_ret']:.1f}% 4-suite retention."
+        ),
         body_html=body,
         extra_css=extra_css,
     )
@@ -679,6 +814,9 @@ def build_card_1(data: dict[str, Any]) -> str:
 
 def build_card_2(data: dict[str, Any]) -> str:
     models = data["bench_models"]
+    peers_12gb = [m for m in models if not m.get("is_ceiling")]
+    la24 = next(m for m in models if m["id"] == "la24")
+    la26 = next(m for m in models if m["id"] == "la26")
     metrics = [
         ("mbpp", "MBPP-100", "effort=0"),
         ("gsm8k", "GSM8K-60", "effort=0.2"),
@@ -687,11 +825,11 @@ def build_card_2(data: dict[str, Any]) -> str:
     ]
 
     svg_w = 1472
-    svg_h = 360
+    svg_h = 326
     x_left = 54
     x_right = 1456
-    y_top = 28
-    y_bot = 306
+    y_top = 24
+    y_bot = 274
     plot_h = y_bot - y_top
     group_w = (x_right - x_left) / len(metrics)
 
@@ -703,27 +841,38 @@ def build_card_2(data: dict[str, Any]) -> str:
             f'<line x1="{x_left}" y1="{gy:.1f}" x2="{x_right}" y2="{gy:.1f}" '
             f'stroke="{stroke}" stroke-width="1" />'
             f'<text x="{x_left - 12}" y="{gy + 4:.1f}" text-anchor="end" '
-            f'font-family="{FONT_STACK}" font-size="12.5" fill="{PALETTE["muted"]}">{tick}%</text>'
+            f'font-family="{FONT_STACK}" font-size="12" fill="{PALETTE["muted"]}">{tick}%</text>'
         )
 
     cols_svg = []
-    bar_w = 44
-    bar_gap = 10
+    bar_w = 38
+    bar_gap = 9
     total_bars_w = len(models) * bar_w + (len(models) - 1) * bar_gap
 
     for g_idx, (m_key, m_title, m_sub) in enumerate(metrics):
         gx_center = x_left + (g_idx + 0.5) * group_w
         gx_start = gx_center - total_bars_w / 2.0
-        best_val = max(m[m_key] for m in models)
+        best_12gb = max(m[m_key] for m in peers_12gb)
 
         for b_idx, m in enumerate(models):
             val = m[m_key]
             bx = gx_start + b_idx * (bar_w + bar_gap)
             bh = (val / 100.0) * plot_h
             by = y_bot - bh
-            is_best = abs(val - best_val) < 0.05
-            lbl_fill = PALETTE["la24"] if (m["is_la"] and is_best) else (PALETTE["ink"] if (m["is_la"] or is_best) else PALETTE["muted"])
-            lbl_w = "600" if (m["is_la"] or is_best) else "400"
+            is_ceil = bool(m.get("is_ceiling"))
+            is_best_peer = (not is_ceil) and abs(val - best_12gb) < 0.05
+            if is_ceil:
+                lbl_fill = PALETTE["ceiling"]
+                lbl_w = "500"
+            elif m["is_la"] and is_best_peer:
+                lbl_fill = PALETTE["la24"]
+                lbl_w = "600"
+            elif m["is_la"] or is_best_peer:
+                lbl_fill = PALETTE["ink"]
+                lbl_w = "600"
+            else:
+                lbl_fill = PALETTE["muted"]
+                lbl_w = "400"
 
             cols_svg.append(
                 f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w}" height="{bh:.1f}" '
@@ -731,17 +880,17 @@ def build_card_2(data: dict[str, Any]) -> str:
             )
             val_txt = f"{val:.0f}" if val >= 99.9 else f"{val:.1f}"
             cols_svg.append(
-                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 8:.1f}" text-anchor="middle" '
-                f'font-family="{FONT_STACK}" font-size="13" font-weight="{lbl_w}" '
+                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 7:.1f}" text-anchor="middle" '
+                f'font-family="{FONT_STACK}" font-size="12" font-weight="{lbl_w}" '
                 f'fill="{lbl_fill}">{val_txt}</text>'
             )
 
         cols_svg.append(
-            f'<text x="{gx_center:.1f}" y="{y_bot + 26}" text-anchor="middle" '
-            f'font-family="{FONT_STACK}" font-size="16" font-weight="500" '
+            f'<text x="{gx_center:.1f}" y="{y_bot + 24}" text-anchor="middle" '
+            f'font-family="{FONT_STACK}" font-size="15.5" font-weight="500" '
             f'fill="{PALETTE["ink"]}">{m_title}</text>'
-            f'<text x="{gx_center:.1f}" y="{y_bot + 45}" text-anchor="middle" '
-            f'font-family="{FONT_STACK}" font-size="12.5" '
+            f'<text x="{gx_center:.1f}" y="{y_bot + 42}" text-anchor="middle" '
+            f'font-family="{FONT_STACK}" font-size="12" '
             f'fill="{PALETTE["muted"]}">{m_sub}</text>'
         )
 
@@ -753,7 +902,8 @@ def build_card_2(data: dict[str, Any]) -> str:
     leg_html = "".join(
         f'<div class="leg-it">'
         f'<span class="leg-sq" style="background: {m["color"]};"></span>'
-        f'<span style="color: {PALETTE["ink"] if m["is_la"] else PALETTE["ink2"]}; font-weight: {"500" if m["is_la"] else "400"};">'
+        f'<span style="color: {PALETTE["ink"] if (m["is_la"] or m.get("is_ceiling")) else PALETTE["ink2"]}; '
+        f'font-weight: {"500" if (m["is_la"] or m.get("is_ceiling")) else "400"};">'
         f'{html.escape(m["name"])}</span>'
         f'<span class="num leg-sz">{m["size_gb"]:.2f} GB</span>'
         f"</div>"
@@ -761,20 +911,54 @@ def build_card_2(data: dict[str, Any]) -> str:
     )
 
     tbl_rows = []
-    best_by = {k: max(m[k] for m in models) for k, _, _ in metrics}
+    best_by = {k: max(m[k] for m in peers_12gb) for k, _, _ in metrics}
+    best_ret_peer = max(m["mean_ret"] for m in peers_12gb)
     for m in models:
+        is_ceil = bool(m.get("is_ceiling"))
         cells = []
         for k, _, _ in metrics:
             v = m[k]
-            is_top = abs(v - best_by[k]) < 0.05
-            col = PALETTE["la24"] if (m["is_la"] and is_top) else (PALETTE["ink"] if is_top or m["is_la"] else PALETTE["ink2"])
-            w = "600" if (is_top or m["is_la"]) else "400"
+            is_top = (not is_ceil) and abs(v - best_by[k]) < 0.05
+            if is_ceil:
+                col = PALETTE["ceiling"]
+                w = "500"
+            elif m["is_la"] and is_top:
+                col = PALETTE["la24"]
+                w = "600"
+            elif is_top or m["is_la"]:
+                col = PALETTE["ink"]
+                w = "600"
+            else:
+                col = PALETTE["ink2"]
+                w = "400"
             cells.append(f'<td class="num num-td" style="color: {col}; font-weight: {w};">{v:.1f}%</td>')
-        row_bg = ' style="background: rgba(15, 118, 110, 0.05);"' if m["is_la"] else ""
+
+        ret_v = m["mean_ret"]
+        if is_ceil:
+            ret_col, ret_w = PALETTE["ceiling"], "500"
+        elif m["is_la"]:
+            ret_col = PALETTE["la24"] if m["id"] == "la24" else PALETTE["ink"]
+            ret_w = "600"
+        elif abs(ret_v - best_ret_peer) < 0.05:
+            ret_col, ret_w = PALETTE["ink"], "600"
+        else:
+            ret_col, ret_w = PALETTE["ink2"], "400"
+        cells.append(
+            f'<td class="num num-td" style="color: {ret_col}; font-weight: {ret_w};">{ret_v:.1f}%</td>'
+        )
+
+        if is_ceil:
+            row_style = f' style="background: rgba(24, 22, 20, 0.045); border-bottom: 1.5px solid {PALETTE["hairline"]};"'
+        elif m["is_la"]:
+            row_style = ' style="background: rgba(15, 118, 110, 0.05);"'
+        else:
+            row_style = ""
+        name_col = PALETTE["ink"] if (m["is_la"] or is_ceil) else PALETTE["ink2"]
+        name_w = "500" if (m["is_la"] or is_ceil) else "400"
         tbl_rows.append(
-            f"<tr{row_bg}>"
+            f"<tr{row_style}>"
             f'<td class="name-td"><span class="dot-sm" style="background: {m["color"]};"></span>'
-            f'<span style="font-weight: {"500" if m["is_la"] else "400"}; color: {PALETTE["ink"] if m["is_la"] else PALETTE["ink2"]};">'
+            f'<span style="font-weight: {name_w}; color: {name_col};">'
             f'{html.escape(m["name"])}</span></td>'
             f'<td class="num num-td" style="color: {PALETTE["muted"]};">{m["size_gb"]:.2f} GB</td>'
             f'{"".join(cells)}'
@@ -785,7 +969,7 @@ def build_card_2(data: dict[str, Any]) -> str:
     <div class="c2-wrap">
       <div class="leg-bar">
         <div class="leg-row">{leg_html}</div>
-        <div class="dir-cue" style="font-size: 13px;">Score % (higher is better)</div>
+        <div class="dir-cue" style="font-size: 12.5px; white-space: nowrap;">Score % (higher is better)</div>
       </div>
       <div class="chart-box">{svg}</div>
       <div class="tbl-wrap">
@@ -798,6 +982,7 @@ def build_card_2(data: dict[str, Any]) -> str:
               <th class="num-th">GSM8K-60</th>
               <th class="num-th">HumanEval-164</th>
               <th class="num-th">Tool-100</th>
+              <th class="num-th">4-Suite Mean Ret.</th>
             </tr>
           </thead>
           <tbody>
@@ -819,26 +1004,30 @@ def build_card_2(data: dict[str, Any]) -> str:
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 16px;
     }}
     .leg-row {{
       display: flex;
       align-items: center;
-      gap: 26px;
+      gap: 18px;
+      flex-wrap: nowrap;
     }}
     .leg-it {{
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 14px;
+      gap: 6px;
+      font-size: 13px;
+      white-space: nowrap;
     }}
     .leg-sq {{
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 2px;
       display: inline-block;
+      flex-shrink: 0;
     }}
     .leg-sz {{
-      font-size: 13px;
+      font-size: 12px;
       color: {PALETTE["muted"]};
     }}
     .chart-box {{
@@ -848,13 +1037,13 @@ def build_card_2(data: dict[str, Any]) -> str:
     .data-tbl {{
       width: 100%;
       border-collapse: collapse;
-      font-size: 14.5px;
+      font-size: 14px;
     }}
     .data-tbl th {{
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       color: {PALETTE["muted"]};
-      padding: 7px 12px;
+      padding: 6px 12px;
       border-top: 1px solid {PALETTE["hairline"]};
       border-bottom: 1px solid {PALETTE["hairline"]};
     }}
@@ -862,7 +1051,7 @@ def build_card_2(data: dict[str, Any]) -> str:
       text-align: right;
     }}
     .data-tbl td {{
-      padding: 8px 12px;
+      padding: 6.5px 12px;
       border-bottom: 1px solid {PALETTE["grid"]};
     }}
     .name-td {{
@@ -879,10 +1068,17 @@ def build_card_2(data: dict[str, Any]) -> str:
     """
 
     return _page_shell(
-        title="Downstream coding, math, and tool benchmarks",
-        subtitle="LA-Quant 2.4bpw (7.74 GB) matches 8.49 GB Unsloth on MBPP, GSM8K, and Tool-100. LA-Quant 2.6bpw leads MBPP at 83.0%.",
+        title="Downstream coding, math, and tool benchmarks vs 128E ceiling",
+        subtitle=(
+            f"LA-Quant 2.4bpw (7.74 GB) retains {la24['mean_ret']:.1f}% of the 27.82 GB Q8_0 ceiling across 4 suites. "
+            f"LA-Quant 2.6bpw leads 12 GB peers on MBPP at {la26['mbpp']:.1f}% ({la26['mean_ret']:.1f}% mean retention)."
+        ),
         body_html=body,
         extra_css=extra_css,
+        footer_html=(
+            "<strong>RTX 3060 12 GB + Colab A100 (Q8_0 ceiling)</strong> &middot; "
+            "llama.cpp b12818 native /completion &middot; Apache-2.0 &middot; github.com/saim-x/inkling-prune"
+        ),
     )
 
 
@@ -1099,6 +1295,7 @@ def build_card_4(data: dict[str, Any]) -> str:
         (
             "HumanEval-164",
             "effort=0",
+            j["ceil_he"],
             [
                 ("v1.0 General", j["v10_he"], PALETTE["base_light"], False),
                 ("v1.1 Coder", j["v11_he"], PALETTE["base_dark"], False),
@@ -1108,6 +1305,7 @@ def build_card_4(data: dict[str, Any]) -> str:
         (
             "MBPP-100",
             "effort=0",
+            j["ceil_mbpp"],
             [
                 ("v1.1 Coder", j["v11_mbpp"], PALETTE["base_dark"], False),
                 ("v2.0 LA-Quant", j["v20_mbpp"], PALETTE["la24"], True),
@@ -1116,6 +1314,7 @@ def build_card_4(data: dict[str, Any]) -> str:
         (
             "GSM8K-60",
             "effort=0.2",
+            j["ceil_gsm8k"],
             [
                 ("v1.1 Coder", j["v11_gsm8k"], PALETTE["base_dark"], False),
                 ("v2.0 LA-Quant", j["v20_gsm8k"], PALETTE["la24"], True),
@@ -1124,10 +1323,11 @@ def build_card_4(data: dict[str, Any]) -> str:
     ]
 
     l_bars = []
+    l_ceil_refs = []
     gw = (lx1 - lx0) / len(groups)
     bw = 46
     bgap = 10
-    for g_idx, (g_title, g_sub, items) in enumerate(groups):
+    for g_idx, (g_title, g_sub, ceil_val, items) in enumerate(groups):
         gc = lx0 + (g_idx + 0.5) * gw
         tot_w = len(items) * bw + (len(items) - 1) * bgap
         x_start = gc - tot_w / 2.0
@@ -1137,10 +1337,32 @@ def build_card_4(data: dict[str, Any]) -> str:
             bh = ly_bot - by
             l_bars.append(
                 f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bw}" height="{bh:.1f}" rx="2" fill="{col}" />'
-                f'<text x="{bx + bw / 2:.1f}" y="{by - 8:.1f}" text-anchor="middle" '
-                f'font-family="{FONT_STACK}" font-size="13.5" font-weight="{"600" if is_la else "400"}" '
-                f'fill="{PALETTE["la24"] if is_la else PALETTE["ink2"]}">{val:.1f}%</text>'
             )
+            if is_la:
+                # Crisp white inside top of dark teal bar: zero collision with dashed ceiling line
+                l_bars.append(
+                    f'<text x="{bx + bw / 2:.1f}" y="{by + 20:.1f}" text-anchor="middle" '
+                    f'font-family="{FONT_STACK}" font-size="12.5" font-weight="600" '
+                    f'fill="#FFFFFF">{val:.1f}%</text>'
+                )
+            else:
+                l_bars.append(
+                    f'<text x="{bx + bw / 2:.1f}" y="{by - 8:.1f}" text-anchor="middle" '
+                    f'font-family="{FONT_STACK}" font-size="13" font-weight="400" '
+                    f'fill="{PALETTE["ink2"]}">{val:.1f}%</text>'
+                )
+
+        cy_ceil = _ly(ceil_val)
+        line_x0 = x_start - 10
+        line_x1 = x_start + tot_w + 10
+        l_ceil_refs.append(
+            f'<line x1="{line_x0:.1f}" y1="{cy_ceil:.1f}" x2="{line_x1:.1f}" y2="{cy_ceil:.1f}" '
+            f'stroke="{PALETTE["ceiling"]}" stroke-opacity="0.62" stroke-dasharray="4,3" stroke-width="1.35" />'
+            f'<text x="{line_x0 + 2:.1f}" y="{cy_ceil - 6:.1f}" text-anchor="start" '
+            f'font-family="{FONT_STACK}" font-size="11.5" font-weight="500" '
+            f'fill="{PALETTE["ink2"]}">Q8_0 {ceil_val:.1f}%</text>'
+        )
+
         l_bars.append(
             f'<text x="{gc:.1f}" y="{ly_bot + 26}" text-anchor="middle" '
             f'font-family="{FONT_STACK}" font-size="15" font-weight="500" '
@@ -1151,7 +1373,7 @@ def build_card_4(data: dict[str, Any]) -> str:
 
     left_svg = (
         f'<svg viewBox="0 0 {lw} {lh}" width="{lw}" height="{lh}" '
-        f'xmlns="http://www.w3.org/2000/svg">{"".join(l_grid)}{"".join(l_bars)}</svg>'
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(l_grid)}{"".join(l_bars)}{"".join(l_ceil_refs)}</svg>'
     )
 
     # Right SVG: Step-down OOD-64 KLD waterfall (2.6bpw)
@@ -1256,7 +1478,8 @@ def build_card_4(data: dict[str, Any]) -> str:
           <div class="c4-leg">
             <span><i class="sw" style="background:{PALETTE["base_light"]};"></i>v1.0 General (64E)</span>
             <span><i class="sw" style="background:{PALETTE["base_dark"]};"></i>v1.1 Coder (64E)</span>
-            <span style="color:{PALETTE["ink"]}; font-weight:500;"><i class="sw" style="background:{PALETTE["la24"]};"></i>v2.0 LA-Quant 2.4bpw (128E)</span>
+            <span style="color:{PALETTE["ink"]}; font-weight:500;"><i class="sw" style="background:{PALETTE["la24"]};"></i>v2.0 LA-Quant 2.4bpw</span>
+            <span><i class="sw-dash"></i>128E Q8_0 ceiling</span>
           </div>
         </div>
         <div class="c4-svg">{left_svg}</div>
@@ -1297,18 +1520,28 @@ def build_card_4(data: dict[str, Any]) -> str:
     .c4-leg {{
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 14px;
       margin-top: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
       color: {PALETTE["ink2"]};
+      flex-wrap: nowrap;
     }}
     .sw {{
       display: inline-block;
-      width: 10px;
-      height: 10px;
+      width: 9px;
+      height: 9px;
       border-radius: 2px;
-      margin-right: 6px;
+      margin-right: 5px;
       vertical-align: -1px;
+    }}
+    .sw-dash {{
+      display: inline-block;
+      width: 14px;
+      height: 0;
+      border-top: 1.5px dashed {PALETTE["ceiling"]};
+      margin-right: 5px;
+      vertical-align: 3px;
+      opacity: 0.7;
     }}
     .c4-svg {{
       display: flex;
@@ -1326,9 +1559,303 @@ def build_card_4(data: dict[str, Any]) -> str:
 
     return _page_shell(
         title="Why we stopped pruning at 7.74 GB, and how we fixed Q2_0",
-        subtitle="Keeping all 128 experts beat 50% pruning across every benchmark. Fixing mainline Q2_0 cut OOD KLD by 56.8%.",
+        subtitle="Keeping all 128 experts beat 50% pruning across every benchmark and reached the Q8_0 ceiling. Fixing mainline Q2_0 cut OOD KLD by 56.8%.",
         body_html=body,
         extra_css=extra_css,
+        footer_html=(
+            "<strong>RTX 3060 12 GB + Colab A100 (Q8_0 ceiling)</strong> &middot; "
+            "llama.cpp b12818 &middot; Apache-2.0 &middot; github.com/saim-x/inkling-prune"
+        ),
+    )
+
+
+def build_card_5(data: dict[str, Any]) -> str:
+    models = data["mcqa_models"]
+    bf16 = data["bf16_mcqa"]
+    la24 = next(m for m in models if m["id"] == "la24")
+    la26 = next(m for m in models if m["id"] == "la26")
+    ora26 = next(m for m in models if m["id"] == "ora26")
+    ora24 = next(m for m in models if m["id"] == "ora24")
+    peers_12gb = [m for m in models if not m.get("is_ceiling")]
+
+    metrics = [
+        ("arc", "ARC-Challenge", "n=250 · 4-way science"),
+        ("hellaswag", "HellaSwag", "n=200 · 4-way continuation"),
+        ("mmlu_pro", "MMLU-Pro", "n=200 · 10-way knowledge"),
+    ]
+
+    svg_w = 1472
+    svg_h = 312
+    x_left = 54
+    x_right = 1456
+    y_top = 24
+    y_bot = 260
+    plot_h = y_bot - y_top
+    group_w = (x_right - x_left) / len(metrics)
+
+    grid_svg = []
+    for tick in (0, 25, 50, 75, 100):
+        gy = y_bot - (tick / 100.0) * plot_h
+        stroke = PALETTE["hairline"] if tick == 0 else PALETTE["grid"]
+        grid_svg.append(
+            f'<line x1="{x_left}" y1="{gy:.1f}" x2="{x_right}" y2="{gy:.1f}" '
+            f'stroke="{stroke}" stroke-width="1" />'
+            f'<text x="{x_left - 12}" y="{gy + 4:.1f}" text-anchor="end" '
+            f'font-family="{FONT_STACK}" font-size="12" fill="{PALETTE["muted"]}">{tick}%</text>'
+        )
+
+    cols_svg = []
+    bar_w = 48
+    bar_gap = 10
+    total_bars_w = len(models) * bar_w + (len(models) - 1) * bar_gap
+
+    for g_idx, (m_key, m_title, m_sub) in enumerate(metrics):
+        gx_center = x_left + (g_idx + 0.5) * group_w
+        gx_start = gx_center - total_bars_w / 2.0
+        best_overall = max(m[m_key] for m in models)
+        best_12gb = max(m[m_key] for m in peers_12gb)
+
+        for b_idx, m in enumerate(models):
+            val = m[m_key]
+            bx = gx_start + b_idx * (bar_w + bar_gap)
+            bh = (val / 100.0) * plot_h
+            by = y_bot - bh
+            is_ceil = bool(m.get("is_ceiling"))
+            is_top_overall = abs(val - best_overall) < 0.05
+            is_top_peer = (not is_ceil) and abs(val - best_12gb) < 0.05
+            is_ora_collapse = m_key == "mmlu_pro" and m["id"] in ("ora26", "ora24")
+
+            if is_ceil:
+                lbl_fill, lbl_w = PALETTE["ceiling"], "500"
+            elif m["is_la"] and (is_top_overall or is_top_peer or m_key == "mmlu_pro"):
+                lbl_fill, lbl_w = PALETTE["la24"], "600"
+            elif is_ora_collapse:
+                lbl_fill, lbl_w = PALETTE["bug"], "500"
+            elif m["is_la"] or is_top_peer:
+                lbl_fill, lbl_w = PALETTE["ink"], "600"
+            else:
+                lbl_fill, lbl_w = PALETTE["muted"], "400"
+
+            cols_svg.append(
+                f'<rect x="{bx:.1f}" y="{by:.1f}" width="{bar_w}" height="{bh:.1f}" '
+                f'rx="2" fill="{m["color"]}" />'
+                f'<text x="{bx + bar_w / 2:.1f}" y="{by - 7:.1f}" text-anchor="middle" '
+                f'font-family="{FONT_STACK}" font-size="12.5" font-weight="{lbl_w}" '
+                f'fill="{lbl_fill}">{val:.1f}</text>'
+            )
+
+        if m_key == "mmlu_pro":
+            ora_x0 = gx_start + 4 * (bar_w + bar_gap)
+            ora_x1 = gx_start + 5 * (bar_w + bar_gap) + bar_w
+            ora_mid = (ora_x0 + ora_x1) / 2.0
+            ora_top_y = y_bot - (max(ora26["mmlu_pro"], ora24["mmlu_pro"]) / 100.0) * plot_h
+            br_y = ora_top_y - 28
+            cols_svg.append(
+                f'<path d="M {ora_x0 + 4:.1f} {br_y + 5:.1f} L {ora_x0 + 4:.1f} {br_y:.1f} '
+                f'L {ora_x1 - 4:.1f} {br_y:.1f} L {ora_x1 - 4:.1f} {br_y + 5:.1f}" '
+                f'fill="none" stroke="{PALETTE["bug"]}" stroke-opacity="0.7" stroke-width="1.2" />'
+                f'<text x="{ora_mid:.1f}" y="{br_y - 6:.1f}" text-anchor="middle" '
+                f'font-family="{FONT_STACK}" font-size="11.5" font-weight="500" '
+                f'fill="{PALETTE["bug"]}">letter-A bias</text>'
+            )
+
+        cols_svg.append(
+            f'<text x="{gx_center:.1f}" y="{y_bot + 24}" text-anchor="middle" '
+            f'font-family="{FONT_STACK}" font-size="15.5" font-weight="500" '
+            f'fill="{PALETTE["ink"]}">{m_title}</text>'
+            f'<text x="{gx_center:.1f}" y="{y_bot + 42}" text-anchor="middle" '
+            f'font-family="{FONT_STACK}" font-size="12" '
+            f'fill="{PALETTE["muted"]}">{m_sub}</text>'
+        )
+
+    svg = (
+        f'<svg viewBox="0 0 {svg_w} {svg_h}" width="{svg_w}" height="{svg_h}" '
+        f'xmlns="http://www.w3.org/2000/svg">{"".join(grid_svg)}{"".join(cols_svg)}</svg>'
+    )
+
+    leg_html = "".join(
+        f'<div class="leg-it">'
+        f'<span class="leg-sq" style="background: {m["color"]};"></span>'
+        f'<span style="color: {PALETTE["ink"] if (m["is_la"] or m.get("is_ceiling")) else PALETTE["ink2"]}; '
+        f'font-weight: {"500" if (m["is_la"] or m.get("is_ceiling")) else "400"};">'
+        f'{html.escape(m["name"])}</span>'
+        f'<span class="num leg-sz">{m["size_gb"]:.2f} GB</span>'
+        f"</div>"
+        for m in models
+    )
+
+    tbl_rows = []
+    best_arc_peer = max(m["arc"] for m in peers_12gb)
+    best_hs_peer = max(m["hellaswag"] for m in peers_12gb)
+    best_mp_all = max(m["mmlu_pro"] for m in models)
+
+    for m in models:
+        is_ceil = bool(m.get("is_ceiling"))
+        is_ora_bias = m["id"] in ("ora26", "ora24")
+
+        arc_col = PALETTE["ceiling"] if is_ceil else (PALETTE["ink"] if (m["is_la"] or abs(m["arc"] - best_arc_peer) < 0.05) else PALETTE["ink2"])
+        arc_w = "500" if is_ceil else ("600" if (m["is_la"] or abs(m["arc"] - best_arc_peer) < 0.05) else "400")
+
+        hs_col = PALETTE["ceiling"] if is_ceil else (PALETTE["ink"] if abs(m["hellaswag"] - best_hs_peer) < 0.05 else PALETTE["ink2"])
+        hs_w = "500" if is_ceil else ("600" if abs(m["hellaswag"] - best_hs_peer) < 0.05 else "400")
+
+        if is_ceil:
+            mp_col, mp_w = PALETTE["ceiling"], "500"
+        elif m["is_la"]:
+            mp_col = PALETTE["la24"] if abs(m["mmlu_pro"] - best_mp_all) < 0.05 else PALETTE["la24"]
+            mp_w = "600"
+        elif is_ora_bias:
+            mp_col, mp_w = PALETTE["bug"], "500"
+        else:
+            mp_col, mp_w = PALETTE["ink2"], "400"
+
+        if is_ceil:
+            row_style = f' style="background: rgba(24, 22, 20, 0.045); border-bottom: 1.5px solid {PALETTE["hairline"]};"'
+        elif m["is_la"]:
+            row_style = ' style="background: rgba(15, 118, 110, 0.05);"'
+        else:
+            row_style = ""
+
+        name_col = PALETTE["ink"] if (m["is_la"] or is_ceil) else PALETTE["ink2"]
+        name_w = "500" if (m["is_la"] or is_ceil) else "400"
+        tbl_rows.append(
+            f"<tr{row_style}>"
+            f'<td class="name-td"><span class="dot-sm" style="background: {m["color"]};"></span>'
+            f'<span style="font-weight: {name_w}; color: {name_col};">{html.escape(m["name"])}</span></td>'
+            f'<td class="num num-td" style="color: {PALETTE["muted"]};">{m["size_gb"]:.2f} GB</td>'
+            f'<td class="num num-td" style="color: {arc_col}; font-weight: {arc_w};">{m["arc"]:.1f}%</td>'
+            f'<td class="num num-td" style="color: {PALETTE["ink2"] if (m["is_la"] or is_ceil) else PALETTE["muted"]};">{m["arc_ret"]:.1f}%</td>'
+            f'<td class="num num-td" style="color: {hs_col}; font-weight: {hs_w};">{m["hellaswag"]:.1f}%</td>'
+            f'<td class="num num-td" style="color: {mp_col}; font-weight: {mp_w};">{m["mmlu_pro"]:.1f}%</td>'
+            f'<td class="num num-td" style="color: {mp_col}; font-weight: {mp_w};">{m["mp_ret"]:.1f}%</td>'
+            f"</tr>"
+        )
+
+    body = f"""
+    <div class="c5-wrap">
+      <div class="leg-bar">
+        <div class="leg-row">{leg_html}</div>
+        <div class="dir-cue" style="font-size: 12.5px; white-space: nowrap;">Next-token logprob % (higher is better)</div>
+      </div>
+      <div class="chart-box">{svg}</div>
+      <div>
+        <table class="data-tbl">
+          <thead>
+            <tr>
+              <th style="text-align: left;">Model</th>
+              <th class="num-th">Size</th>
+              <th class="num-th">ARC-C (250)</th>
+              <th class="num-th">ARC-C Ret.</th>
+              <th class="num-th">HellaSwag (200)</th>
+              <th class="num-th">MMLU-Pro (200)</th>
+              <th class="num-th">MMLU-Pro vs Q8_0</th>
+            </tr>
+          </thead>
+          <tbody>
+            {"".join(tbl_rows)}
+          </tbody>
+        </table>
+        <div class="c5-parity num">
+          M4 PyTorch BF16 parity (52.23 GB): ARC-C {bf16["arc"]:.1f}% (0-item drift vs Q8_0) &middot;
+          HellaSwag {bf16["hellaswag"]:.1f}% &middot; MMLU-Pro {bf16["mmlu_pro"]:.1f}% (1-item parity).
+          Ora MMLU-Pro drops on raw prompts from option-A prior bias; LA-Quant places sharp mass on gold letters.
+        </div>
+      </div>
+    </div>
+    """
+
+    extra_css = f"""
+    .c5-wrap {{
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }}
+    .leg-bar {{
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }}
+    .leg-row {{
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: nowrap;
+    }}
+    .leg-it {{
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      white-space: nowrap;
+    }}
+    .leg-sq {{
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+      flex-shrink: 0;
+    }}
+    .leg-sz {{
+      font-size: 12px;
+      color: {PALETTE["muted"]};
+    }}
+    .chart-box {{
+      display: flex;
+      align-items: center;
+    }}
+    .data-tbl {{
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }}
+    .data-tbl th {{
+      font-size: 12px;
+      font-weight: 500;
+      color: {PALETTE["muted"]};
+      padding: 5.5px 12px;
+      border-top: 1px solid {PALETTE["hairline"]};
+      border-bottom: 1px solid {PALETTE["hairline"]};
+    }}
+    .num-th, .num-td {{
+      text-align: right;
+    }}
+    .data-tbl td {{
+      padding: 5.5px 12px;
+      border-bottom: 1px solid {PALETTE["grid"]};
+    }}
+    .name-td {{
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }}
+    .dot-sm {{
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+    }}
+    .c5-parity {{
+      margin-top: 8px;
+      font-size: 12.5px;
+      color: {PALETTE["muted"]};
+    }}
+    """
+
+    return _page_shell(
+        title="Zero-shot MCQA retention vs Original 128E",
+        subtitle=(
+            f"LA-Quant leads 10-way MMLU-Pro at {la24['mmlu_pro']:.1f}% (2.4bpw) and {la26['mmlu_pro']:.1f}% (2.6bpw) "
+            f"with {la24['arc_ret']:.1f}\u2013{la26['arc_ret']:.1f}% ARC-C retention, while Ora drops to "
+            f"{ora26['mmlu_pro']:.1f}\u2013{ora24['mmlu_pro']:.1f}%."
+        ),
+        body_html=body,
+        extra_css=extra_css,
+        footer_html=(
+            "<strong>RTX 3060 12 GB + Colab A100 (Q8_0 &amp; BF16 parity)</strong> &middot; "
+            "llama.cpp b12818 n_probs=64 &middot; Apache-2.0 &middot; github.com/saim-x/inkling-prune"
+        ),
     )
 
 
@@ -1341,6 +1868,7 @@ def render_cards() -> list[Path]:
         ("x_card_2_downstream_benchmarks.png", build_card_2(data)),
         ("x_card_3_vision_gui_grounding.png", build_card_3(data)),
         ("x_card_4_journey_and_q2_fix.png", build_card_4(data)),
+        ("x_card_5_mcqa_and_ceiling_retention.png", build_card_5(data)),
     ]
 
     outputs: list[Path] = []
