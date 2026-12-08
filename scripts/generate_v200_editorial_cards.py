@@ -1071,7 +1071,7 @@ def build_card_2(data: dict[str, Any]) -> str:
         title="Downstream coding, math, and tool benchmarks vs 128E ceiling",
         subtitle=(
             f"LA-Quant 2.4bpw (7.74 GB) retains {la24['mean_ret']:.1f}% of the 27.82 GB Q8_0 ceiling across 4 suites. "
-            f"LA-Quant 2.6bpw leads 12 GB peers on MBPP at {la26['mbpp']:.1f}% ({la26['mean_ret']:.1f}% mean retention)."
+            f"LA-Quant 2.6bpw leads 12 GB peers on MBPP ({la26['mbpp']:.1f}%)."
         ),
         body_html=body,
         extra_css=extra_css,
@@ -1687,7 +1687,6 @@ def build_card_5(data: dict[str, Any]) -> str:
     tbl_rows = []
     best_arc_peer = max(m["arc"] for m in peers_12gb)
     best_hs_peer = max(m["hellaswag"] for m in peers_12gb)
-    best_mp_all = max(m["mmlu_pro"] for m in models)
 
     for m in models:
         is_ceil = bool(m.get("is_ceiling"))
@@ -1702,8 +1701,7 @@ def build_card_5(data: dict[str, Any]) -> str:
         if is_ceil:
             mp_col, mp_w = PALETTE["ceiling"], "500"
         elif m["is_la"]:
-            mp_col = PALETTE["la24"] if abs(m["mmlu_pro"] - best_mp_all) < 0.05 else PALETTE["la24"]
-            mp_w = "600"
+            mp_col, mp_w = PALETTE["la24"], "600"
         elif is_ora_bias:
             mp_col, mp_w = PALETTE["bug"], "500"
         else:
