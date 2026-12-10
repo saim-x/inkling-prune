@@ -109,9 +109,10 @@
   {\large\bfseries\color{AccentSlate} Muhammad Saim (\texttt{@saimcodes})}\\[0.25em]
   {\small\color{AccentMuted}
     Independent AI Systems Researcher \quad$\cdot$\quad
-    ORCID: \href{https://orcid.org/0009-0002-0077-6012}{\texttt{0009-0002-0077-6012}} \quad$\cdot$\quad
+    ORCID: \href{https://orcid.org/0009-0002-0077-6012}{\texttt{0009-0002-0077-6012}}\\[0.15em]
     \href{mailto:x_aci@hotmail.com}{\texttt{x\_aci@hotmail.com}} \quad$\cdot$\quad
-    \href{https://x.com/saimcodes}{\texttt{https://x.com/saimcodes}}}
+    \href{https://x.com/saimcodes}{\texttt{https://x.com/saimcodes}} \quad$\cdot$\quad
+    Preprint (December 2026)}
 \end{center}
 
 \vspace{0.4em}
@@ -366,7 +367,7 @@ A fundamental question for consumer 12\,GB MoE deployment is whether \emph{prune
 \begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
   \item \textbf{Immediate 25\%-Sparsity Knowledge Cliff:} Sweeping \texttt{128E$\to$96E$\to$80E$\to$64E} (unhealed Tier-0) reveals that broad science reasoning (\texttt{ARC-Challenge}, $n=250$) stays nearly flat through 37.5\% sparsity ($95.2\% \to 93.6\% \to 92.0\%$), whereas 10-way factual recall (\texttt{MMLU-Pro}, $n=200$) collapses immediately at just 25\% post-training sparsity ($36.5\% \to 15.0\%$ at 96E; $11.5\%$ at 80E). Because upstream \texttt{Inkling-2-Mini} was already mid-training-pruned $67\%$ from 384 to 128 experts, redundant long-tail knowledge experts have already been squeezed out; removing another 25\% (total 75\% sparsity from 384E) immediately deletes irreplaceable knowledge specialists.
   \item \textbf{Domain Specialization Triples Direct Coding at 50\% Sparsity (\texttt{LA-REAP-64E-Coder}):} Re-calibrating \lareap{} on 600 13-gram-decontaminated code/tool/math/UI sequences ($201{,}379$ tokens; 60\% code, 20\% tool-calling, 10\% math, 10\% UI) with 80-step zero-overfit router/cross-pass KL healing ($163{,}840$ tokens; \texttt{CodeKLD} $0.2147 \to 0.1879$, $-12.5\%$) more than triples direct HumanEval-164 pass@1 at the exact same 7.74\,GB \texttt{IQ4\_XS} footprint: \textbf{18.9\%} (\texttt{64E-General}) $\to$ \textbf{61.6\%} (\texttt{64E-Coder}, $+42.7$\,pts / $3.26\times$), achieving 100\% grammar-constrained JSON tool adherence, 5/5 Playwright Set-of-Marks grounding at 2.89\,s/step, and 54.0\,tok/s mean / 61.9\,tok/s code-editing \textsc{DSpark} throughput in 11.20\,GiB VRAM.
-  \item \textbf{Root-Causing the \texttt{llama-server b12818} \texttt{Thinking effort level} Bug:} Scaling from $n=50$ to full HumanEval-164 and MBPP-100 exposed a silent server bug in \texttt{llama-server b12818}: `/v1/chat/completions` ignores \texttt{chat\_template\_kwargs} and \texttt{reasoning\_effort}, defaulting to \texttt{Thinking effort level: 0.9}. Pairing this with \texttt{--reasoning-budget 0} triggers an infinite empty \texttt{<|content\_thinking|><|end\_message|>} loop that artificially depressed unpruned \texttt{UD-IQ2\_XXS} to 44.0\% in early $n=50$ probes. Switching all benchmarks to `/completion` with \texttt{Inkling-2-Mini}'s native \texttt{chat\_template.jinja} tokens (\texttt{Thinking effort level: 0} / \texttt{0.2}) eliminated empty loops completely and revealed the true boundary condition: unpruned 128E 2-bit \texttt{UD-IQ2\_XXS} (8.49\,GB) scores \textbf{88.4\%} HumanEval-164, \textbf{82.0\%} MBPP-100, \textbf{94.4\%} ARC-C, \textbf{33.5\%} MMLU-Pro, and \textbf{5/5} raw-pixel \texttt{coords}, decisively beating 50\%-pruned 4-bit on raw accuracy.
+  \item \textbf{Root-Causing the \texttt{llama-server b12818} \texttt{Thinking effort level} Bug:} Scaling from $n=50$ to full HumanEval-164~\citep{chen2021humaneval} and MBPP-100~\citep{austin2021mbpp} exposed a silent server bug in \texttt{llama-server b12818}: \texttt{/v1/chat/completions} ignores \texttt{chat\_template\_kwargs} and \texttt{reasoning\_effort}, defaulting to \texttt{Thinking effort level: 0.9}. Pairing this with \texttt{-{}-reasoning-budget 0} triggers an infinite empty \texttt{<|content\_thinking|><|end\_message|>} loop that artificially depressed unpruned \texttt{UD-IQ2\_XXS} to 44.0\% in early $n=50$ probes. Switching all benchmarks to \texttt{/completion} with \texttt{Inkling-2-Mini}'s native \texttt{chat\_template.jinja} tokens (\texttt{Thinking effort level: 0} / \texttt{0.2}) eliminated empty loops completely and revealed the true boundary condition: unpruned 128E 2-bit \texttt{UD-IQ2\_XXS} (8.49\,GB) scores \textbf{88.4\%} HumanEval-164, \textbf{82.0\%} MBPP-100, \textbf{94.4\%} ARC-C~\citep{clark2018arc}, \textbf{33.5\%} MMLU-Pro~\citep{wang2024mmlupro}, and \textbf{5/5} raw-pixel \texttt{coords}, decisively beating 50\%-pruned 4-bit on raw accuracy.
 \end{enumerate}
 
 \begin{table}[t]
@@ -470,7 +471,7 @@ where $\mathcal{M}_i = \{\texttt{IQ1\_S}, \texttt{IQ1\_M}, \texttt{IQ2\_XXS}, \t
 \State For each tensor $i \in \{1\dots 48\}$, prune dominated options $(b_{i,m}, c_{i,m})$ keeping only strictly decreasing cost vs.\ size
 \State Compute residual capacity $R = B_{\max} - B_{\mathrm{fix}} - \sum_i b_{i,0}$ and GCD/ceiling capacity unit $u$ ($\le 65{,}536$ DP states)
 \State Solve exact DP table $\mathrm{DP}[w] = \min$ weighted error for residual units $\le w$; backtrack optimal assignment $m^*(i)$
-\State Verify exact byte feasibility ($B_{\mathrm{fix}} + \sum_i b_{i,m^*(i)} \le B_{\max}$) and 1-to-1 anchored \texttt{--tensor-type} regex rules (pinning 32 \texttt{BF16} attention controls)
+\State Verify exact byte feasibility ($B_{\mathrm{fix}} + \sum_i b_{i,m^*(i)} \le B_{\max}$) and 1-to-1 anchored \texttt{-{}-tensor-type} regex rules (pinning 32 \texttt{BF16} attention controls)
 \State Invoke mainline \texttt{llama-quantize b12818} with regularized imatrix and generated rules
 \State Patch every \texttt{Q2\_0} tensor in-place using Algorithm~\ref{alg:q20} (\texttt{upgrade\_q2\_0\_tensors\_in\_gguf}), asserting $\cos \ge 0.88$
 \end{algorithmic}
@@ -479,7 +480,7 @@ where $\mathcal{M}_i = \{\texttt{IQ1\_S}, \texttt{IQ1\_M}, \texttt{IQ2\_XXS}, \t
 \subsection{Bit-Exact Differentiable GGML Engine and $L_2$-Anchored Block-Scale Distillation}
 \label{sec:distill}
 
-Even after optimal mixed-precision allocation, block quantization introduces compounding cross-pass scale drift across 48 logical layers. Fine-tuning integer codes is discrete and slow, whereas super-block floating-point scales ($d$, dual-scale $d_{\min}$ on \texttt{Q2\_K/Q4\_K/Q5\_K}, and FP32 outer \texttt{.scale} tensors on \texttt{L0--L19}) are continuous and directly editable in-place inside standard `.gguf` binaries without altering file size, kernel dispatch, or runtime compatibility.
+Even after optimal mixed-precision allocation, block quantization introduces compounding cross-pass scale drift across 48 logical layers. Fine-tuning integer codes is discrete and slow, whereas super-block floating-point scales ($d$, dual-scale $d_{\min}$ on \texttt{Q2\_K/Q4\_K/Q5\_K}, and FP32 outer \texttt{.scale} tensors on \texttt{L0--L19}) are continuous and directly editable in-place inside standard \texttt{.gguf} binaries without altering file size, kernel dispatch, or runtime compatibility.
 
 \paragraph{Bit-Exact Differentiable GGML Dequantizer (17 Formats, 40.7$\times$ Triton Speedup).} In \path{src/inkling_prune/quant/gguf_blocks.py}, we implement pure-PyTorch differentiable dequantization and binary offset patching for \textbf{17 GGML quantization formats}: \texttt{Q8\_0}, \texttt{Q2\_K}--\texttt{Q6\_K}, \texttt{IQ1\_S}, \texttt{IQ1\_M}, \texttt{IQ2\_XXS}, \texttt{IQ2\_XS}, \texttt{IQ2\_S}, \texttt{IQ3\_XXS}, \texttt{IQ3\_S}, \texttt{IQ4\_NL}, \texttt{IQ4\_XS}, \texttt{NVFP4}, and \texttt{Q2\_0}. Every format is unit-tested against compiled \texttt{ggml-base.dll} (\texttt{llama.cpp b12818}) to \textbf{$0.000 \times 10^0$ maximum absolute difference}. Pre-warming CUDA lookup tables (\texttt{IQ1/IQ2/IQ3} grids) and fusing unpacking kernels via \path{@torch.compile(dynamic=True)} cuts full 48-layer forward dequantization latency from $15.17\text{\,s} \to \mathbf{0.44\text{\,s}}$ (\textbf{40.7$\times$} speedup), enabling end-to-end 26.4B block-scale distillation in under 40 minutes on a single A100-40GB (peak 24.9--26.7\,GiB VRAM with gradient checkpointing).
 
@@ -494,7 +495,7 @@ Even after optimal mixed-precision allocation, block quantization introduces com
   \;+\;
   \lambda_{\mathrm{anc}} \cdot \frac{1}{|\mathcal{T}|}\sum_{\theta \in \mathcal{T}} \mathrm{mean}\!\bigl((\theta - \mathbf{1})^2\bigr),
 \end{equation}
-with $\lambda_{\mathrm{anc}} = 10^{-2}$ (\texttt{--scale-anchor-wd 1e-2}), cosine learning rate ($\mathrm{lr}=1.5\times 10^{-3}$), gradient clipping $1.0$, safety clamping $m_d \in [-4, 4]$ ($[0, 4]$ for unsigned \texttt{NVFP4} scales), and validation early stopping (selecting step~15 for both \texttt{2.6bpw} and \texttt{2.4bpw}). Finally, Algorithm~\ref{alg:distill} writes the optimized FP16/FP32 scales back to their exact byte offsets in the target `.gguf` and strictly re-evaluates the \emph{reloaded disk binary} (capturing exact FP16 rounding) before passing greedy \texttt{llama-cli} sanity checks.
+with $\lambda_{\mathrm{anc}} = 10^{-2}$ (\texttt{-{}-scale-anchor-wd 1e-2}), cosine learning rate ($\mathrm{lr}=1.5\times 10^{-3}$), gradient clipping $1.0$, safety clamping $m_d \in [-4, 4]$ ($[0, 4]$ for unsigned \texttt{NVFP4} scales), and validation early stopping (selecting step~15 for both \texttt{2.6bpw} and \texttt{2.4bpw}). Finally, Algorithm~\ref{alg:distill} writes the optimized FP16/FP32 scales back to their exact byte offsets in the target \texttt{.gguf} and strictly re-evaluates the \emph{reloaded disk binary} (capturing exact FP16 rounding) before passing greedy \texttt{llama-cli} sanity checks.
 
 \begin{algorithm}[t]
 \caption{$L_2$-Anchored Differentiable GGUF Block-Scale Forward-KL Distillation}
@@ -526,13 +527,13 @@ with $\lambda_{\mathrm{anc}} = 10^{-2}$ (\texttt{--scale-anchor-wd 1e-2}), cosin
 
 \subsection{Experimental Protocol, Decontamination, and Hardware Setup}
 
-\paragraph{Strict 13-Gram Decontamination Gate.} Every calibration and distillation corpus (\lareap{} Wave~1 240-seq, \texttt{64E-Coder} 600-seq, 618-chunk \texttt{imatrix\_rich\_v200.gguf}, and the 210-seq / $120\text{K}$-token Phase~3 distillation cache) passed an automated 13-gram exact-match and normalized-substring filter indexing $1{,}319$ GSM8K, $164$ HumanEval, $257$ MBPP-sanitized, $1{,}172$ ARC-Challenge, $12{,}032$ MMLU-Pro, and all 5 Playwright UI prompts ($14{,}949$ items total; \textbf{0 leaked samples}).
+\paragraph{Strict 13-Gram Decontamination Gate.} Every calibration and distillation corpus (\lareap{} Wave~1 240-seq, \texttt{64E-Coder} 600-seq, 618-chunk \texttt{imatrix\_rich\_v200.gguf}, and the 210-seq / $120\text{K}$-token Phase~3 distillation cache) passed an automated 13-gram exact-match and normalized-substring filter indexing $1{,}319$ GSM8K~\citep{cobbe2021gsm8k}, $164$ HumanEval~\citep{chen2021humaneval}, $257$ MBPP-sanitized~\citep{austin2021mbpp}, $1{,}172$ ARC-Challenge~\citep{clark2018arc}, $12{,}032$ MMLU-Pro~\citep{wang2024mmlupro}, and all 5 Playwright UI prompts ($14{,}949$ items total; \textbf{0 leaked samples}).
 
 \paragraph{Hardware \& Exact Parity Flags.} All consumer deployment benchmarks were executed on an \textbf{NVIDIA GeForce RTX~3060 12\,GB} (12,288\,MiB VRAM, Windows 11 with live DWM compositor overhead) paired with an Intel Core i5-10400 and \textbf{15.8\,GB host RAM}, running pinned \texttt{ggml-org/llama.cpp b12818} (\texttt{8e23278c7c}) with identical serving flags across all models:
 \begin{center}
-\texttt{-ngl 99 -np 1 -lm none -fa on -ctk q8\_0 -ctv q8\_0 --cache-ram 0 --jinja}
+\texttt{-ngl 99 -np 1 -lm none -fa on -ctk q8\_0 -ctv q8\_0 -{}-cache-ram 0 -{}-jinja}
 \end{center}
-together with \path{mmproj-F16.gguf} (0.639\,GB) and \path{dspark-Inkling-2-Mini-Q8_0.gguf} (0.504\,GB; \path{--spec-type draft-dspark -ngld 99}). Telemetry is sampled every 100\,ms via \texttt{pynvml} (peak GPU VRAM) and \texttt{psutil} (peak process private RSS). To anchor downstream retention against the true uncompressed capability ceiling, we evaluated the official near-lossless unpruned 128E \path{ggml-org/Inkling-2-Mini-Q8_0.gguf} (27.82\,GB, SHA-256 verified, WikiText-2 KLD $0.0030$ vs.\ BF16) on Colab A100-40GB using the exact same \texttt{b12818} native \texttt{/completion} harness.
+together with \path{mmproj-F16.gguf} (0.639\,GB) and \path{dspark-Inkling-2-Mini-Q8_0.gguf} (0.504\,GB; \texttt{-{}-spec-type draft-dspark -ngld 99}). Telemetry is sampled every 100\,ms via \texttt{pynvml} (peak GPU VRAM) and \texttt{psutil} (peak process private RSS). To anchor downstream retention against the true uncompressed capability ceiling, we evaluated the official near-lossless unpruned 128E \path{ggml-org/Inkling-2-Mini-Q8_0.gguf} (27.82\,GB, SHA-256 verified, WikiText-2 KLD $0.0030$ vs.\ BF16) on Colab A100-40GB using the exact same \texttt{b12818} native \texttt{/completion} harness.
 
 \subsection{Disk-Verified 92-Item Held-Out KLD Audit and Paired Vision UI Wins}
 
@@ -650,14 +651,14 @@ Key systems and capability highlights on RTX~3060 12\,GB + 16\,GB RAM:
 \begin{itemize}[leftmargin=1.4em,itemsep=2pt]
   \item \textbf{\texttt{LA-Quant-2.4bpw} (7.74\,GB, $3.60\times$ smaller than \texttt{Q8\_0} / $6.75\times$ smaller than BF16):} Retains \textbf{98.0\%} mean 4-suite capability (95.9\% HumanEval-164, 94.3\% MBPP-100, 100.0\% Tool-100, 101.8\% GSM8K-60), surpassing Ora \texttt{2.6bpw} (97.1\% at 8.45\,GB) while setting the overall consumer 12\,GB \textsc{DSpark} $n=2$ speed record at \textbf{61.76\,tok/s} mean (\textbf{62.2\%} draft acceptance; \textbf{72.60\,tok/s} code editing at \textbf{81.9\%} acceptance; \textbf{64.65\,tok/s} JSON agent at 66.2\% acceptance) in \textbf{11,172\,MiB} peak VRAM---\textbf{+22.5\% faster} and \textbf{811\,MiB leaner} than Unsloth \texttt{UD-IQ2\_XXS} (50.4\,tok/s, 11,983\,MiB) and \textbf{+10.9\% faster} than Ora \texttt{2.4bpw} (55.7\,tok/s). Even at \textbf{64K context}, it stays at \textbf{10,396\,MiB} VRAM (36.1\,tok/s) and leads all peers on Playwright $1280\times 800$ Set-of-Marks grounding (\textbf{5/5 @ 2.62\,s/step}) plus \textbf{5/5 @ 4.95\,s/step} raw-pixel \texttt{coords}.
   \item \textbf{\texttt{LA-Quant-2.6bpw} (8.44\,GB):} Retains \textbf{96.9\%} mean 4-suite capability, sets the \textbf{\#1 12\,GB peer MBPP-100 score (83.0\%, 95.4\% retention)}, achieves the \textbf{\#1 fastest raw-pixel \texttt{coords} grounding (5/5 @ 4.78\,s/step)}, and delivers \textbf{55.23\,tok/s} \textsc{DSpark} $n=2$ (+9.6\% faster than Unsloth, +7.0\% faster than Ora \texttt{2.6bpw}, with 146--194\,MiB lower VRAM).
-  \item \textbf{Zero Host-RAM Thrashing:} Passing \texttt{-lm none -np 1 --cache-ram 0} prevents Windows \texttt{mmap} RSS inflation ($\sim 9.7$\,GB without it), holding process private RSS to \textbf{1.28--1.61\,GB} during full 16K multimodal + \textsc{DSpark} serving and $\le 2.73$\,GB at 64K context.
+  \item \textbf{Zero Host-RAM Thrashing:} Passing \texttt{-lm none -np 1 -{}-cache-ram 0} prevents Windows \texttt{mmap} RSS inflation ($\sim 9.7$\,GB without it), holding process private RSS to \textbf{1.28--1.61\,GB} during full 16K multimodal + \textsc{DSpark} serving and $\le 2.73$\,GB at 64K context.
   \item \textbf{Why \laquant{} Unlocks Higher \textsc{DSpark} Acceptance:} Because \textsc{DSpark} was trained against the unpruned 128E target distribution, keeping all 128 experts intact and aligning next-token logits via Phase~3 forward-KL distillation raises mean draft acceptance to \textbf{62.2\%} (\texttt{2.4bpw}) and \textbf{52.8\%} (\texttt{2.6bpw}) versus 48.2\% on Unsloth \texttt{UD-IQ2\_XXS} and 48.1\% on Ora \texttt{2.6bpw}, directly compounding into wall-clock speedups.
 \end{itemize}
 
 \subsection{Zero-Shot MCQA Retention Audit and Harness Parity Proof}
 \label{sec:mcqa}
 
-Table~\ref{tab:mcqa} and Figure~\ref{fig:mcqa_swap}(a) report zero-shot next-token logprob (\texttt{n\_probs=64}) evaluation across \texttt{ARC-Challenge} ($n=250$), \texttt{HellaSwag} ($n=200$), and 10-way \texttt{MMLU-Pro} ($n=200$).
+Table~\ref{tab:mcqa} and Figure~\ref{fig:mcqa_swap}(a) report zero-shot next-token logprob (\texttt{n\_probs=64}) evaluation across \texttt{ARC-Challenge} ($n=250$)~\citep{clark2018arc}, \texttt{HellaSwag} ($n=200$)~\citep{zellers2019hellaswag}, and 10-way \texttt{MMLU-Pro} ($n=200$)~\citep{wang2024mmlupro}.
 
 \begin{table}[t]
 \centering
