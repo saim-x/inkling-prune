@@ -7,7 +7,7 @@
   "creators": [
     {
       "name": "Saim, Muhammad",
-      "affiliation": "Independent AI Systems Researcher (@saimcodes)",
+      "affiliation": "National University of Computer and Emerging Sciences",
       "orcid": "0009-0002-0077-6012"
     }
   ],
@@ -28,6 +28,11 @@
     "saimcodes"
   ],
   "related_identifiers": [
+    {
+      "identifier": "10.5281/zenodo.25058774",
+      "relation": "isDocumentedBy",
+      "scheme": "doi"
+    },
     {
       "identifier": "https://github.com/saim-x/inkling-prune",
       "relation": "isSupplementTo",
