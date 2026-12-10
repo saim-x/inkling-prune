@@ -493,13 +493,13 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
                 return float(np.mean(list(wl.values()))), vram, wl
         raise KeyError(label)
 
-    la24_spd, _, la24_wl = _dspark_mean(la["la_quant_2.4bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
+    la24_spd, la24_vram, la24_wl = _dspark_mean(la["la_quant_2.4bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
     _, _, la24_nodraft = _dspark_mean(la["la_quant_2.4bpw"]["server_eval"]["dspark_runs"], "no_draft")
-    la26_spd, _, la26_wl = _dspark_mean(la["la_quant_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
-    o26_spd, _, o26_wl = _dspark_mean(ora["ora_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
+    la26_spd, la26_vram, la26_wl = _dspark_mean(la["la_quant_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
+    o26_spd, o26_vram, o26_wl = _dspark_mean(ora["ora_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
     _, _, o24_wl = _dspark_mean(ora["ora_2.4bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
-    u_spd, _, _ = _dspark_mean(u_rtx["server"]["dspark_runs"], "draft_max_2")
-    c_spd, _, _ = _dspark_mean(c_rtx["server_eval"]["dspark_runs"], "draft_max_2")
+    u_spd, u_vram, _ = _dspark_mean(u_rtx["server"]["dspark_runs"], "draft_max_2")
+    c_spd, c_vram, _ = _dspark_mean(c_rtx["server_eval"]["dspark_runs"], "draft_max_2")
 
     la24_c = la["la_quant_2.4bpw"]["coding_and_tool"]
     la26_c = la["la_quant_2.6bpw"]["coding_and_tool"]
@@ -509,7 +509,7 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
 
     pts = [
         (
-            "LA-Quant 2.4bpw (7.74 GB)\n61.8 tok/s · 98.0% · 11.17 GiB",
+            f"LA-Quant 2.4bpw (7.74 GB)\n{la24_spd:.1f} tok/s · 98.0% · {la24_vram / 1024:.2f} GiB",
             la24_spd,
             _mean_ret(
                 la24_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -523,7 +523,7 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             (-4, -36, "right"),
         ),
         (
-            "LA-Quant 2.6bpw (8.44 GB)\n55.2 tok/s · 96.9% · 11.84 GiB",
+            f"LA-Quant 2.6bpw (8.44 GB)\n{la26_spd:.1f} tok/s · 96.9% · {la26_vram / 1024:.2f} GiB",
             la26_spd,
             _mean_ret(
                 la26_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -537,7 +537,7 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             (8, -62, "left"),
         ),
         (
-            "Ora 2.6bpw (8.45 GB)\n51.6 tok/s · 97.1% · 12.03 GiB",
+            f"Ora 2.6bpw (8.45 GB)\n{o26_spd:.1f} tok/s · 97.1% · {o26_vram / 1024:.2f} GiB",
             o26_spd,
             _mean_ret(
                 o26_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -551,7 +551,7 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             (-10, -40, "left"),
         ),
         (
-            "Unsloth UD-IQ2_XXS (8.49 GB)\n50.4 tok/s · 98.8% · 11.98 GiB",
+            f"Unsloth UD-IQ2_XXS (8.49 GB)\n{u_spd:.1f} tok/s · 98.8% · {u_vram / 1024:.2f} GiB",
             u_spd,
             _mean_ret(
                 u_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -565,7 +565,7 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             (8, 8, "left"),
         ),
         (
-            "v1.1 LA-REAP-64E-Coder (7.74 GB)\n54.0 tok/s · 56.1% · 11.20 GiB",
+            f"v1.1 LA-REAP-64E-Coder (7.74 GB)\n{c_spd:.1f} tok/s · 56.1% · {c_vram / 1024:.2f} GiB",
             c_spd,
             _mean_ret(
                 c_c["humaneval_164_direct_effort0"]["pass_at_1"],
