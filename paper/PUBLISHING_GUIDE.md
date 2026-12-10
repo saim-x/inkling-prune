@@ -1,0 +1,113 @@
+# Publishing & Career-Indexing Playbook: Zenodo DOI → arXiv → Hugging Face Papers
+
+This guide takes the verified artifacts in `paper/` from local build to globally indexed, citable scholarly publication locking **`Method (LA-REAP / LA-Quant) → Paper → Muhammad Saim → @saimcodes → ORCID (0009-0002-0077-6012)`** across Zenodo, ORCID, OpenAlex, Semantic Scholar, Google Scholar, arXiv, and Hugging Face Papers.
+
+---
+
+## Ready-to-Upload Artifacts (Already Verified)
+
+| Artifact | Path | Verification |
+|---|---|---|
+| **Preprint PDF (18 pages, embedded metadata)** | `paper/saim2026_loop_aware_moe_compression.pdf` | `pdflatex + bibtex`: `0` errors, `0` overfull boxes, all 18 pages visually audited |
+| **arXiv AutoTeX Bundle (243.6 KB)** | `paper/arxiv_submission.tar.gz` | Contains `main.tex`, `main.bbl`, `references.bib`, `figures/*.pdf`; clean `pdflatex` smoke-test passed |
+| **Zenodo Software Metadata** | `.zenodo.json` | Validated JSON with ORCID `0009-0002-0077-6012` & all GitHub/HF links |
+| **Citation Metadata** | `CITATION.cff` | Upgraded to `v2.0.0` with ORCID & `preferred-citation` paper block |
+
+---
+
+## Step 1 — Mint Your Free Instant DOI on Zenodo (5 Minutes)
+
+1. Go to **https://zenodo.org** and sign in with **ORCID** (`0009-0002-0077-6012`) or GitHub (`saim-x`).
+   - In **ORCID → Trusted Parties**, enable **DataCite** auto-update so Zenodo DOIs sync to your ORCID profile automatically.
+2. Click **New Upload** and upload **`paper/saim2026_loop_aware_moe_compression.pdf`**.
+3. Fill in the exact fields below:
+   - **DOI:** Select **"No, I need one"** (Zenodo reserves an instant free DOI `10.5281/zenodo.XXXXXXX`).
+   - **Resource type:** `Publication` → **`Preprint`** *(critical: Google Scholar, OpenAlex, and Semantic Scholar index Preprint PDFs directly!).*
+   - **Title:**
+     `Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation`
+   - **Publication date:** `2026-12-10` (or today's upload date).
+   - **Creators:**
+     - Family name: `Saim` · Given name: `Muhammad`
+     - ORCID: `0009-0002-0077-6012`
+     - Affiliation: `Independent AI Systems Researcher (@saimcodes)`
+   - **Description (Abstract):** Copy the exact abstract from Page 1 of `paper/saim2026_loop_aware_moe_compression.pdf`, and append a single footer line:
+     > *Code: https://github.com/saim-x/inkling-prune · Models: https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF · Author: Muhammad Saim (@saimcodes, https://x.com/saimcodes, ORCID: 0009-0002-0077-6012).*
+   - **License:** `Creative Commons Attribution 4.0 International (CC-BY-4.0)` *(best practice for papers; code remains Apache-2.0)*.
+   - **Keywords:** `Mixture-of-Experts`, `Looped Transformers`, `Expert Pruning`, `LA-REAP`, `LA-Quant`, `Differentiable GGUF Block-Scale Distillation`, `Mixed-Precision Quantization`, `Speculative Decoding`, `Consumer GPU Inference`, `Inkling-2-Mini`, `saimcodes`.
+   - **Related works (URLs):**
+     - `isSupplementedBy` → `https://github.com/saim-x/inkling-prune` (`Software`)
+     - `isSupplementedBy` → `https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF` (`Model`)
+     - `isSupplementedBy` → `https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder` (`Model`)
+     - `isSupplementedBy` → `https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E` (`Model`)
+4. Click **Publish**. Copy your newly minted DOI (e.g., `10.5281/zenodo.12345678`).
+5. *(Optional bonus)* Under **Zenodo → GitHub**, flip **`saim-x/inkling-prune`** ON so future GitHub releases automatically mint a linked Software DOI using `.zenodo.json`.
+
+---
+
+## Step 2 — Lock the Zenodo DOI Across GitHub & Hugging Face (3 Minutes)
+
+Immediately after minting the Zenodo DOI `10.5281/zenodo.XXXXXXX`:
+
+1. Replace the placeholder DOI in **`CITATION.cff`** (`doi:` field under `preferred-citation`) and **`README.md`** (the Zenodo DOI badge and BibTeX block), then commit and push.
+2. Add a **"Paper & Citation"** block at the top of your Hugging Face Model Cards:
+   - `saimcodes/Inkling-2-Mini-LA-Quant-GGUF`
+   - `saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder` & `-GGUF`
+   - `saimcodes/Inkling-2-Mini-LA-REAP-64E` & `-GGUF`
+   Link directly to `https://doi.org/10.5281/zenodo.XXXXXXX` and `https://github.com/saim-x/inkling-prune`.
+
+---
+
+## Step 3 — arXiv Endorsement, Submission & Hugging Face Papers
+
+### 3.1 arXiv Categories & Bundle
+- **Primary Category:** `cs.LG` (Machine Learning)
+- **Cross-List Categories:** `cs.CL` (Computation and Language), `cs.DC` (Distributed, Parallel, and Cluster Computing)
+- **Upload File:** `paper/arxiv_submission.tar.gz` *(already verified to compile cleanly with `pdflatex` + prebuilt `main.bbl`)*
+
+### 3.2 High-Signal Endorsement Email Template
+*(Send to 1–2 researchers whose work you directly extend—e.g., an author of REAP `arXiv:2510.13999` or an ML systems researcher in `cs.LG`—after your Zenodo DOI PDF is live so they can verify the quality in 15 seconds.)*
+
+> **Subject:** arXiv `cs.LG` Endorsement Request — Extending REAP & Differentiable GGUF Distillation to Looped MoEs
+>
+> Hi Dr. [Last Name],
+>
+> I'm an independent AI systems researcher (`ORCID: 0009-0002-0077-6012`) who recently built directly on [REAP / your work on MoE compression] to study compression for weight-tied Looped Mixture-of-Experts (`Inkling-2-Mini`, 26.4B, 3× looped core).
+>
+> The preprint is already archived with a Zenodo DOI along with full Apache-2.0 code, unit tests, and raw telemetry logs:
+> - **Preprint PDF (Zenodo):** `https://doi.org/10.5281/zenodo.XXXXXXX`
+> - **Code & Reproduction Logs:** `https://github.com/saim-x/inkling-prune`
+>
+> Briefly, we uncover 16.4% Pass-0 vs. Pass-2 expert overlap at Loop Core exit `L17` and an 80× layer activation-energy span, propose pass-stratified expert pruning (`LA-REAP`, −29.2% KLD vs. pooled REAP), map the mid-training-pruned sparsity cliff, and introduce an open-source 17-format differentiable GGML engine with L2-anchored block-scale forward-KL distillation (`LA-Quant`, retaining 98.0% 4-suite capability at 7.74 GB with 61.8 tok/s DSpark on a consumer RTX 3060 12 GB).
+>
+> If you find the manuscript appropriate for `cs.LG`, would you be willing to endorse my submission using code `[ARXIV-ENDORSEMENT-CODE]`?
+>
+> Thank you very much for your time,  
+> **Muhammad Saim** (`@saimcodes`)  
+> `https://orcid.org/0009-0002-0077-6012` · `https://github.com/saim-x/inkling-prune`
+
+### 3.3 Linking on Hugging Face Papers (Instant Once arXiv ID Is Live)
+1. Visit `https://huggingface.co/papers/submit` and submit your arXiv ID (`XXXX.XXXXX`).
+2. Add `arxiv: XXXX.XXXXX` under `tags:` in the YAML frontmatter of all 5 Hugging Face model cards (`saimcodes/Inkling-2-Mini-LA-Quant-GGUF`, etc.) — Hugging Face automatically creates two-way **Paper ↔ Model** links and attributes the paper to `@saimcodes`.
+3. Update the Zenodo record (`New version`) to add `isIdenticalTo: arXiv:XXXX.XXXXX` in Related Works so OpenAlex / Semantic Scholar merge the Zenodo & arXiv citations into a single citation count.
+
+---
+
+## Step 4 — Scholarly Profile Sync & Launch Thread (`@saimcodes`)
+
+1. **Google Scholar & Semantic Scholar:**
+   - Ensure your Google Scholar profile links to your ORCID / homepage, and verify the Zenodo Preprint appears (usually within 3–14 days; you can also add it manually via `+ → Add article manually` with the Zenodo DOI URL immediately).
+   - Claim your **Semantic Scholar** author page via ORCID (`0009-0002-0077-6012`) once OpenAlex/DataCite indexes the Zenodo DOI (typically 24–72 hours).
+2. **Concise Technical Launch Post for `https://x.com/saimcodes`:**
+
+> I published the full technical paper on **Loop-Aware Compression for Looped MoEs (`LA-REAP` + `LA-Quant`)** — open-source methodology, proofs, forensics, and raw RTX 3060 12 GB telemetry.
+>
+> Key findings inside:
+> - **16.4% Pass-0 vs Pass-2 expert overlap** at Loop Core exit `L17` + **80× activation-energy climb** across the 3× loop
+> - **`LA-REAP`** cuts held-out KLD **−29.2%** vs pooled REAP & **−76.3%** Vision UI KLD — and maps the exact mid-training-pruned sparsity cliff
+> - Root-caused mainline `llama-quantize b12818`'s `Q2_0` unsigned-ternary bug (`cos 0.685 → 0.936`)
+> - Built a **17-format bit-exact differentiable GGML engine** (`0.000e+00` vs `ggml-base.dll`, `40.7×` Triton) for **L2-anchored block-scale KL distillation** over 272.5M scales
+> - **98.0% retention** of the 27.82 GB `Q8_0` ceiling at **7.74 GB**, **61.8 tok/s** mean (**72.6 tok/s** code-edit) DSpark, **11.17 GiB** VRAM, **5/5** Vision GUI on RTX 3060 12 GB
+>
+> Paper (Zenodo DOI): `https://doi.org/10.5281/zenodo.XXXXXXX`  
+> Code (Apache-2.0): `https://github.com/saim-x/inkling-prune`  
+> Weights: `https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF`
