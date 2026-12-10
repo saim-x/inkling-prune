@@ -139,7 +139,7 @@ def fig2_loop_specialization_and_energy() -> Path:
     ax1.set_ylim(0, 108)
     ax1.set_xlabel("Loop Core Physical Layer (3× Execution)")
     ax1.set_ylabel("Overlap / Scaled Cosine (%)")
-    ax1.set_title("(a) Loop Core Cross-Pass Expert Specialization", pad=26)
+    ax1.set_title("(a) Loop Core Cross-Pass Expert Specialization", pad=38)
     ax1.grid(axis="y")
     ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=6.9, frameon=True)
 
@@ -383,7 +383,7 @@ def fig4_laquant_allocation_and_distill() -> Path:
         ax.set_ylabel(ylabel)
         ax.grid(axis="y")
         if title:
-            ax.set_title(title, pad=28)
+            ax.set_title(title, pad=40)
 
     ax_gu.set_ylim(1.42, 2.78)
     ax_dn.set_ylim(1.9, 4.95)
@@ -703,7 +703,7 @@ def fig6_mcqa_and_swap_forensics() -> Path:
     ax1.set_xticklabels(["ARC-Challenge\n(n=250, BF16=95.2%)", "HellaSwag\n(n=200, BF16=64.0%)", "MMLU-Pro 10-way\n(n=200, BF16=36.5%)"])
     ax1.set_ylim(0, 138)
     ax1.set_ylabel("Retention vs Original 128E BF16 (%)")
-    ax1.set_title("(a) Zero-Shot MCQA Retention & Parity Audit", pad=30)
+    ax1.set_title("(a) Zero-Shot MCQA Retention & Parity Audit", pad=36)
     ax1.grid(axis="y")
     ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), fontsize=6.6, ncol=4, columnspacing=0.8, handletextpad=0.4)
 
