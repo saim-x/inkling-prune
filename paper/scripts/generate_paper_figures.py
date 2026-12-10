@@ -1,3 +1,4 @@
+# ruff: noqa: RUF001
 """Reproducible publication-grade vector PDF figure generator for the technical paper.
 
 Reads strictly from raw JSON artifacts in `results/` and writes publication-ready
