@@ -52,8 +52,8 @@ llama-server \
 
 | Release | Native NVFP4/MXFP8 Safetensors | GGUF + Vision + DSpark Suite | Focus |
 |---|---|---|---|
-| **`v2.0.0` `LA-Quant` (Recommended)** | *(Unpruned 128E upstream)* | [`saimcodes/Inkling-2-Mini-LA-Quant-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF) | **Best 12 GB accuracy + speed (`2.4bpw` `7.74 GB` & `2.6bpw` `8.44 GB`):** `61.8 tok/s` DSpark `n=2` (`11.2 GB` VRAM), `10.4 GB` @ 64K ctx, `85.4%` HumanEval, `82–83%` MBPP, `93.3%` GSM8K, `100%` Tool-100, `5/5` Playwright `som` & `coords` |
-| **Wave 2 Specialist (`v1.1.0`)** | [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder) | [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF) | Native `NVFP4/MXFP8` 64E code/tool specialist (`61.6%` vs `18.9%` HumanEval-164 over General 64E, `54.0 tok/s` mean / `61.9 tok/s` edit DSpark, `11.2 GB` VRAM) |
+| **`v2.0.0` `LA-Quant` (Recommended)** | *(Unpruned 128E upstream)* | [`saimcodes/Inkling-2-Mini-LA-Quant-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF) | **Best 12 GB accuracy + speed (`2.4bpw` `7.74 GB` & `2.6bpw` `8.44 GB`):** `61.8 tok/s` DSpark `n=2` (`10.91 GiB` VRAM), `10.15 GiB` @ 64K ctx, `85.4%` HumanEval, `82–83%` MBPP, `93.3%` GSM8K, `100%` Tool-100, `5/5` Playwright `som` & `coords` |
+| **Wave 2 Specialist (`v1.1.0`)** | [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder) | [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF) | Native `NVFP4/MXFP8` 64E code/tool specialist (`61.6%` vs `18.9%` HumanEval-164 over General 64E, `54.0 tok/s` mean / `61.9 tok/s` edit DSpark, `10.94 GiB` VRAM) |
 | **Wave 1 General (`v1.0.0`)** | [`saimcodes/Inkling-2-Mini-LA-REAP-64E`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E) | [`saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF) | Balanced general + vision + math 64E pruning baseline (`88.3%` GSM8K, `84.8%` ARC-C) |
 
 ## Key Scientific & Systems Progression (`v1.0.0` → `v1.1.0` → `v2.0.0`)
@@ -186,7 +186,7 @@ llama-server \
 
 | File (`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF`) | Quantization | Size (GB) | Greedy Sanity | Recommended Hardware |
 |---|---|---:|:---:|---|
-| `Inkling-2-Mini-LA-REAP-64E-Coder-IQ4_XS.gguf` | `IQ4_XS` | 7.74 GB | PASS | RTX 3060 12 GB Recommended (54.0 tok/s DSpark, 11.2 GB VRAM, 1.29 GB RSS, 64K ctx) |
+| `Inkling-2-Mini-LA-REAP-64E-Coder-IQ4_XS.gguf` | `IQ4_XS` | 7.74 GB | PASS | RTX 3060 12 GB Recommended (54.0 tok/s DSpark, 10.94 GiB VRAM, 1.29 GiB RSS, 64K ctx) |
 | `Inkling-2-Mini-LA-REAP-64E-Coder-LA-Q4_Mix.gguf` | `LA-Q4_Mix` | 8.86 GB | PASS | 12 GB Linux / 16 GB VRAM (Loop-Aware 4/5-bit core protection) |
 | `Inkling-2-Mini-LA-REAP-64E-Coder-Q4_K_M.gguf` | `Q4_K_M` | 9.31 GB | PASS | 12-16 GB VRAM (Uniform 4-bit K-quant) |
 | `Inkling-2-Mini-LA-REAP-64E-Coder-Q8_0.gguf` | `Q8_0` | 14.81 GB | PASS | 24 GB VRAM (8-bit quality reference) |
@@ -247,14 +247,14 @@ Building on our Wave 2 (`v1.1.0`) finding that unpruned 128E 2.4–2.6 bpw GGUFs
 | Model (`llama.cpp b12818`, native `/completion`) | Size | `4K` pp/tg | `64K` pp/tg (VRAM) | DSpark `n=2` (Accept, VRAM) | Playwright `1280x800` `som` / `coords` | HumanEval-164 (`eff=0`) | MBPP-100 (`eff=0`) | Tool-100 Unc. / Gram. | GSM8K-60 (`eff=0.2`) | 4-Suite Mean Ret. |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | **Original 128E Ceiling (`Q8_0`, A100)**\* | 27.82 GB | *(OOM 12 GB)* | *(OOM 12 GB)* | *(OOM 12 GB)* | — | **89.0%** *(100%)* | **87.0%** *(100%)* | **100% / 100%** | **91.7%** *(100%)* | **100.0%** |
-| Unsloth `UD-IQ2_XXS` | 8.49 GB | — | — | 50.4 tok/s (48.2%, 11983 MiB) | 5/5 (2.90s) / 5/5 (5.29s) | **88.4%** *(99.3%)* | 82.0% *(94.3%)* | 100% / 100% | **93.3%** *(101.8%)* | 98.8% |
+| Unsloth `UD-IQ2_XXS` | 8.49 GB | 944.2 / 49.1 | — | 50.4 tok/s (48.7%, 11983 MiB) | 5/5 (2.90s) / 5/5 (5.29s) | **88.4%** *(99.3%)* | 82.0% *(94.3%)* | 100% / 100% | **93.3%** *(101.8%)* | 98.8% |
 | Ora `2.6bpw` | 8.45 GB | 937.7 / 47.9 | 336.8 / 34.4 (11461 MiB) | 51.6 tok/s (48.1%, 12031 MiB) | 5/5 (2.70s) / 5/5 (4.96s) | 87.8% *(98.6%)* | 78.0% *(89.7%)* | 100% / 100% | 91.7% *(100.0%)* | 97.1% |
 | **`LA-Quant-2.6bpw` (`v2.0.0`)** | **8.44 GB** | 929.6 / 49.2 | 340.2 / 35.3 (11563 MiB) | 55.2 tok/s (52.8%, 11837 MiB) | 5/5 (2.73s) / **5/5 (4.78s)** | 85.4% *(95.9%)* | **83.0%** *(95.4%)* | **100% / 100%** | 88.3% *(96.4%)* | **96.9%** |
 | Ora `2.4bpw` | 7.76 GB | 997.7 / 49.8 | 342.2 / 35.4 (10454 MiB) | 55.7 tok/s (52.8%, 11238 MiB) | 5/5 (2.80s) / 5/5 (5.12s) | — | — | — | — | — |
 | **`LA-Quant-2.4bpw` (`v2.0.0`)** | **7.74 GB** | 957.5 / 50.9 | 343.2 / 36.1 (**10396 MiB**) | **61.8 tok/s** (**62.2%**, **11172 MiB**) | **5/5 (2.62s)** / 5/5 (4.95s) | 85.4% *(95.9%)* | 82.0% *(94.3%)* | **100% / 100%** | **93.3%** *(101.8%)* | **98.0%** |
-| `LA-REAP-64E-Coder IQ4_XS` (`v1.1.0`) | 7.74 GB | **1090.1 / 52.2** | **352.5 / 36.7** (10415 MiB) | 54.0 tok/s (56.5%, 11199 MiB) | 5/5 (2.89s) / 1/5 (15.58s) | 61.6% *(69.2%)* | 46.0% *(52.9%)* | 75% / 100% | 25.0% *(27.3%)* | 56.1% |
+| `LA-REAP-64E-Coder IQ4_XS` (`v1.1.0`) | 7.74 GB | **1090.1 / 52.2** | **352.5 / 36.7** (10415 MiB) | 54.0 tok/s (56.8%, 11199 MiB) | 5/5 (2.89s) / 1/5 (15.58s) | 61.6% *(69.2%)* | 46.0% *(52.9%)* | 75% / 100% | 25.0% *(27.3%)* | 56.1% |
 
-*\*Official near-lossless unpruned 128E `ggml-org/Inkling-2-Mini-GGUF@0bdc580634` (`Inkling-2-Mini-Q8_0.gguf`, `27.820 GB`, wikitext-2 KLD `0.0030` vs BF16, SHA-256 verified) evaluated on Colab `A100-SXM4-40GB` using the identical `llama.cpp b12818` native `/completion` harness (`Thinking effort level: 0` / `0.2`). Retention percentages in parentheses are computed directly against this `Q8_0` ceiling (`4-Suite Mean Ret.` = unweighted mean across HumanEval-164, MBPP-100, unconstrained Tool-100, and GSM8K-60).*
+*\*Official near-lossless unpruned 128E `ggml-org/Inkling-2-Mini-GGUF@0bdc580634` (`Inkling-2-Mini-Q8_0.gguf`, `27.820 GB`, wikitext-2 KLD `0.0030` vs BF16, SHA-256 verified) evaluated on Colab `A100-SXM4-40GB` using the identical `llama.cpp b12818` native `/completion` harness (`Thinking effort level: 0` / `0.2`). Retention percentages in parentheses are computed directly against this `Q8_0` ceiling (`4-Suite Mean Ret.` = unweighted mean across HumanEval-164, MBPP-100, unconstrained Tool-100, and GSM8K-60). DSpark acceptance is the unweighted mean across all 4 workloads.*
 
 ### `v2.0.0` Zero-Shot MCQA & % Retention vs. Original 128E (`results/v200/la_quant_mcqa_rtx3060.json`)
 
@@ -302,4 +302,4 @@ If you use **`LA-REAP`**, **`LA-Quant`**, the 17-format differentiable GGML bloc
 
 ## License & Attribution
 
-Licensed under the [Apache License 2.0](LICENSE) by **Muhammad Saim (`@saimcodes`)** ([ORCID](https://orcid.org/0009-0002-0077-6012) · [X](https://x.com/saimcodes) · `x_aci@hotmail.com`). See [NOTICE](NOTICE) for attributions to Thinking Machines Lab, Cerebras/UCalgary (REAP, ICLR 2026), Unsloth, and Jake Harris (`jjh-inkling-2-mini-12gb`).
+Licensed under the [Apache License 2.0](LICENSE) by **Muhammad Saim (`@saimcodes`)** ([ORCID](https://orcid.org/0009-0002-0077-6012) · [X](https://x.com/saimcodes) · `k230708@nu.edu.pk` · `x_aci@hotmail.com`). See [NOTICE](NOTICE) for attributions to Thinking Machines Lab, Cerebras/UCalgary (REAP, ICLR 2026), Unsloth, and Jake Harris (`jjh-inkling-2-mini-12gb`).
