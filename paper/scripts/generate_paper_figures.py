@@ -475,7 +475,7 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
     la26_spd, la26_vram, la26_wl = _dspark_mean(la["la_quant_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
     o26_spd, o26_vram, o26_wl = _dspark_mean(ora["ora_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
     _, _, o24_wl = _dspark_mean(ora["ora_2.4bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
-    u_spd, u_vram, _ = _dspark_mean(u_rtx["server_eval"]["dspark_runs"], "draft_max_2")
+    u_spd, u_vram, _ = _dspark_mean(u_rtx["server"]["dspark_runs"], "draft_max_2")
     c_spd, c_vram, _ = _dspark_mean(c_rtx["server_eval"]["dspark_runs"], "draft_max_2")
 
     la24_c = la["la_quant_2.4bpw"]["coding_and_tool"]
