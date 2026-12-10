@@ -1,33 +1,64 @@
 cff-version: 1.2.0
-title: "inkling-prune: Loop-Aware REAP (LA-REAP) for 12 GB VRAM-Native Inkling 2 Mini"
-message: "If you use inkling-prune or the LA-REAP Inkling 2 Mini model family, please cite this work."
+title: "inkling-prune: Loop-Aware Compression (LA-REAP & LA-Quant) for Looped Mixture-of-Experts"
+message: "If you use LA-REAP, LA-Quant, the differentiable GGML block-scale engine, or the released Inkling-2-Mini checkpoints, please cite our paper."
 type: software
 authors:
   - family-names: Saim
     given-names: Muhammad
     email: x_aci@hotmail.com
+    orcid: "https://orcid.org/0009-0002-0077-6012"
+    affiliation: "Independent AI Systems Researcher (@saimcodes)"
 repository-code: "https://github.com/saim-x/inkling-prune"
 url: "https://github.com/saim-x/inkling-prune"
 license: Apache-2.0
-version: "0.1.0"
-date-released: "2026-11-28"
+version: "2.0.0"
+date-released: "2026-12-10"
 keywords:
   - mixture-of-experts
   - looped-transformer
   - expert-pruning
+  - la-reap
   - reap
-  - quantization
+  - la-quant
+  - mixed-precision-quantization
+  - differentiable-gguf-distillation
   - gguf
   - inkling-2-mini
   - speculative-decoding
+  - saimcodes
+preferred-citation:
+  type: article
+  title: "Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation"
+  authors:
+    - family-names: Saim
+      given-names: Muhammad
+      email: x_aci@hotmail.com
+      orcid: "https://orcid.org/0009-0002-0077-6012"
+      affiliation: "Independent AI Systems Researcher (@saimcodes)"
+  year: 2026
+  month: 12
+  url: "https://github.com/saim-x/inkling-prune/blob/main/paper/saim2026_loop_aware_moe_compression.pdf"
+  notes: "Preprint (Zenodo DOI / arXiv pending upload). Code: https://github.com/saim-x/inkling-prune · Models: https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF · X: https://x.com/saimcodes"
 references:
   - type: software
     title: "Inkling 2 Mini"
     authors:
       - name: "Thinking Machines Lab"
     url: "https://huggingface.co/thinkingmachines/Inkling-2-Mini"
-  - type: article
-    title: "REAP: Router-weighted Expert Activation Pruning"
+  - type: conference-paper
+    title: "REAP the Experts: Why Pruning Prevails for One-Shot MoE Compression"
     authors:
-      - name: "Cerebras Systems and University of Calgary"
+      - family-names: Lasby
+        given-names: Mike
+      - family-names: Lazarevich
+        given-names: Ivan
+      - family-names: Sinnadurai
+        given-names: Nish
+      - family-names: Lie
+        given-names: Sean
+      - family-names: Ioannou
+        given-names: Yani
+      - family-names: Thangarasa
+        given-names: Vithursan
     year: 2026
+    url: "https://arxiv.org/abs/2510.13999"
