@@ -83,7 +83,9 @@ Immediately after minting the Zenodo DOI `10.5281/zenodo.XXXXXXX`:
 >
 > Thank you very much for your time,  
 > **Muhammad Saim** (`@saimcodes`)  
-> `https://orcid.org/0009-0002-0077-6012` · `https://github.com/saim-x/inkling-prune`
+> `k230708@nu.edu.pk` · `https://orcid.org/0009-0002-0077-6012` · `https://github.com/saim-x/inkling-prune`
+
+*(Tip: Register/verify your arXiv account and send the endorsement email from **`k230708@nu.edu.pk`**—academic `.edu.pk` addresses receive faster institutional trust from both endorsers and arXiv moderators.)*
 
 ### 3.3 Linking on Hugging Face Papers (Instant Once arXiv ID Is Live)
 1. Visit `https://huggingface.co/papers/submit` and submit your arXiv ID (`XXXX.XXXXX`).
@@ -95,7 +97,7 @@ Immediately after minting the Zenodo DOI `10.5281/zenodo.XXXXXXX`:
 ## Step 4 — Scholarly Profile Sync & Launch Thread (`@saimcodes`)
 
 1. **Google Scholar & Semantic Scholar:**
-   - Ensure your Google Scholar profile links to your ORCID / homepage, and verify the Zenodo Preprint appears (usually within 3–14 days; you can also add it manually via `+ → Add article manually` with the Zenodo DOI URL immediately).
+   - Verify your Google Scholar profile using **`k230708@nu.edu.pk`** so it displays **`Verified email at nu.edu.pk`** publicly, link your ORCID/homepage, and confirm the Zenodo Preprint appears (usually within 3–14 days; you can also add it immediately via `+ → Add article manually` with the Zenodo DOI URL).
    - Claim your **Semantic Scholar** author page via ORCID (`0009-0002-0077-6012`) once OpenAlex/DataCite indexes the Zenodo DOI (typically 24–72 hours).
 2. **Concise Technical Launch Post for `https://x.com/saimcodes`:**
 
