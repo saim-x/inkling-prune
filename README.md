@@ -3,6 +3,8 @@
 **100% VRAM-Native Multimodal Inkling 2 Mini on 12 GB GPUs (RTX 3060 + 16 GB RAM) — Vision Intact, DSpark Unlocked (`61.8 tok/s`), and Open-Source Loop-Aware Quantization & Pruning.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(18%20pp.)-047857)](paper/saim2026_loop_aware_moe_compression.pdf)
+[![ORCID](https://img.shields.io/badge/ORCID-0009--0002--0077--6012-A6CE39)](https://orcid.org/0009-0002-0077-6012)
 [![HF LA-Quant GGUF](https://img.shields.io/badge/HF%20LA--Quant%20GGUF-2.4bpw%20%7C%202.6bpw-10b981)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF)
 [![HF 64E-Coder GGUF](https://img.shields.io/badge/HF%20Coder%20GGUF-IQ4__XS%20%7C%20LA--Q4__Mix-orange)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF)
 [![HF 64E-Coder](https://img.shields.io/badge/HF%20Coder-LA--REAP--64E--Coder-brightgreen)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder)
@@ -275,12 +277,29 @@ Building on our Wave 2 (`v1.1.0`) finding that unpruned 128E 2.4–2.6 bpw GGUFs
 
 ![Unified v1.x Pruning vs v2.0 LA-Quant 12 GB Pareto Frontier](docs/figures/v200_unified_pareto.png)
 
-## Documentation
+## Documentation & Preprint Paper
 
+- **[Preprint Paper PDF (18 pages)](paper/saim2026_loop_aware_moe_compression.pdf)** — *"Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation"* by **Muhammad Saim (`@saimcodes`)**, ORCID [`0009-0002-0077-6012`](https://orcid.org/0009-0002-0077-6012) ([LaTeX Source](paper/main.tex) · [arXiv Bundle](paper/arxiv_submission.tar.gz) · [Publishing Playbook](paper/PUBLISHING_GUIDE.md)).
 - [Technical Report](docs/TECHNICAL_REPORT.md) — Pass-stratified LA-REAP math, Layer 17 specialization discovery, `128E → 96E → 80E → 64E` sparsity cliff, `64E-Coder` specialist findings, `v2.0.0` `LA-Quant` (`Q2_0` signed 4-level fix, Empirical-Bayes MoE imatrix, Autograd Loop-Jacobian MCKP, 6-way swap forensics, Phase 3 scale distillation, and full RTX 3060 12 GB benchmarks), and honest limitations.
 - [12 GB Hardware Deployment Guide](docs/HARDWARE_GUIDE.md) — Exact RTX 3060 12 GB + 16 GB RAM flags for Windows 11 and Linux across `64E-Coder-IQ4_XS`, `64E-IQ4_XS`, `LA-Q4_Mix`, `Ora 2.6/2.4bpw`, and `LA-Quant`.
 - [Reproducibility & Compute Provenance](docs/REPRODUCIBILITY.md) — Exact pinned commits (`Inkling-2-Mini`, `llama.cpp b12818`), 13-gram decontamination logs, and complete `v1.0.0` – `v2.0.0` Colab compute ledger.
 
+## Citation
+
+If you use **`LA-REAP`**, **`LA-Quant`**, the 17-format differentiable GGML block-scale distillation engine, or the released Inkling 2 Mini checkpoints, please cite:
+
+```bibtex
+@misc{saim2026loopaware,
+  title        = {Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation},
+  author       = {Saim, Muhammad},
+  year         = {2026},
+  month        = dec,
+  howpublished = {Preprint (\texttt{ORCID: 0009-0002-0077-6012})},
+  url          = {https://github.com/saim-x/inkling-prune},
+  note         = {Author: Muhammad Saim (@saimcodes, https://x.com/saimcodes). Models: https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF}
+}
+```
+
 ## License & Attribution
 
-Licensed under the [Apache License 2.0](LICENSE) by Muhammad Saim (`x_aci@hotmail.com`). See [NOTICE](NOTICE) for attributions to Thinking Machines Lab, Cerebras/UCalgary (REAP, ICLR 2026), Unsloth, and Jake Harris (`jjh-inkling-2-mini-12gb`).
+Licensed under the [Apache License 2.0](LICENSE) by **Muhammad Saim (`@saimcodes`)** ([ORCID](https://orcid.org/0009-0002-0077-6012) · [X](https://x.com/saimcodes) · `x_aci@hotmail.com`). See [NOTICE](NOTICE) for attributions to Thinking Machines Lab, Cerebras/UCalgary (REAP, ICLR 2026), Unsloth, and Jake Harris (`jjh-inkling-2-mini-12gb`).
