@@ -7,7 +7,7 @@ authors:
     given-names: Muhammad
     email: k230708@nu.edu.pk
     orcid: "https://orcid.org/0009-0002-0077-6012"
-    affiliation: "Independent AI Systems Researcher (@saimcodes)"
+    affiliation: "National University of Computer and Emerging Sciences"
 repository-code: "https://github.com/saim-x/inkling-prune"
 url: "https://github.com/saim-x/inkling-prune"
 license: Apache-2.0
@@ -34,11 +34,12 @@ preferred-citation:
       given-names: Muhammad
       email: k230708@nu.edu.pk
       orcid: "https://orcid.org/0009-0002-0077-6012"
-      affiliation: "Independent AI Systems Researcher (@saimcodes)"
+      affiliation: "National University of Computer and Emerging Sciences"
   year: 2026
   month: 12
-  url: "https://github.com/saim-x/inkling-prune/blob/main/paper/saim2026_loop_aware_moe_compression.pdf"
-  notes: "Preprint (Zenodo DOI / arXiv pending upload). Contact: k230708@nu.edu.pk / x_aci@hotmail.com · Code: https://github.com/saim-x/inkling-prune · Models: https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF · X: https://x.com/saimcodes"
+  doi: "10.5281/zenodo.25058774"
+  url: "https://doi.org/10.5281/zenodo.25058774"
+  notes: "Zenodo Preprint (DOI: 10.5281/zenodo.25058774; arXiv pending endorsement). Handle: @saimcodes · Contact: k230708@nu.edu.pk / x_aci@hotmail.com · Code: https://github.com/saim-x/inkling-prune · Models: https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF · X: https://x.com/saimcodes"
 references:
   - type: software
     title: "Inkling 2 Mini"
