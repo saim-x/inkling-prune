@@ -8,8 +8,8 @@ This guide takes the verified artifacts in `paper/` from local build to globally
 
 | Artifact | Path | Verification |
 |---|---|---|
-| **Preprint PDF (18 pages, embedded metadata)** | `paper/saim2026_loop_aware_moe_compression.pdf` | `pdflatex + bibtex`: `0` errors, `0` overfull boxes, all 18 pages visually audited |
-| **arXiv AutoTeX Bundle (243.6 KB)** | `paper/arxiv_submission.tar.gz` | Contains `main.tex`, `main.bbl`, `references.bib`, `figures/*.pdf`; clean `pdflatex` smoke-test passed |
+| **Preprint PDF (18 pages, embedded metadata)** | `paper/saim2026_loop_aware_moe_compression.pdf` | `pdflatex + bibtex`: `0` errors, `0` warnings, `0` overfull boxes, all 18 pages visually audited |
+| **arXiv AutoTeX Bundle (244.1 KB)** | `paper/arxiv_submission.tar.gz` | Contains `main.tex`, `main.bbl`, `references.bib`, `figures/*.pdf`; clean `pdflatex` smoke-test passed |
 | **Zenodo Software Metadata** | `.zenodo.json` | Validated JSON with ORCID `0009-0002-0077-6012` & all GitHub/HF links |
 | **Citation Metadata** | `CITATION.cff` | Upgraded to `v2.0.0` with ORCID & `preferred-citation` paper block |
 
@@ -108,7 +108,7 @@ Immediately after minting the Zenodo DOI `10.5281/zenodo.XXXXXXX`:
 > - **`LA-REAP`** cuts held-out KLD **−29.2%** vs pooled REAP & **−76.3%** Vision UI KLD — and maps the exact mid-training-pruned sparsity cliff
 > - Root-caused mainline `llama-quantize b12818`'s `Q2_0` unsigned-ternary bug (`cos 0.685 → 0.936`)
 > - Built a **17-format bit-exact differentiable GGML engine** (`0.000e+00` vs `ggml-base.dll`, `40.7×` Triton) for **L2-anchored block-scale KL distillation** over 272.5M scales
-> - **98.0% retention** of the 27.82 GB `Q8_0` ceiling at **7.74 GB**, **61.8 tok/s** mean (**72.6 tok/s** code-edit) DSpark, **11.17 GiB** VRAM, **5/5** Vision GUI on RTX 3060 12 GB
+> - **98.0% retention** of the 27.82 GB `Q8_0` ceiling at **7.74 GB**, **61.8 tok/s** mean (**72.6 tok/s** code-edit) DSpark, **10.91 GiB** VRAM (`11,172 MiB`), **5/5** Vision GUI on RTX 3060 12 GB
 >
 > Paper (Zenodo DOI): `https://doi.org/10.5281/zenodo.XXXXXXX`  
 > Code (Apache-2.0): `https://github.com/saim-x/inkling-prune`  
