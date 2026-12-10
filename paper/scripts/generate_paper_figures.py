@@ -59,16 +59,16 @@ def _apply_pub_style() -> None:
             "ps.fonttype": 42,
             "axes.edgecolor": "#CBD5E1",
             "axes.linewidth": 0.85,
-            "axes.titlesize": 10.5,
+            "axes.titlesize": 10.4,
             "axes.titleweight": "bold",
-            "axes.labelsize": 9.3,
-            "xtick.labelsize": 8.3,
-            "ytick.labelsize": 8.3,
-            "legend.fontsize": 8.0,
+            "axes.labelsize": 9.2,
+            "xtick.labelsize": 8.2,
+            "ytick.labelsize": 8.2,
+            "legend.fontsize": 7.6,
             "legend.frameon": True,
             "legend.facecolor": "#FFFFFF",
             "legend.edgecolor": "#E2E8F0",
-            "legend.framealpha": 0.94,
+            "legend.framealpha": 0.96,
             "grid.color": "#CBD5E1",
             "grid.linestyle": "--",
             "grid.linewidth": 0.55,
@@ -88,7 +88,7 @@ def fig2_loop_specialization_and_energy() -> Path:
     cross = _load_json("m4/cross_pass_similarity.json")
     alloc = _load_json("v200/phase25_allocations.json")
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 3.85))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.15))
 
     # Panel (a): Cross-pass Top-32 Jaccard overlap & cosine similarity on L6..L17
     core_layers = sorted(int(k) for k in cross)
@@ -99,9 +99,9 @@ def fig2_loop_specialization_and_energy() -> Path:
     cos_02 = [cross[str(i)]["cos_p0_p2"] * 100.0 for i in core_layers]
 
     ax1.axvspan(len(core_layers) - 1.45, len(core_layers) - 0.55, color="#FEE2E2", alpha=0.65, zorder=0)
-    ax1.plot(x_c, jac_01, marker="o", ms=4.5, lw=1.7, color=C_COBALT, label="Top-32 Jaccard: Pass 0 vs 1")
-    ax1.plot(x_c, jac_12, marker="s", ms=4.3, lw=1.7, color=C_AMBER, label="Top-32 Jaccard: Pass 1 vs 2")
-    ax1.plot(x_c, jac_02, marker="^", ms=5.2, lw=2.2, color=C_CRIMSON, label="Top-32 Jaccard: Pass 0 vs 2")
+    ax1.plot(x_c, jac_01, marker="o", ms=4.4, lw=1.7, color=C_COBALT, label="Top-32 Jaccard: Pass 0 vs 1")
+    ax1.plot(x_c, jac_12, marker="s", ms=4.2, lw=1.7, color=C_AMBER, label="Top-32 Jaccard: Pass 1 vs 2")
+    ax1.plot(x_c, jac_02, marker="^", ms=5.0, lw=2.2, color=C_CRIMSON, label="Top-32 Jaccard: Pass 0 vs 2")
     ax1.plot(
         x_c,
         cos_02,
@@ -111,35 +111,37 @@ def fig2_loop_specialization_and_energy() -> Path:
         ls="--",
         color=C_SLATE,
         alpha=0.85,
-        label="Saliency Cosine (x100): Pass 0 vs 2",
+        label="Saliency Cosine (×100): Pass 0 vs 2",
     )
 
     ax1.annotate(
         f"L17 exit cliff\n{jac_02[-1]:.1f}% overlap\n(cos = {cross['17']['cos_p0_p2']:.3f})",
         xy=(len(core_layers) - 1, jac_02[-1]),
-        xytext=(len(core_layers) - 5.1, 12.0),
+        xytext=(len(core_layers) - 4.85, 8.5),
         arrowprops={"arrowstyle": "->", "color": C_CRIMSON, "lw": 1.25},
-        fontsize=7.8,
+        fontsize=7.6,
         fontweight="bold",
         color="#991B1B",
         bbox={"boxstyle": "round,pad=0.25", "facecolor": "#FEF2F2", "edgecolor": "#FECACA"},
     )
     ax1.annotate(
-        f"L6 entry\n{jac_02[0]:.1f}%",
+        f"L6 entry:\n{jac_02[0]:.1f}%",
         xy=(0, jac_02[0]),
-        xytext=(0.75, 13.0),
-        arrowprops={"arrowstyle": "->", "color": C_SLATE, "lw": 1.0},
-        fontsize=7.6,
+        xytext=(1.7, 36.0),
+        arrowprops={"arrowstyle": "->", "color": C_SLATE, "lw": 1.1},
+        fontsize=7.5,
+        fontweight="bold",
         color="#1E293B",
+        bbox={"boxstyle": "round,pad=0.2", "facecolor": "#F8FAFC", "edgecolor": "#CBD5E1"},
     )
     ax1.set_xticks(x_c)
     ax1.set_xticklabels([f"L{i}" for i in core_layers])
-    ax1.set_ylim(0, 105)
-    ax1.set_xlabel("Loop Core Physical Layer (3x Execution)")
+    ax1.set_ylim(0, 108)
+    ax1.set_xlabel("Loop Core Physical Layer (3× Execution)")
     ax1.set_ylabel("Overlap / Scaled Cosine (%)")
-    ax1.set_title("(a) Loop Core Cross-Pass Expert Specialization")
+    ax1.set_title("(a) Loop Core Cross-Pass Expert Specialization", pad=26)
     ax1.grid(axis="y")
-    ax1.legend(loc="lower left", bbox_to_anchor=(0.0, 0.01), fontsize=7.2)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), ncol=2, fontsize=6.9, frameon=True)
 
     # Panel (b): 24-layer activation energy (80x span) + ffn_down outlier ratio
     dn_e = alloc["loop_jacobian_profile"]["dn_energy"]
@@ -148,16 +150,16 @@ def fig2_loop_specialization_and_energy() -> Path:
     energies = [float(dn_e[str(i)]) for i in layers_all]
     outliers = [float(out_r[str(i)]) for i in layers_all]
 
-    ax2.axvspan(-0.5, 5.5, color="#EFF6FF", alpha=0.85, zorder=0, label="Prelude (1x)")
-    ax2.axvspan(5.5, 17.5, color="#FEF3C7", alpha=0.55, zorder=0, label="Loop Core (3x)")
-    ax2.axvspan(17.5, 23.5, color="#ECFDF5", alpha=0.80, zorder=0, label="Coda (1x)")
+    ax2.axvspan(-0.5, 5.5, color="#EFF6FF", alpha=0.85, zorder=0, label="Prelude (1×)")
+    ax2.axvspan(5.5, 17.5, color="#FEF3C7", alpha=0.55, zorder=0, label="Loop Core (3×)")
+    ax2.axvspan(17.5, 23.5, color="#ECFDF5", alpha=0.80, zorder=0, label="Coda (1×)")
 
     bar_cols = [C_COBALT if i < 6 else (C_AMBER if i < 18 else C_EMERALD) for i in layers_all]
     ax2.bar(layers_all, energies, width=0.68, color=bar_cols, alpha=0.82, edgecolor="white", lw=0.4, zorder=2)
     ax2.set_yscale("log")
-    ax2.set_ylim(10, 5000)
+    ax2.set_ylim(10, 6500)
     ax2.set_ylabel(r"Output Energy $E_L$ (log scale)", color="#1E293B")
-    ax2.set_xlabel("Physical Layer Index (L0--L23)")
+    ax2.set_xlabel("Physical Layer Index (L0–L23)")
     ax2.set_xticks([0, 3, 5, 6, 9, 12, 15, 17, 18, 20, 23])
     ax2.set_xticklabels([f"L{i}" for i in [0, 3, 5, 6, 9, 12, 15, 17, 18, 20, 23]])
     ax2.grid(axis="y")
@@ -170,39 +172,41 @@ def fig2_loop_specialization_and_energy() -> Path:
         outliers,
         color=C_CRIMSON,
         marker="o",
-        ms=3.6,
+        ms=3.5,
         lw=1.55,
         zorder=4,
         label=r"$\mathrm{ffn\_down}$ max/median",
     )
     ax2_r.set_ylabel(r"$\mathrm{ffn\_down}$ Imatrix Outlier Ratio ($\times$)", color=C_CRIMSON)
-    ax2_r.set_ylim(0, 95)
+    ax2_r.set_ylim(0, 102)
     ax2_r.tick_params(axis="y", colors=C_CRIMSON)
 
     ax2.annotate(
-        "80x climb:\nL6 (22.7) -> L17 (1805)",
+        "80× climb:\nL6 (22.7) → L17 (1805)",
         xy=(17, energies[17]),
-        xytext=(6.4, 2150),
+        xytext=(6.2, 1550),
         arrowprops={"arrowstyle": "->", "color": "#92400E", "lw": 1.15},
-        fontsize=7.6,
+        fontsize=7.4,
         fontweight="bold",
         color="#78350F",
+        bbox={"boxstyle": "round,pad=0.22", "facecolor": "#FFFBEB", "edgecolor": "#FDE68A"},
     )
     ax2_r.annotate(
-        "L18 spike: 78.4x",
-        xy=(18, outliers[18]),
-        xytext=(12.2, 82),
+        "L18 spike:\n78.4×",
+        xy=(18.15, outliers[18]),
+        xytext=(19.7, 81.0),
         arrowprops={"arrowstyle": "->", "color": C_CRIMSON, "lw": 1.15},
-        fontsize=7.6,
+        fontsize=7.4,
         fontweight="bold",
         color=C_CRIMSON,
+        bbox={"boxstyle": "round,pad=0.2", "facecolor": "#FEF2F2", "edgecolor": "#FECACA"},
     )
-    ax2.set_title(r"(b) 80$\times$ Activation Energy & Coda Outlier Profile")
+    ax2.set_title(r"(b) 80$\times$ Activation Energy & Coda Outlier Profile", pad=26)
     h1, l1 = ax2.get_legend_handles_labels()
     h2, l2 = ax2_r.get_legend_handles_labels()
-    ax2.legend(h1 + h2, l1 + l2, loc="upper left", fontsize=7.0, ncol=2)
+    ax2.legend(h1 + h2, l1 + l2, loc="lower center", bbox_to_anchor=(0.5, 1.01), fontsize=6.9, ncol=4)
 
-    fig.tight_layout(w_pad=2.0)
+    fig.tight_layout(w_pad=2.2)
     out = OUT_DIR / "fig2_loop_specialization_and_energy.pdf"
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, bbox_inches="tight")
@@ -234,7 +238,7 @@ def fig3_lareap_ablations_and_cliff() -> Path:
     klds = [float(by_name[k]["mean_kld"]) for k, _ in ordered]
     vis_klds = [float(by_name[k]["vision_mean_kld"]) for k, _ in ordered]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 3.95))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.0))
 
     y = np.arange(len(labels))
     bar_colors = []
@@ -252,7 +256,7 @@ def fig3_lareap_ablations_and_cliff() -> Path:
     ax1.set_yticks(y)
     ax1.set_yticklabels(labels, fontsize=8.0)
     ax1.invert_yaxis()
-    ax1.set_xlim(0, 1.32)
+    ax1.set_xlim(0, 1.40)
     ax1.set_xlabel("Held-Out Mean Forward KLD (lower is better)")
     ax1.set_title("(a) Controlled 64E Ablations & 10-Ep Negative Result")
     ax1.grid(axis="x")
@@ -276,8 +280,8 @@ def fig3_lareap_ablations_and_cliff() -> Path:
     ud_arc = float(cliff["ud_iq2_xxs_reference"]["arc_challenge_accuracy"]) * 100.0
     ud_mmlu = float(cliff["ud_iq2_xxs_reference"]["mmlu_pro_accuracy"]) * 100.0
 
-    ax2.plot(xs, arc, marker="o", ms=6.0, lw=2.2, color=C_EMERALD, label="LA-REAP ARC-Challenge (n=250)")
-    ax2.plot(xs, mmlu, marker="^", ms=6.2, lw=2.2, color=C_VIOLET, label="LA-REAP MMLU-Pro 10-way (n=200)")
+    ax2.plot(xs, arc, marker="o", ms=5.8, lw=2.2, color=C_EMERALD, label="LA-REAP ARC-Challenge (n=250)")
+    ax2.plot(xs, mmlu, marker="^", ms=6.0, lw=2.2, color=C_VIOLET, label="LA-REAP MMLU-Pro 10-way (n=200)")
     ax2.axhline(ud_arc, ls="--", lw=1.4, color=C_EMERALD, alpha=0.72, label=f"Unpruned 128E UD-IQ2_XXS ARC ({ud_arc:.1f}%)")
     ax2.axhline(ud_mmlu, ls=":", lw=1.6, color=C_VIOLET, alpha=0.80, label=f"Unpruned 128E UD-IQ2_XXS MMLU ({ud_mmlu:.1f}%)")
 
@@ -286,11 +290,11 @@ def fig3_lareap_ablations_and_cliff() -> Path:
         ax2.annotate(f"{m_v:.1f}%", (xi, m_v), xytext=(0, -13), textcoords="offset points", ha="center", fontsize=7.6, color=C_VIOLET, fontweight="bold")
 
     ax2.annotate(
-        "Immediate 96E cliff\n(-21.5 pts at 25% sparsity)",
-        xy=(1, mmlu[1]),
-        xytext=(1.32, 46.0),
-        arrowprops={"arrowstyle": "->", "color": C_CRIMSON, "lw": 1.2},
-        fontsize=7.6,
+        "Immediate 96E cliff\n(−21.5 pts at 25% sparsity)",
+        xy=(1.03, mmlu[1]),
+        xytext=(1.75, 22.0),
+        arrowprops={"arrowstyle": "->", "color": C_CRIMSON, "lw": 1.25},
+        fontsize=7.5,
         fontweight="bold",
         color="#991B1B",
         bbox={"boxstyle": "round,pad=0.24", "facecolor": "#FEF2F2", "edgecolor": "#FECACA"},
@@ -300,11 +304,11 @@ def fig3_lareap_ablations_and_cliff() -> Path:
     ax2.set_ylim(0, 108)
     ax2.set_xlabel("Retained Experts per Layer (Post-Training Sparsity)")
     ax2.set_ylabel("Zero-Shot Accuracy (%)")
-    ax2.set_title("(b) Mid-Training-Pruned Sparsity Cliff (128E -> 64E)")
+    ax2.set_title("(b) Mid-Training-Pruned Sparsity Cliff (128E → 64E)")
     ax2.grid(axis="y")
-    ax2.legend(loc="center right", bbox_to_anchor=(1.0, 0.56), fontsize=7.1)
+    ax2.legend(loc="center left", bbox_to_anchor=(0.01, 0.59), fontsize=7.1)
 
-    fig.tight_layout(w_pad=2.0)
+    fig.tight_layout(w_pad=2.1)
     out = OUT_DIR / "fig3_lareap_ablations_and_cliff.pdf"
     fig.savefig(out, bbox_inches="tight")
     plt.close(fig)
@@ -318,8 +322,8 @@ def fig4_laquant_allocation_and_distill() -> Path:
     p3_sum = _load_json("v200/phase3_final_paired_summary.json")
     p3_24 = _load_json("v200/phase3_tuning_report_2.4bpw.json")
 
-    fig = plt.figure(figsize=(11.4, 4.35))
-    gs = fig.add_gridspec(2, 2, width_ratios=[1.48, 1.0], height_ratios=[1.0, 1.0], hspace=0.22, wspace=0.28)
+    fig = plt.figure(figsize=(11.4, 4.55))
+    gs = fig.add_gridspec(2, 2, width_ratios=[1.48, 1.0], height_ratios=[1.0, 1.0], hspace=0.24, wspace=0.28)
     ax_gu = fig.add_subplot(gs[0, 0])
     ax_dn = fig.add_subplot(gs[1, 0], sharex=ax_gu)
     ax_vis = fig.add_subplot(gs[0, 1])
@@ -375,18 +379,18 @@ def fig4_laquant_allocation_and_distill() -> Path:
         ax.axvspan(5.5, 17.5, color="#FEF3C7", alpha=0.50, zorder=0)
         ax.axvspan(17.5, 23.5, color="#ECFDF5", alpha=0.80, zorder=0)
         for lbl, vals, col, mk, ls, lw in series:
-            ax.plot(x, vals, label=lbl, color=col, marker=mk, ms=3.8, ls=ls, lw=lw)
+            ax.plot(x, vals, label=lbl, color=col, marker=mk, ms=3.7, ls=ls, lw=lw)
         ax.set_ylabel(ylabel)
         ax.grid(axis="y")
         if title:
-            ax.set_title(title)
+            ax.set_title(title, pad=28)
 
-    ax_gu.set_ylim(1.4, 2.85)
+    ax_gu.set_ylim(1.42, 2.78)
     ax_dn.set_ylim(1.9, 4.95)
     ax_dn.set_xticks([0, 2, 4, 5, 6, 9, 12, 15, 17, 18, 20, 22, 23])
     ax_dn.set_xticklabels([f"L{i}" for i in [0, 2, 4, 5, 6, 9, 12, 15, 17, 18, 20, 22, 23]])
-    ax_dn.set_xlabel("Physical Layer (Prelude L0--L5 | 3x Loop Core L6--L17 | Coda L18--L23)")
-    ax_gu.legend(loc="lower right", ncol=2, fontsize=6.7)
+    ax_dn.set_xlabel("Physical Layer (Prelude L0–L5 | 3× Loop Core L6–L17 | Coda L18–L23)")
+    ax_gu.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=2, fontsize=6.9, frameon=True)
     plt.setp(ax_gu.get_xticklabels(), visible=False)
 
     # Panel (b) top: Vision UI-12 KLD (Base -> Tuned vs Ora & Unsloth)
@@ -409,14 +413,33 @@ def fig4_laquant_allocation_and_distill() -> Path:
     vx = np.arange(len(vis_labels))
     bars_v = ax_vis.bar(vx, vis_vals, width=0.66, color=vis_cols, edgecolor="white", lw=0.4)
     for b, v in zip(bars_v, vis_vals, strict=True):
-        ax_vis.text(b.get_x() + b.get_width() / 2, v + 0.04, f"{v:.2f}", ha="center", va="bottom", fontsize=7.0)
+        ax_vis.text(b.get_x() + b.get_width() / 2, v + 0.04, f"{v:.2f}", ha="center", va="bottom", fontsize=6.9)
     ax_vis.set_xticks(vx)
-    ax_vis.set_xticklabels(vis_labels, fontsize=7.0)
-    ax_vis.set_ylim(0, 2.15)
+    ax_vis.set_xticklabels(vis_labels, fontsize=6.9)
+    ax_vis.set_ylim(0, 2.25)
     ax_vis.set_ylabel("Vision UI KLD ↓")
-    ax_vis.set_title("(b) Phase 3 Scale Distillation (Disk-Verified)")
+    ax_vis.set_title("(b) Phase 3 Scale Distillation (Disk-Verified)", pad=10)
     ax_vis.grid(axis="y")
-    ax_vis.annotate("-26.6%\n12/12 vs Ora", xy=(3, vis_vals[3]), xytext=(3.1, 1.62), ha="center", fontsize=6.9, fontweight="bold", color=C_TEAL, arrowprops={"arrowstyle": "->", "color": C_TEAL, "lw": 1.0})
+    ax_vis.annotate(
+        "−26.6%\n12/12 vs Ora",
+        xy=(3, vis_vals[3] + 0.16),
+        xytext=(3.0, 1.78),
+        ha="center",
+        fontsize=6.7,
+        fontweight="bold",
+        color=C_TEAL,
+        arrowprops={"arrowstyle": "->", "color": C_TEAL, "lw": 1.0},
+    )
+    ax_vis.annotate(
+        "−12.0%\n12/12 vs Ora",
+        xy=(5, vis_vals[5] + 0.16),
+        xytext=(5.25, 1.78),
+        ha="center",
+        fontsize=6.7,
+        fontweight="bold",
+        color=C_EMERALD,
+        arrowprops={"arrowstyle": "->", "color": C_EMERALD, "lw": 1.0},
+    )
 
     # Panel (b) bottom: Held-Out Code-16 KLD
     code_vals = [
@@ -432,7 +455,7 @@ def fig4_laquant_allocation_and_distill() -> Path:
     for b, v in zip(bars_c, code_vals, strict=True):
         ax_code.text(b.get_x() + b.get_width() / 2, v + 0.0008, f"{v:.3f}", ha="center", va="bottom", fontsize=6.7)
     ax_code.set_xticks(vx)
-    ax_code.set_xticklabels(vis_labels, fontsize=7.0)
+    ax_code.set_xticklabels(vis_labels, fontsize=6.9)
     ax_code.set_ylim(0, 0.039)
     ax_code.set_ylabel("Code-16 KLD ↓")
     ax_code.set_xlabel("Model (Pre- vs Post-Phase 3 L2-Anchored Tuning)")
@@ -469,14 +492,13 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
                 return float(np.mean(list(wl.values()))), vram, wl
         raise KeyError(label)
 
-    # Extract exact points
-    la24_spd, la24_vram, la24_wl = _dspark_mean(la["la_quant_2.4bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
+    la24_spd, _, la24_wl = _dspark_mean(la["la_quant_2.4bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
     _, _, la24_nodraft = _dspark_mean(la["la_quant_2.4bpw"]["server_eval"]["dspark_runs"], "no_draft")
-    la26_spd, la26_vram, la26_wl = _dspark_mean(la["la_quant_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
-    o26_spd, o26_vram, o26_wl = _dspark_mean(ora["ora_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
+    la26_spd, _, la26_wl = _dspark_mean(la["la_quant_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
+    o26_spd, _, o26_wl = _dspark_mean(ora["ora_2.6bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
     _, _, o24_wl = _dspark_mean(ora["ora_2.4bpw"]["server_eval"]["dspark_runs"], "draft_max_2")
-    u_spd, u_vram, _ = _dspark_mean(u_rtx["server"]["dspark_runs"], "draft_max_2")
-    c_spd, c_vram, _ = _dspark_mean(c_rtx["server_eval"]["dspark_runs"], "draft_max_2")
+    u_spd, _, _ = _dspark_mean(u_rtx["server"]["dspark_runs"], "draft_max_2")
+    c_spd, _, _ = _dspark_mean(c_rtx["server_eval"]["dspark_runs"], "draft_max_2")
 
     la24_c = la["la_quant_2.4bpw"]["coding_and_tool"]
     la26_c = la["la_quant_2.6bpw"]["coding_and_tool"]
@@ -486,7 +508,7 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
 
     pts = [
         (
-            "LA-Quant 2.4bpw\n(7.74 GB, 11.17 GiB)",
+            "LA-Quant 2.4bpw (7.74 GB)\n61.8 tok/s · 98.0% · 11.17 GiB",
             la24_spd,
             _mean_ret(
                 la24_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -496,11 +518,11 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             ),
             C_EMERALD,
             "*",
-            220,
-            (-16, -26, "right"),
+            230,
+            (-4, -36, "right"),
         ),
         (
-            "LA-Quant 2.6bpw\n(8.44 GB, 11.84 GiB)",
+            "LA-Quant 2.6bpw (8.44 GB)\n55.2 tok/s · 96.9% · 11.84 GiB",
             la26_spd,
             _mean_ret(
                 la26_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -511,10 +533,10 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             C_TEAL,
             "o",
             115,
-            (8, -22, "left"),
+            (8, -62, "left"),
         ),
         (
-            "Ora 2.6bpw\n(8.45 GB, 12.03 GiB)",
+            "Ora 2.6bpw (8.45 GB)\n51.6 tok/s · 97.1% · 12.03 GiB",
             o26_spd,
             _mean_ret(
                 o26_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -525,10 +547,10 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             C_AMBER,
             "^",
             105,
-            (8, -24, "left"),
+            (-10, -40, "left"),
         ),
         (
-            "Unsloth UD-IQ2_XXS\n(8.49 GB, 11.98 GiB)",
+            "Unsloth UD-IQ2_XXS (8.49 GB)\n50.4 tok/s · 98.8% · 11.98 GiB",
             u_spd,
             _mean_ret(
                 u_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -539,10 +561,10 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             C_COBALT,
             "s",
             100,
-            (9, 4, "left"),
+            (8, 8, "left"),
         ),
         (
-            "v1.1 LA-REAP-64E-Coder\n(IQ4_XS, 7.74 GB, 11.20 GiB)",
+            "v1.1 LA-REAP-64E-Coder (7.74 GB)\n54.0 tok/s · 56.1% · 11.20 GiB",
             c_spd,
             _mean_ret(
                 c_c["humaneval_164_direct_effort0"]["pass_at_1"],
@@ -553,37 +575,42 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
             C_VIOLET,
             "D",
             95,
-            (9, 4, "left"),
+            (10, 4, "left"),
         ),
     ]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.3, 4.0))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.1))
 
     # Panel (a): Pareto frontier
     ax1.axhline(100.0, ls="--", lw=1.1, color=C_MUTED, label="Original 128E Q8_0 Ceiling (27.82 GB, OOM 12 GB)")
-    # Highlight Pareto frontier connecting Unsloth -> LA-Quant-2.4bpw
-    ax1.plot([u_spd, la24_spd], [pts[3][2], pts[0][2]], ls=":", lw=1.4, color=C_EMERALD, alpha=0.75, zorder=1)
+    ax1.plot([u_spd, la24_spd], [pts[3][2], pts[0][2]], ls=":", lw=1.5, color=C_EMERALD, alpha=0.8, zorder=1)
     for lbl, spd, ret, col, mk, sz, (dx, dy, ha) in pts:
         ax1.scatter([spd], [ret], s=sz, c=col, marker=mk, edgecolors="white", linewidths=0.8, zorder=4)
+        bbox_kw = (
+            {"boxstyle": "round,pad=0.22", "facecolor": "#ECFDF5", "edgecolor": "#A7F3D0"}
+            if col == C_EMERALD
+            else {"boxstyle": "round,pad=0.18", "facecolor": "#FFFFFF", "edgecolor": "#E2E8F0", "alpha": 0.92}
+        )
         ax1.annotate(
-            f"{lbl}\n[{spd:.1f} tok/s, {ret:.1f}%]",
+            lbl,
             xy=(spd, ret),
             xytext=(dx, dy),
             textcoords="offset points",
             ha=ha,
-            fontsize=7.1,
+            fontsize=6.9,
             fontweight="bold" if col == C_EMERALD else "normal",
             color="#0F172A",
-            arrowprops={"arrowstyle": "-", "color": "#CBD5E1", "lw": 0.75},
+            bbox=bbox_kw,
+            arrowprops={"arrowstyle": "->", "color": col if col == C_EMERALD else "#94A3B8", "lw": 0.9},
         )
 
-    ax1.set_xlim(48.5, 64.5)
-    ax1.set_ylim(50, 106)
+    ax1.set_xlim(49.0, 64.2)
+    ax1.set_ylim(48, 109)
     ax1.set_xlabel("RTX 3060 12 GB DSpark n=2 Mean Decode Speed (tok/s ↑)")
     ax1.set_ylabel("4-Suite Mean Retention vs Q8_0 Ceiling (% ↑)")
-    ax1.set_title("(a) Consumer 12 GB Speed--Accuracy Pareto Frontier")
+    ax1.set_title("(a) Consumer 12 GB Speed–Accuracy Pareto Frontier")
     ax1.grid(True)
-    ax1.legend(loc="lower left", fontsize=7.2)
+    ax1.legend(loc="lower left", fontsize=7.1)
 
     # Panel (b): Per-workload DSpark throughput breakdown
     wls = ["prose", "new_code", "code_editing", "json_agent"]
@@ -622,7 +649,7 @@ def fig5_rtx3060_pareto_and_dspark() -> Path:
     ax2.grid(axis="y")
     ax2.legend(loc="upper left", fontsize=7.0, ncol=1)
 
-    fig.tight_layout(w_pad=2.0)
+    fig.tight_layout(w_pad=2.1)
     out = OUT_DIR / "fig5_rtx3060_pareto_and_dspark.pdf"
     fig.savefig(out, bbox_inches="tight")
     plt.close(fig)
@@ -638,7 +665,7 @@ def fig6_mcqa_and_swap_forensics() -> Path:
     swap = _load_json("v200/swap_diag_results.json")["tests"]
     gu = _load_json("v200/gu_diag_results.json")["tests"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.3, 3.95))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.4, 4.25))
 
     # Panel (a): Zero-shot MCQA retention vs Original 128E BF16
     b_arc = float(caps["arc_challenge"]["accuracy"])
@@ -664,9 +691,9 @@ def fig6_mcqa_and_swap_forensics() -> Path:
         ax1.bar(offs, rets, width=w, color=col, label=mlbl, edgecolor="white", lw=0.35)
 
     ax1.annotate(
-        "LA-Quant leads MMLU-Pro\n(41.0--41.5% vs Ora 16.5--21.5%)",
-        xy=(2.0 - 0.05, 113.7),
-        xytext=(0.78, 121.0),
+        "LA-Quant leads MMLU-Pro\n(41.0–41.5% vs Ora 16.5–21.5%)",
+        xy=(1.96, 113.7),
+        xytext=(0.72, 121.0),
         arrowprops={"arrowstyle": "->", "color": C_EMERALD, "lw": 1.15},
         fontsize=7.2,
         fontweight="bold",
@@ -674,11 +701,11 @@ def fig6_mcqa_and_swap_forensics() -> Path:
     )
     ax1.set_xticks(xb)
     ax1.set_xticklabels(["ARC-Challenge\n(n=250, BF16=95.2%)", "HellaSwag\n(n=200, BF16=64.0%)", "MMLU-Pro 10-way\n(n=200, BF16=36.5%)"])
-    ax1.set_ylim(0, 136)
+    ax1.set_ylim(0, 138)
     ax1.set_ylabel("Retention vs Original 128E BF16 (%)")
-    ax1.set_title("(a) Zero-Shot MCQA Retention & Parity Audit")
+    ax1.set_title("(a) Zero-Shot MCQA Retention & Parity Audit", pad=30)
     ax1.grid(axis="y")
-    ax1.legend(loc="lower left", fontsize=6.7, ncol=2)
+    ax1.legend(loc="lower center", bbox_to_anchor=(0.5, 1.01), fontsize=6.6, ncol=4, columnspacing=0.8, handletextpad=0.4)
 
     # Panel (b): 6-way + ffn_gate_up sub-diagnostic swap forensics
     entries = [
@@ -686,7 +713,7 @@ def fig6_mcqa_and_swap_forensics() -> Path:
         ("C: +Un ffn_down (8L)", swap["C"]["summary"]["ood_perfectblend"]["token_weighted_kld"], swap["C"]["summary"]["vision_ui"]["token_weighted_kld"], C_AMBER),
         ("B: +Un non-MoE", swap["B"]["summary"]["ood_perfectblend"]["token_weighted_kld"], swap["B"]["summary"]["vision_ui"]["token_weighted_kld"], "#F59E0B"),
         ("D: +ALL Un ffn_down", swap["D"]["summary"]["ood_perfectblend"]["token_weighted_kld"], swap["D"]["summary"]["vision_ui"]["token_weighted_kld"], "#FB923C"),
-        ("E2: +Un gu L16..23", gu["E2"]["summary"]["ood_perfectblend"]["token_weighted_kld"], gu["E2"]["summary"]["vision_ui"]["token_weighted_kld"], C_TEAL),
+        ("E2: +Un gu L16–23", gu["E2"]["summary"]["ood_perfectblend"]["token_weighted_kld"], gu["E2"]["summary"]["vision_ui"]["token_weighted_kld"], C_TEAL),
         ("E1: +Un gu (11 same)", gu["E1"]["summary"]["ood_perfectblend"]["token_weighted_kld"], gu["E1"]["summary"]["vision_ui"]["token_weighted_kld"], C_COBALT),
         ("E: +ALL Un gu (24L)", swap["E"]["summary"]["ood_perfectblend"]["token_weighted_kld"], swap["E"]["summary"]["vision_ui"]["token_weighted_kld"], C_EMERALD),
         ("F: Pure Unsloth IQ2", swap["F"]["summary"]["ood_perfectblend"]["token_weighted_kld"], swap["F"]["summary"]["vision_ui"]["token_weighted_kld"], C_SLATE),
@@ -700,9 +727,9 @@ def fig6_mcqa_and_swap_forensics() -> Path:
     ax2.set_yticks(ys)
     ax2.set_yticklabels([e[0] for e in entries], fontsize=7.6)
     ax2.invert_yaxis()
-    ax2.set_xlim(0, 0.132)
+    ax2.set_xlim(0, 0.145)
     ax2.set_xlabel("OOD-10 Token-Weighted KLD (lower is better)")
-    ax2.set_title("(b) Orthogonal Tensor-Family Swap Forensics")
+    ax2.set_title("(b) Orthogonal Tensor-Family Swap Forensics", pad=12)
     ax2.grid(axis="x")
     for b, ov, vv in zip(bars_s, ood_vals, vis_vals, strict=True):
         ax2.text(
@@ -715,16 +742,16 @@ def fig6_mcqa_and_swap_forensics() -> Path:
         )
     ax2.annotate(
         "89% of gap isolated\nto ffn_gate_up (<3 bpw)",
-        xy=(ood_vals[6], 6),
-        xytext=(0.075, 4.7),
+        xy=(ood_vals[6] + 0.038, 6.08),
+        xytext=(0.088, 7.15),
         arrowprops={"arrowstyle": "->", "color": C_EMERALD, "lw": 1.15},
-        fontsize=7.2,
+        fontsize=7.0,
         fontweight="bold",
         color=C_EMERALD,
         bbox={"boxstyle": "round,pad=0.22", "facecolor": "#ECFDF5", "edgecolor": "#A7F3D0"},
     )
 
-    fig.tight_layout(w_pad=2.0)
+    fig.tight_layout(w_pad=2.1)
     out = OUT_DIR / "fig6_mcqa_and_swap_forensics.pdf"
     fig.savefig(out, bbox_inches="tight")
     plt.close(fig)
