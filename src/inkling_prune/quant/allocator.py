@@ -315,7 +315,11 @@ def simulate_quant_error(
             wq = (torch.round(wb / scale).clamp(-127.0, 127.0) * scale).reshape_as(w2d)
         else:
             assert eff_bits is not None
-            grp = 64 if (type_name == "Q2_0" and in_dim % 64 == 0) else (32 if in_dim % 32 == 0 else in_dim)
+            grp = (
+                64
+                if (type_name == "Q2_0" and in_dim % 64 == 0)
+                else (32 if in_dim % 32 == 0 else in_dim)
+            )
             wb = w2d.reshape(-1, grp)
             qmax = max(1.0, (2.0 ** (eff_bits - 1.0)) - 0.5)
             rms = torch.sqrt((wb * wb).mean(dim=-1, keepdim=True) + 1e-12)
@@ -628,7 +632,9 @@ def profile_synthetic_model_sensitivity(
         def _make_hook(layer_idx: int) -> Callable[..., None]:
             n_expected_passes = spec.num_passes_for_layer(layer_idx)
 
-            def _hook(module: nn.Module, inputs: tuple[torch.Tensor, ...], output: torch.Tensor) -> None:
+            def _hook(
+                module: nn.Module, inputs: tuple[torch.Tensor, ...], output: torch.Tensor
+            ) -> None:
                 x = inputs[0].detach().float().reshape(-1, hidden_size)
                 p_idx = pass_cursor[layer_idx] % n_expected_passes
                 pass_cursor[layer_idx] += 1
@@ -678,9 +684,7 @@ def profile_synthetic_model_sensitivity(
             et = pass_e_text[layer_idx].get(p, 0.0)
             ev = pass_e_vis[layer_idx].get(p, et)
             merged_pass_e[p] = (
-                (1.0 - cfg.vision_alpha) * et + cfg.vision_alpha * ev
-                if cfg.vision_aware
-                else et
+                (1.0 - cfg.vision_alpha) * et + cfg.vision_alpha * ev if cfg.vision_aware else et
             )
         loop_mult = compute_loop_aware_multiplier(
             spec,

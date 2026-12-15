@@ -82,7 +82,9 @@ def log(msg: str) -> None:
     print(f"[{ts} UTC] [v200-P3Fast] {msg}", flush=True)
 
 
-def _eval_gguf_on_cache(gguf_path: Path, eval_cache: list[dict[str, Any]], label: str) -> dict[str, Any]:
+def _eval_gguf_on_cache(
+    gguf_path: Path, eval_cache: list[dict[str, Any]], label: str
+) -> dict[str, Any]:
     model = _load_gguf_student_skeleton(UPSTREAM_DIR)
     attach_gguf_scales_to_hf_inkling2(
         model,
@@ -103,7 +105,9 @@ def _eval_gguf_on_cache(gguf_path: Path, eval_cache: list[dict[str, Any]], label
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Fast A100 Phase 3 tuning on pre-quantized v4 base GGUFs")
+    parser = argparse.ArgumentParser(
+        description="Fast A100 Phase 3 tuning on pre-quantized v4 base GGUFs"
+    )
     parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
     parser.add_argument("--v3-prefix", default="phase25_v4")
     parser.add_argument("--skeleton-prefix", default="phase25_v3")
@@ -175,22 +179,35 @@ def main() -> None:
         ):
             if not dst.exists() or dst.stat().st_size == 0:
                 log(f"Downloading fast skeleton {hf_rel}...")
-                dl = hf_hub_download(repo_id=args.staging_repo, filename=hf_rel, local_dir=str(p2_dir))
+                dl = hf_hub_download(
+                    repo_id=args.staging_repo, filename=hf_rel, local_dir=str(p2_dir)
+                )
                 if Path(dl).resolve() != dst.resolve():
                     shutil.copy2(dl, dst)
-        have_fast_skeleton = non_exp_path.exists() and non_exp_path.stat().st_size > 500_000_000 and cfg_path.exists()
+        have_fast_skeleton = (
+            non_exp_path.exists()
+            and non_exp_path.stat().st_size > 500_000_000
+            and cfg_path.exists()
+        )
         if have_fast_skeleton:
-            log(f"  Fast skeleton ready ({non_exp_path.stat().st_size / 1e9:.2f} GB) — skipping 19.5 GB upstream download!")
+            log(
+                f"  Fast skeleton ready ({non_exp_path.stat().st_size / 1e9:.2f} GB) — skipping 19.5 GB upstream download!"
+            )
     except Exception as exc:
         log(f"  Fast skeleton not staged ({exc}); falling back to upstream snapshot_download...")
 
     if not have_fast_skeleton:
-        snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8)
+        snapshot_download(
+            repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8
+        )
 
     eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
     train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
     prev_p25 = json.loads(prev_p25_json.read_text(encoding="utf-8"))
-    ref_evals = {k: prev_p25["per_model_results"][k] for k in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw")}
+    ref_evals = {
+        k: prev_p25["per_model_results"][k]
+        for k in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw")
+    }
 
     # Reuse pre-computed v3 Gate 2 92-item eval if staged; otherwise evaluate on GPU
     eval_26_base: dict[str, Any] | None = None
@@ -226,7 +243,9 @@ def main() -> None:
     if eval_24_base_cached is not None:
         eval_results["la_quant_2.4bpw_base"] = eval_24_base_cached
     paired_base = {
-        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(eval_26_base, ref_evals["unsloth_ud_iq2_xxs"]),
+        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(
+            eval_26_base, ref_evals["unsloth_ud_iq2_xxs"]
+        ),
         "la_2.6_base_vs_ora_2.6": paired_kld_comparison(eval_26_base, ref_evals["ora_2.6bpw"]),
         "la_2.6_base_vs_ora_2.6_vision": paired_kld_comparison(
             eval_26_base, ref_evals["ora_2.6bpw"], domain="vision_ui"
@@ -286,7 +305,9 @@ def main() -> None:
                 local_dir=str(p2_dir),
             )
             shutil.copy2(dl_24, la_24_base)
-            log(f"Budget allows LA-Quant-2.4bpw ({elapsed_min:.1f} min <= {args.max_minutes_for_24:.1f} min)...")
+            log(
+                f"Budget allows LA-Quant-2.4bpw ({elapsed_min:.1f} min <= {args.max_minutes_for_24:.1f} min)..."
+            )
             rep_24 = run_phase3_for_target(
                 target="2.4bpw",
                 base_gguf=la_24_base,
@@ -309,7 +330,9 @@ def main() -> None:
         except Exception as exc:
             log(f"[Budget Guard] Skipping LA-Quant-2.4bpw: {exc}")
     else:
-        log(f"[Budget Guard] Skipping LA-Quant-2.4bpw ({elapsed_min:.1f} min elapsed > {args.max_minutes_for_24:.1f} min).")
+        log(
+            f"[Budget Guard] Skipping LA-Quant-2.4bpw ({elapsed_min:.1f} min elapsed > {args.max_minutes_for_24:.1f} min)."
+        )
 
     final_paired: dict[str, Any] = {
         "la_2.6_tuned_vs_unsloth_iq2_xxs": paired_kld_comparison(

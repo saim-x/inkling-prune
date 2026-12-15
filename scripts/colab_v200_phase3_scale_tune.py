@@ -87,7 +87,15 @@ def build_tuning_corpus(
     # Balanced text domain quotas (25% code, 25% math, 20% tool, 30% chat/instruction)
     quotas = [
         ("code", "nvidia/OpenCodeInstruct", None, "train", "output", int(n_text * 0.25), 500),
-        ("math", "nvidia/OpenMathReasoning", None, "cot", "generated_solution", int(n_text * 0.25), 500),
+        (
+            "math",
+            "nvidia/OpenMathReasoning",
+            None,
+            "cot",
+            "generated_solution",
+            int(n_text * 0.25),
+            500,
+        ),
         (
             "tool",
             "NousResearch/hermes-function-calling-v1",
@@ -97,14 +105,30 @@ def build_tuning_corpus(
             int(n_text * 0.20),
             300,
         ),
-        ("chat", "HuggingFaceFW/fineweb-edu", "sample-10BT", "train", "text", n_text - int(n_text * 0.70), 500),
+        (
+            "chat",
+            "HuggingFaceFW/fineweb-edu",
+            "sample-10BT",
+            "train",
+            "text",
+            n_text - int(n_text * 0.70),
+            500,
+        ),
     ]
 
     text_items: list[dict[str, Any]] = []
     for dom, ds_name, cfg, split, field, want_seqs, skip_n in quotas:
         # Collect ~1.2x docs and pack into exact `seq_len` chunks
         texts, rem = _collect_streaming_texts(
-            ds_name, cfg, split, field, max(want_seqs, 64), dec, skip_n=skip_n, min_chars=200, max_chars=8000
+            ds_name,
+            cfg,
+            split,
+            field,
+            max(want_seqs, 64),
+            dec,
+            skip_n=skip_n,
+            min_chars=200,
+            max_chars=8000,
         )
         buf: list[int] = []
         made = 0
@@ -178,11 +202,7 @@ def cache_training_teacher_logprobs(
     n = len(items)
     while i < n:
         it = items[i]
-        if (
-            batch_size > 1
-            and not it["is_vision"]
-            and set(it["inputs"].keys()) == {"input_ids"}
-        ):
+        if batch_size > 1 and not it["is_vision"] and set(it["inputs"].keys()) == {"input_ids"}:
             seq_len = int(it["inputs"]["input_ids"].shape[1])
             grp = [it]
             j = i + 1
@@ -213,7 +233,9 @@ def cache_training_teacher_logprobs(
             del logits_bf16
             i = j
         else:
-            dev_in = {k: v.to("cuda:0") for k, v in it["inputs"].items() if isinstance(v, torch.Tensor)}
+            dev_in = {
+                k: v.to("cuda:0") for k, v in it["inputs"].items() if isinstance(v, torch.Tensor)
+            }
             logits = teacher_model(**dev_in, use_cache=False).logits[0].float()
             lp = nnf.log_softmax(logits, dim=-1)
             vals, idxs = torch.topk(lp, k=min(top_k, lp.shape[-1]), dim=-1)
@@ -229,7 +251,9 @@ def cache_training_teacher_logprobs(
             )
             i += 1
         if len(cached) % 25 == 0 or len(cached) == n:
-            log(f"  Cached train teacher logprobs: {len(cached)}/{n} ({time.monotonic() - t0:.1f}s)")
+            log(
+                f"  Cached train teacher logprobs: {len(cached)}/{n} ({time.monotonic() - t0:.1f}s)"
+            )
     return cached
 
 
@@ -244,7 +268,9 @@ def _snapshot_student_scales(model: nn.Module) -> dict[str, Any]:
     for mod in model.modules():
         if isinstance(mod, QuantizedInkling2Experts):
             if mod.gate_up_outer_mult is not None and mod.gate_up_nvfp4_scale_name:
-                snap["f32"][mod.gate_up_nvfp4_scale_name] = mod.gate_up_outer_mult.detach().cpu().clone()
+                snap["f32"][mod.gate_up_nvfp4_scale_name] = (
+                    mod.gate_up_outer_mult.detach().cpu().clone()
+                )
             if mod.down_outer_mult is not None and mod.down_nvfp4_scale_name:
                 snap["f32"][mod.down_nvfp4_scale_name] = mod.down_outer_mult.detach().cpu().clone()
     return snap
@@ -271,7 +297,9 @@ def _restore_student_scales(model: nn.Module, snap: dict[str, Any]) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="v2.0.0 Phase 3: Differentiable Block-Scale KL Tuning")
+    parser = argparse.ArgumentParser(
+        description="v2.0.0 Phase 3: Differentiable Block-Scale KL Tuning"
+    )
     parser.add_argument("--target", choices=["2.6bpw", "2.4bpw"], default="2.6bpw")
     parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
     parser.add_argument("--tokens", type=int, default=1_500_000)
@@ -285,7 +313,11 @@ def main() -> None:
     parser.add_argument("--patience", type=int, default=4)
     parser.add_argument("--smoke-steps", type=int, default=50)
     parser.add_argument("--smoke-only", action="store_true")
-    parser.add_argument("--loop-core-only", action="store_true", help="Bonus ablation: tune output.weight + blk.6..17 only")
+    parser.add_argument(
+        "--loop-core-only",
+        action="store_true",
+        help="Bonus ablation: tune output.weight + blk.6..17 only",
+    )
     parser.add_argument("--skip-upload", action="store_true")
     args = parser.parse_args()
 
@@ -298,12 +330,16 @@ def main() -> None:
 
     # 1. Fetch upstream 128E + Phase 2 base GGUF & frozen OOD eval replies (reusing warm Phase 2 disk cache if present)
     p2_work = Path("/content/v200_phase2")
-    toolchain_dir = p2_work / "toolchain" if (p2_work / "toolchain").exists() else WORK_ROOT / "toolchain"
+    toolchain_dir = (
+        p2_work / "toolchain" if (p2_work / "toolchain").exists() else WORK_ROOT / "toolchain"
+    )
     llama_bin_dir, _ = setup_llama_toolchain(toolchain_dir)
     os.environ["LD_LIBRARY_PATH"] = (
         f"{llama_bin_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{os.environ.get('LD_LIBRARY_PATH', '')}"
     )
-    snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8)
+    snapshot_download(
+        repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8
+    )
 
     p2_dir = WORK_ROOT / "phase2_inputs"
     p2_dir.mkdir(parents=True, exist_ok=True)
@@ -408,14 +444,16 @@ def main() -> None:
     student.to("cuda:0")
     torch.cuda.empty_cache()
     if hasattr(student, "gradient_checkpointing_enable"):
-        student.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        student.gradient_checkpointing_enable(
+            gradient_checkpointing_kwargs={"use_reentrant": False}
+        )
     if hasattr(student, "enable_input_require_grads"):
         student.enable_input_require_grads()
 
     smods = collect_scale_modules(student)
     trainable_params = [p for p in student.parameters() if p.requires_grad]
     n_trainable = sum(p.numel() for p in trainable_params)
-    vram_gib = torch.cuda.memory_allocated() / (1024 ** 3)
+    vram_gib = torch.cuda.memory_allocated() / (1024**3)
     log(
         f"Attached {len(matched)} scale tensors ({n_trainable:,} trainable FP32 scales) | "
         f"initial GPU VRAM={vram_gib:.2f} GiB"
@@ -480,8 +518,12 @@ def main() -> None:
             for off in range(0, len(grp_all), mbs):
                 grp = grp_all[off : off + mbs]
                 batch_ids = torch.cat([x["inputs"]["input_ids"] for x in grp], dim=0).to("cuda:0")
-                t_idx = torch.stack([x["topk_indices"] for x in grp], dim=0).to("cuda:0", dtype=torch.long)
-                t_lp = torch.stack([x["topk_logprobs"] for x in grp], dim=0).to("cuda:0", dtype=torch.float32)
+                t_idx = torch.stack([x["topk_indices"] for x in grp], dim=0).to(
+                    "cuda:0", dtype=torch.long
+                )
+                t_lp = torch.stack([x["topk_logprobs"] for x in grp], dim=0).to(
+                    "cuda:0", dtype=torch.float32
+                )
                 logits = student(input_ids=batch_ids, use_cache=False).logits
                 loss = topk_forward_kl_loss(logits, t_idx, t_lp, temperature=1.0)
                 if not torch.isfinite(loss):
@@ -491,7 +533,9 @@ def main() -> None:
                 step_loss += float(loss.detach().item()) * weight
 
         for rec in vis_recs:
-            dev_in = {k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)}
+            dev_in = {
+                k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)
+            }
             t_idx = rec["topk_indices"].to("cuda:0", dtype=torch.long).unsqueeze(0)
             t_lp = rec["topk_logprobs"].to("cuda:0", dtype=torch.float32).unsqueeze(0)
             logits = student(**dev_in, use_cache=False).logits
@@ -518,7 +562,7 @@ def main() -> None:
         train_loss_hist.append(step_loss)
 
         if step % 10 == 0 or step == args.smoke_steps:
-            peak_gib = torch.cuda.max_memory_allocated() / (1024 ** 3)
+            peak_gib = torch.cuda.max_memory_allocated() / (1024**3)
             sec_per_step = (time.monotonic() - t_train) / step
             log(
                 f"  Step {step:4d}/{total_steps} | train_kld={step_loss:.5f} | "
@@ -527,7 +571,9 @@ def main() -> None:
             )
 
         if step == args.smoke_steps or (step % args.eval_every == 0) or step == total_steps:
-            ev = evaluate_model_on_teacher_cache(student, eval_cache, label=f"{tag_suffix}_step{step}")
+            ev = evaluate_model_on_teacher_cache(
+                student, eval_cache, label=f"{tag_suffix}_step{step}"
+            )
             ev_ood = ev["summary"]["ood_perfectblend"]["mean_kld"]
             ev_vis = ev["summary"]["vision_ui"]["mean_kld"]
             ev_code = ev["summary"]["heldout_code"]["mean_kld"]
@@ -613,7 +659,9 @@ def main() -> None:
     verify_model.to("cuda:0")
     verify_model.eval()
     torch.cuda.empty_cache()
-    disk_eval = evaluate_model_on_teacher_cache(verify_model, eval_cache, label=f"{tag_suffix}_disk_patched")
+    disk_eval = evaluate_model_on_teacher_cache(
+        verify_model, eval_cache, label=f"{tag_suffix}_disk_patched"
+    )
     disk_ood = disk_eval["summary"]["ood_perfectblend"]["mean_kld"]
     disk_vis = disk_eval["summary"]["vision_ui"]["mean_kld"]
     disk_code = disk_eval["summary"]["heldout_code"]["mean_kld"]
@@ -643,7 +691,7 @@ def main() -> None:
         "size_bytes": tuned_gguf.stat().st_size,
         "size_gb": round(tuned_gguf.stat().st_size / 1e9, 4),
         "elapsed_s": round(time.monotonic() - t_start, 1),
-        "peak_vram_gib": round(torch.cuda.max_memory_allocated() / (1024 ** 3), 2),
+        "peak_vram_gib": round(torch.cuda.max_memory_allocated() / (1024**3), 2),
         "trainable_scale_count": n_trainable,
         "matched_quant_tensors": len(matched),
         "patched_f32_outer_scales": n_f32_scales,

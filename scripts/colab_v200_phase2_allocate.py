@@ -194,7 +194,9 @@ def generate_teacher_ood_replies_via_llama(
         "-ctv",
         "q8_0",
     ]
-    log(f"Starting llama-server (-ngl {ngl}) on lossless {base_auto_gguf.name} for OOD reply generation...")
+    log(
+        f"Starting llama-server (-ngl {ngl}) on lossless {base_auto_gguf.name} for OOD reply generation..."
+    )
     replies: list[dict[str, Any]] = []
     t0 = time.monotonic()
     with log_p.open("w", encoding="utf-8") as fh:
@@ -379,7 +381,9 @@ def build_eval_teacher_cache(
     cached: list[dict[str, Any]] = []
     t0 = time.monotonic()
     for idx, item in enumerate(eval_items):
-        dev_in = {k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)}
+        dev_in = {
+            k: v.to("cuda:0") for k, v in item["inputs"].items() if isinstance(v, torch.Tensor)
+        }
         logits = model(**dev_in, use_cache=False).logits[0].float()  # [T, V]
         start = int(item["score_start"])
         sliced = logits[start:]
@@ -416,7 +420,11 @@ def _load_inkling2_model(model_dir: Path) -> nn.Module:
     else:
         gpu_gib = max(14, int(props.total_memory / (1024**3)) - 7)
         avail_ram_gib = int(psutil.virtual_memory().available / (1024**3))
-        cpu_gib = min(34, max(24, avail_ram_gib - 14)) if avail_ram_gib < 64 else max(36, avail_ram_gib - 8)
+        cpu_gib = (
+            min(34, max(24, avail_ram_gib - 14))
+            if avail_ram_gib < 64
+            else max(36, avail_ram_gib - 8)
+        )
         offload_dir = WORK_ROOT / "hf_offload"
         offload_dir.mkdir(parents=True, exist_ok=True)
         log(
@@ -449,7 +457,9 @@ def evaluate_model_on_teacher_cache(
     t0 = time.monotonic()
 
     for idx, rec in enumerate(teacher_cache):
-        dev_in = {k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)}
+        dev_in = {
+            k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)
+        }
         logits = model(**dev_in, use_cache=False).logits[0].float()
         start = int(rec["score_start"])
         s_lp_full = nnf.log_softmax(logits[start:], dim=-1)
@@ -479,9 +489,7 @@ def evaluate_model_on_teacher_cache(
     for dom, vals in sorted(by_domain.items()):
         dom_recs = [v for v in per_item.values() if v["domain"] == dom]
         tot_toks = sum(int(v["n_tokens"]) for v in dom_recs)
-        tw_kld = (
-            sum(float(v["kld"]) * int(v["n_tokens"]) for v in dom_recs) / max(1, tot_toks)
-        )
+        tw_kld = sum(float(v["kld"]) * int(v["n_tokens"]) for v in dom_recs) / max(1, tot_toks)
         summary[dom] = {
             "n_items": len(vals),
             "total_tokens": tot_toks,
@@ -548,7 +556,13 @@ def profile_real_inkling2_sensitivity(
     for dom, ds_name, cfg, split, field in (
         ("code", "nvidia/OpenCodeInstruct", None, "train", "output"),
         ("math", "nvidia/OpenMathReasoning", None, "cot", "generated_solution"),
-        ("tool", "NousResearch/hermes-function-calling-v1", "func_calling_singleturn", "train", "conversations"),
+        (
+            "tool",
+            "NousResearch/hermes-function-calling-v1",
+            "func_calling_singleturn",
+            "train",
+            "conversations",
+        ),
         ("chat", "HuggingFaceFW/fineweb-edu", "sample-10BT", "train", "text"),
     ):
         texts, rem = _collect_streaming_texts(ds_name, cfg, split, field, n_text_per_domain, dec)
@@ -561,7 +575,9 @@ def profile_real_inkling2_sensitivity(
         img_p, prompt = generate_synthetic_ui_image(
             image_dir / f"prof_ui_{i:03d}.png", seed=42000 + i, width=640, height=360
         )
-        samples.append({"id": f"vis_{i}", "modality": "vision", "text": prompt, "image_path": str(img_p)})
+        samples.append(
+            {"id": f"vis_{i}", "modality": "vision", "text": prompt, "image_path": str(img_p)}
+        )
 
     # Accumulate diagonal Hessians H = E[x^2] on CPU so both GPU & CPU-offloaded layers work cleanly
     h_in_text = [torch.zeros(spec.hidden_size, dtype=torch.float64) for _ in range(24)]
@@ -590,7 +606,9 @@ def profile_real_inkling2_sensitivity(
                 p_idx = tracker.next_pass(layer_id)
                 raw_vmask = state["vmask"]
                 vmask = raw_vmask.to(hidden_states.device) if raw_vmask is not None else None
-                x_d = torch.nan_to_num(hidden_states.detach().double(), nan=0.0, posinf=0.0, neginf=0.0)
+                x_d = torch.nan_to_num(
+                    hidden_states.detach().double(), nan=0.0, posinf=0.0, neginf=0.0
+                )
                 if vmask is not None and bool(vmask.any()):
                     xv = x_d[vmask]
                     xt = x_d[~vmask]
@@ -605,14 +623,18 @@ def profile_real_inkling2_sensitivity(
 
                 # Run original expert forward while capturing down-proj input Hessian H_mid
                 final_hidden = torch.zeros_like(hidden_states, dtype=torch.float32)
-                expert_mask = nnf.one_hot(top_k_index, num_classes=mod.num_experts + 1).permute(2, 1, 0)
+                expert_mask = nnf.one_hot(top_k_index, num_classes=mod.num_experts + 1).permute(
+                    2, 1, 0
+                )
                 expert_hit = torch.greater(expert_mask.sum(dim=(-1, -2)), 0).nonzero()
                 for e_tensor in expert_hit:
                     e_id = int(e_tensor[0].item())
                     if e_id == mod.num_experts:
                         continue
                     top_k_pos, token_idx = torch.where(expert_mask[e_id])
-                    h_act = mod._apply_gate(nnf.linear(hidden_states[token_idx], mod.gate_up_proj[e_id]))
+                    h_act = mod._apply_gate(
+                        nnf.linear(hidden_states[token_idx], mod.gate_up_proj[e_id])
+                    )
                     h_d = torch.nan_to_num(h_act.detach().double(), nan=0.0, posinf=0.0, neginf=0.0)
                     if vmask is not None:
                         vh = vmask[token_idx]
@@ -627,7 +649,9 @@ def profile_real_inkling2_sensitivity(
                         0, token_idx, (y_e * top_k_weights[token_idx, top_k_pos, None]).float()
                     )
 
-                fh_d = torch.nan_to_num(final_hidden.detach().double(), nan=0.0, posinf=0.0, neginf=0.0)
+                fh_d = torch.nan_to_num(
+                    final_hidden.detach().double(), nan=0.0, posinf=0.0, neginf=0.0
+                )
                 out_e = float((fh_d * fh_d).mean().item())
                 if vmask is not None and bool(vmask.any()):
                     pass_e_vis[layer_id][p_idx] = pass_e_vis[layer_id].get(p_idx, 0.0) + out_e
@@ -646,17 +670,28 @@ def profile_real_inkling2_sensitivity(
             tracker.reset()
             if sample["modality"] == "vision":
                 img = Image.open(sample["image_path"]).convert("RGB")
-                msgs = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": sample["text"]}]}]
-                txt = processor.apply_chat_template(msgs, tokenize=False, add_generation_prompt=False)
+                msgs = [
+                    {
+                        "role": "user",
+                        "content": [{"type": "image"}, {"type": "text", "text": sample["text"]}],
+                    }
+                ]
+                txt = processor.apply_chat_template(
+                    msgs, tokenize=False, add_generation_prompt=False
+                )
                 inputs = processor(text=[txt], images=[img], return_tensors="pt")
             else:
-                inputs = processor.tokenizer(sample["text"], return_tensors="pt", truncation=True, max_length=512)
+                inputs = processor.tokenizer(
+                    sample["text"], return_tensors="pt", truncation=True, max_length=512
+                )
             inputs = {k: v.to("cuda:0") for k, v in inputs.items() if isinstance(v, torch.Tensor)}
             vmask = (inputs["input_ids"] == image_token_id).reshape(-1)
             state["vmask"] = vmask if bool(vmask.any()) else None
             _ = model(**inputs, use_cache=False)
             if (idx + 1) % 40 == 0 or (idx + 1) == len(samples):
-                log(f"  Sensitivity profiling: {idx + 1}/{len(samples)} ({time.monotonic() - t0:.1f}s)")
+                log(
+                    f"  Sensitivity profiling: {idx + 1}/{len(samples)} ({time.monotonic() - t0:.1f}s)"
+                )
     finally:
         for _l_idx, (mod, orig_fwd) in originals.items():
             mod.forward = orig_fwd
@@ -771,7 +806,13 @@ def build_multimodal_imatrix_corpus(dst: Path, dec: NgramDecontaminator) -> Path
     for ds_name, cfg, split, field, target in (
         ("nvidia/OpenCodeInstruct", None, "train", "output", 35),
         ("nvidia/OpenMathReasoning", None, "cot", "generated_solution", 30),
-        ("NousResearch/hermes-function-calling-v1", "func_calling_singleturn", "train", "conversations", 25),
+        (
+            "NousResearch/hermes-function-calling-v1",
+            "func_calling_singleturn",
+            "train",
+            "conversations",
+            25,
+        ),
         ("HuggingFaceFW/fineweb-edu", "sample-10BT", "train", "text", 30),
     ):
         texts, rem = _collect_streaming_texts(ds_name, cfg, split, field, target, dec, skip_n=100)
@@ -814,7 +855,9 @@ def quantize_allocation_to_gguf(
         str(max(4, os.cpu_count() or 8)),
     ]
     if out_gguf.exists() and out_gguf.stat().st_size > 1_000_000_000:
-        log(f"Reusing existing quantized GGUF {out_gguf.name} ({out_gguf.stat().st_size / 1e9:.3f} GB)...")
+        log(
+            f"Reusing existing quantized GGUF {out_gguf.name} ({out_gguf.stat().st_size / 1e9:.3f} GB)..."
+        )
         elapsed = 0.0
         q2_upgrade_info: dict[str, Any] = {"upgraded_count": 0, "reused": True}
     else:
@@ -862,10 +905,7 @@ def quantize_allocation_to_gguf(
         n_predict=512,
         n_gpu_layers=99,
     )
-    log(
-        f"  Built {out_gguf.name}: {sz / 1e9:.3f} GB ({elapsed:.1f}s) | "
-        f"sanity_passed={san.passed}"
-    )
+    log(f"  Built {out_gguf.name}: {sz / 1e9:.3f} GB ({elapsed:.1f}s) | sanity_passed={san.passed}")
     return {
         "file": out_gguf.name,
         "size_bytes": sz,
@@ -964,7 +1004,15 @@ def main() -> None:
     if not base_auto_gguf.exists():
         log("Converting upstream Inkling-2-Mini -> base_auto.gguf (--outtype auto)...")
         subprocess.run(
-            [sys.executable, str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+            [
+                sys.executable,
+                str(convert_py),
+                str(UPSTREAM_DIR),
+                "--outfile",
+                str(base_auto_gguf),
+                "--outtype",
+                "auto",
+            ],
             check=True,
         )
 
@@ -989,7 +1037,9 @@ def main() -> None:
     if need_gpu_teacher:
         model = _load_inkling2_model(UPSTREAM_DIR)
     elif need_cpu_model:
-        log("Both teacher eval cache and sensitivity profile exist -> loading CPU-only model for cosine audit...")
+        log(
+            "Both teacher eval cache and sensitivity profile exist -> loading CPU-only model for cosine audit..."
+        )
         model = AutoModelForMultimodalLM.from_pretrained(
             str(UPSTREAM_DIR),
             dtype=torch.bfloat16,
@@ -998,11 +1048,15 @@ def main() -> None:
             trust_remote_code=True,
         )
     else:
-        log("Reusing cached teacher eval, sensitivity profile, and layout cosine audit (skipping teacher load)!")
+        log(
+            "Reusing cached teacher eval, sensitivity profile, and layout cosine audit (skipping teacher load)!"
+        )
 
     if tcache_path.exists():
         teacher_cache = torch.load(tcache_path, map_location="cpu", weights_only=False)
-        log(f"Reusing cached teacher eval top-256 logprobs ({len(teacher_cache)} items) from {tcache_path}")
+        log(
+            f"Reusing cached teacher eval top-256 logprobs ({len(teacher_cache)} items) from {tcache_path}"
+        )
     else:
         teacher_cache = build_eval_teacher_cache(
             model, processor, ood_replies, dec, WORK_ROOT / "eval_images", top_k=256
@@ -1074,12 +1128,18 @@ def main() -> None:
         "ablation_loop_agnostic_2.6bpw": alloc_ablation_loop_agnostic.__dict__,
         "ablation_text_only_2.6bpw": alloc_ablation_text_only.__dict__,
         "loop_aware_vs_agnostic_diffs": {
-            k: {"loop_aware": alloc_26.assignments[k], "loop_agnostic": alloc_ablation_loop_agnostic.assignments[k]}
+            k: {
+                "loop_aware": alloc_26.assignments[k],
+                "loop_agnostic": alloc_ablation_loop_agnostic.assignments[k],
+            }
             for k in sorted(alloc_26.assignments)
             if alloc_26.assignments[k] != alloc_ablation_loop_agnostic.assignments[k]
         },
         "vision_aware_vs_text_only_diffs": {
-            k: {"vision_aware": alloc_26.assignments[k], "text_only": alloc_ablation_text_only.assignments[k]}
+            k: {
+                "vision_aware": alloc_26.assignments[k],
+                "text_only": alloc_ablation_text_only.assignments[k],
+            }
             for k in sorted(alloc_26.assignments)
             if alloc_26.assignments[k] != alloc_ablation_text_only.assignments[k]
         },
@@ -1101,7 +1161,9 @@ def main() -> None:
             f"min_cos={cos_audit['min_cosine']} | mean_cos={cos_audit['mean_cosine']}"
         )
     else:
-        log("Verifying exact GGUF->HF tensor layout alignment (cosine check on Unsloth UD-IQ2_XXS)...")
+        log(
+            "Verifying exact GGUF->HF tensor layout alignment (cosine check on Unsloth UD-IQ2_XXS)..."
+        )
         cos_audit = load_gguf_weights_into_hf_inkling2(
             model,
             ref_files["unsloth_ud_iq2_xxs"],
@@ -1111,7 +1173,8 @@ def main() -> None:
             device="cpu",
         )
         cos_cache_path.write_text(
-            json.dumps({k: v for k, v in cos_audit.items() if k != "mapped_tensors"}, indent=2) + "\n",
+            json.dumps({k: v for k, v in cos_audit.items() if k != "mapped_tensors"}, indent=2)
+            + "\n",
             encoding="utf-8",
         )
         log(
@@ -1201,7 +1264,9 @@ def main() -> None:
         trust_remote_code=True,
     )
     for label, gpath in eval_candidates:
-        log(f"Evaluating GGUF 100% GPU-resident via QuantizedInkling2Experts: {label} ({gpath.name})...")
+        log(
+            f"Evaluating GGUF 100% GPU-resident via QuantizedInkling2Experts: {label} ({gpath.name})..."
+        )
         matched = attach_gguf_scales_to_hf_inkling2(
             eval_model,
             gpath,
@@ -1219,7 +1284,9 @@ def main() -> None:
         vram_gb = torch.cuda.memory_allocated() / 1e9
         log(f"  [{label}] attached {len(matched)} quant tensors | 100% GPU VRAM={vram_gb:.2f} GB")
         load_audits[label] = {"matched_quant_tensors": len(matched), "vram_gb": round(vram_gb, 2)}
-        eval_results[label] = evaluate_model_on_teacher_cache(eval_model, teacher_cache, label=label)
+        eval_results[label] = evaluate_model_on_teacher_cache(
+            eval_model, teacher_cache, label=label
+        )
     del eval_model
     gc.collect()
     torch.cuda.empty_cache()

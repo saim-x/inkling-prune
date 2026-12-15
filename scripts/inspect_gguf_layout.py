@@ -149,10 +149,16 @@ def _read_scalar(buf: memoryview, pos: int, vtype: int) -> tuple[Any, int]:
     return struct.unpack_from(fmt, buf, pos)[0], pos + _GGUF_SCALAR_SIZES[vtype]
 
 
-def _skip_or_read_val(buf: memoryview, pos: int, vtype: int, *, read_small: bool) -> tuple[Any, int]:
+def _skip_or_read_val(
+    buf: memoryview, pos: int, vtype: int, *, read_small: bool
+) -> tuple[Any, int]:
     if vtype == 8:  # STRING
         n, pos = _read_u64(buf, pos)
-        val = bytes(buf[pos : pos + n]).decode("utf-8", errors="replace") if (read_small and n <= 256) else f"<str len={n}>"
+        val = (
+            bytes(buf[pos : pos + n]).decode("utf-8", errors="replace")
+            if (read_small and n <= 256)
+            else f"<str len={n}>"
+        )
         return val, pos + n
     if vtype == 9:  # ARRAY
         et, pos = _read_u32(buf, pos)
@@ -362,7 +368,9 @@ def summarize_model(header: GGUFHeaderSummary) -> dict[str, Any]:
         "tensor_data_bytes": total_tensor_bytes,
         "total_params": total_elements,
         "file_bpw": round(header.file_size * 8.0 / total_elements, 4) if total_elements else 0.0,
-        "tensor_bpw": round(total_tensor_bytes * 8.0 / total_elements, 4) if total_elements else 0.0,
+        "tensor_bpw": round(total_tensor_bytes * 8.0 / total_elements, 4)
+        if total_elements
+        else 0.0,
         "n_tensors": len(header.tensors),
         "metadata_subset": {
             k: header.metadata[k]
@@ -431,8 +439,12 @@ def compare_tensor_hashes(
             with hdr_a.path.open("rb") as fa, hdr_b.path.open("rb") as fb:
                 fa.seek(ta.abs_offset)
                 fb.seek(tb.abs_offset)
-                ra = np.frombuffer(fa.read(sample_blocks * 136), dtype=np.uint8).reshape(sample_blocks, 136)
-                rb = np.frombuffer(fb.read(sample_blocks * 136), dtype=np.uint8).reshape(sample_blocks, 136)
+                ra = np.frombuffer(fa.read(sample_blocks * 136), dtype=np.uint8).reshape(
+                    sample_blocks, 136
+                )
+                rb = np.frombuffer(fb.read(sample_blocks * 136), dtype=np.uint8).reshape(
+                    sample_blocks, 136
+                )
             da = ra[:, 0:2].view(np.float16).astype(np.float32).ravel()
             db = rb[:, 0:2].view(np.float16).astype(np.float32).ravel()
             mask = np.abs(da) > 1e-7
@@ -440,7 +452,9 @@ def compare_tensor_hashes(
             out[name]["iq4_xs_field_audit"] = {
                 "sample_blocks": int(sample_blocks),
                 "d_bytes_identical": bool(np.array_equal(ra[:, 0:2], rb[:, 0:2])),
-                "d_pct_blocks_changed": round(100.0 * float(np.mean(np.any(ra[:, 0:2] != rb[:, 0:2], axis=1))), 2),
+                "d_pct_blocks_changed": round(
+                    100.0 * float(np.mean(np.any(ra[:, 0:2] != rb[:, 0:2], axis=1))), 2
+                ),
                 "scales_h_identical": bool(np.array_equal(ra[:, 2:4], rb[:, 2:4])),
                 "scales_l_identical": bool(np.array_equal(ra[:, 4:8], rb[:, 4:8])),
                 "qs_payload_identical": bool(np.array_equal(ra[:, 8:136], rb[:, 8:136])),

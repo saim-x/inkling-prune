@@ -43,7 +43,11 @@ from inkling_prune.quant import (
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LOCAL_UNSLOTH_GGUF = (
-    REPO_ROOT / ".cache" / "models" / "unsloth-Inkling-2-Mini-GGUF" / "Inkling-2-Mini-UD-IQ2_XXS.gguf"
+    REPO_ROOT
+    / ".cache"
+    / "models"
+    / "unsloth-Inkling-2-Mini-GGUF"
+    / "Inkling-2-Mini-UD-IQ2_XXS.gguf"
 )
 LOCAL_LLAMA_DIR = REPO_ROOT / ".cache" / "llama-cpp"
 
@@ -186,8 +190,12 @@ def test_dequantize_blocks_matches_gguf_quants_and_exact_gradients() -> None:
             d_plus.reshape(-1)[0] += eps
             d_minus = d.clone()
             d_minus.reshape(-1)[0] -= eps
-            l_plus = (dequantize_blocks_torch(torch.from_numpy(raw), tid, d=d_plus, dmin=dmin) * probe).sum()
-            l_minus = (dequantize_blocks_torch(torch.from_numpy(raw), tid, d=d_minus, dmin=dmin) * probe).sum()
+            l_plus = (
+                dequantize_blocks_torch(torch.from_numpy(raw), tid, d=d_plus, dmin=dmin) * probe
+            ).sum()
+            l_minus = (
+                dequantize_blocks_torch(torch.from_numpy(raw), tid, d=d_minus, dmin=dmin) * probe
+            ).sum()
             fd_grad = float((l_plus - l_minus).item() / (2.0 * eps))
         analytic_grad = float(d_p.grad.reshape(-1)[0].item())
         assert abs(analytic_grad - fd_grad) < 1e-2 * (abs(fd_grad) + 1.0), (
@@ -212,7 +220,7 @@ def test_q2_0_quantize_dequantize_and_gradients() -> None:
     # Check cosine similarity of ternary reconstruction is strong (> 0.8)
     cos = float(torch.nn.functional.cosine_similarity(w.reshape(-1), deq.reshape(-1), dim=0).item())
     assert cos > 0.80, f"Unexpectedly low Q2_0 cosine similarity: {cos:.3f}"
-    (deq ** 2).mean().backward()
+    (deq**2).mean().backward()
     assert d_p.grad is not None
     assert float(d_p.grad.abs().max().item()) > 0.0
     rt = write_scales_to_blocks(blocks, 42, d.numpy(), None)
@@ -280,7 +288,7 @@ def test_mckp_matches_bruteforce_optimum() -> None:
         base_err = float(rng.uniform(0.2, 2.0))
         for j, tname in enumerate(cand_types):
             tid, nb, bpw = tensor_quant_bytes(256 * 16, tname)
-            err = base_err * (0.55 ** j) + float(rng.uniform(0.0, 0.02))
+            err = base_err * (0.55**j) + float(rng.uniform(0.0, 0.02))
             opts.append(QuantOption(tname, tid, bpw, nb, text_error=err, vision_error=err * 1.1))
         items.append(
             TensorSensitivity(
@@ -299,7 +307,9 @@ def test_mckp_matches_bruteforce_optimum() -> None:
     max_sum = sum(max(o.n_bytes for o in it.options) for it in items)
     budget = (min_sum + max_sum) // 2
 
-    res = solve_mckp(items, budget_bytes=budget, loop_aware=True, vision_aware=True, vision_alpha=0.25)
+    res = solve_mckp(
+        items, budget_bytes=budget, loop_aware=True, vision_aware=True, vision_alpha=0.25
+    )
     assert res.total_bytes <= budget
 
     # Brute-force reference
@@ -333,7 +343,9 @@ def test_loop_aware_and_vision_aware_allocation_shifts_bits() -> None:
         spec,
         text_batches,
         vision_batches,
-        weighting=LoopAwareWeightingConfig(loop_aware=True, vision_aware=True, pass_compounding_gamma=1.5),
+        weighting=LoopAwareWeightingConfig(
+            loop_aware=True, vision_aware=True, pass_compounding_gamma=1.5
+        ),
         expected_layer_count=cfg.num_hidden_layers,
     )
     assert len(items) == 2 * cfg.num_hidden_layers
@@ -382,7 +394,9 @@ def test_scale_tuner_reduces_kld_and_roundtrips_gguf(tmp_path: Path) -> None:
     vis_eval_cache = cache_teacher_topk_logits(teacher, vis_eval_batches, top_k=32)
 
     base_gguf = _write_synthetic_quant_gguf(teacher, tmp_path / "base.gguf")
-    expected_tensors = 1 + 2 * cfg.num_hidden_layers  # output.weight + 2 * 6 MoE expert tensors = 13
+    expected_tensors = (
+        1 + 2 * cfg.num_hidden_layers
+    )  # output.weight + 2 * 6 MoE expert tensors = 13
 
     student, matched = attach_synthetic_gguf_scales(
         teacher,
@@ -401,7 +415,9 @@ def test_scale_tuner_reduces_kld_and_roundtrips_gguf(tmp_path: Path) -> None:
         student,
         text_train_cache,
         text_eval_cache,
-        ScaleTuningConfig(steps=15, batch_size=2, lr=2e-2, warmup_steps=2, eval_every=5, patience=10),
+        ScaleTuningConfig(
+            steps=15, batch_size=2, lr=2e-2, warmup_steps=2, eval_every=5, patience=10
+        ),
         vision_train_cache=vis_train_cache,
         vision_eval_cache=vis_eval_cache,
         expected_scale_tensors=expected_tensors,
@@ -430,11 +446,17 @@ def test_scale_tuner_reduces_kld_and_roundtrips_gguf(tmp_path: Path) -> None:
     assert not np.array_equal(b0[:, 80:84], p0[:, 80:84]), "Q2_K scale bytes were not updated!"
 
     # Re-load from patched.gguf and confirm lower KLD than base.gguf
-    reloaded_base, _ = attach_synthetic_gguf_scales(teacher, base_gguf, expected_match_count=expected_tensors)
-    reloaded_patched, _ = attach_synthetic_gguf_scales(teacher, patched_gguf, expected_match_count=expected_tensors)
+    reloaded_base, _ = attach_synthetic_gguf_scales(
+        teacher, base_gguf, expected_match_count=expected_tensors
+    )
+    reloaded_patched, _ = attach_synthetic_gguf_scales(
+        teacher, patched_gguf, expected_match_count=expected_tensors
+    )
     kld_base = evaluate_cached_kld(reloaded_base, text_eval_cache)
     kld_patched = evaluate_cached_kld(reloaded_patched, text_eval_cache)
-    assert kld_patched < kld_base, f"Patched GGUF KLD ({kld_patched:.5f}) not < base ({kld_base:.5f})"
+    assert kld_patched < kld_base, (
+        f"Patched GGUF KLD ({kld_patched:.5f}) not < base ({kld_base:.5f})"
+    )
 
 
 @pytest.mark.skipif(
@@ -470,22 +492,31 @@ def test_patched_tiny_llama_gguf_runs_in_llama_cli(tmp_path: Path) -> None:
     w.add_eos_token_id(2)
 
     rng = np.random.default_rng(7)
+
     def _q8(shape: tuple[int, ...]) -> np.ndarray:
         arr = (rng.standard_normal(shape) * 0.05).astype(np.float32)
         return gq.quantize(arr, gguf.GGMLQuantizationType.Q8_0)
 
-    w.add_tensor("token_embd.weight", (rng.standard_normal((vocab_size, embd)) * 0.05).astype(np.float32))
+    w.add_tensor(
+        "token_embd.weight", (rng.standard_normal((vocab_size, embd)) * 0.05).astype(np.float32)
+    )
     w.add_tensor("output_norm.weight", np.ones((embd,), dtype=np.float32))
     w.add_tensor("output.weight", _q8((vocab_size, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0)
     w.add_tensor("blk.0.attn_norm.weight", np.ones((embd,), dtype=np.float32))
     w.add_tensor("blk.0.attn_q.weight", _q8((embd, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0)
     w.add_tensor("blk.0.attn_k.weight", _q8((embd, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0)
     w.add_tensor("blk.0.attn_v.weight", _q8((embd, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0)
-    w.add_tensor("blk.0.attn_output.weight", _q8((embd, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0)
+    w.add_tensor(
+        "blk.0.attn_output.weight", _q8((embd, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0
+    )
     w.add_tensor("blk.0.ffn_norm.weight", np.ones((embd,), dtype=np.float32))
-    w.add_tensor("blk.0.ffn_gate.weight", _q8((ffn, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0)
+    w.add_tensor(
+        "blk.0.ffn_gate.weight", _q8((ffn, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0
+    )
     w.add_tensor("blk.0.ffn_up.weight", _q8((ffn, embd)), raw_dtype=gguf.GGMLQuantizationType.Q8_0)
-    w.add_tensor("blk.0.ffn_down.weight", _q8((embd, ffn)), raw_dtype=gguf.GGMLQuantizationType.Q8_0)
+    w.add_tensor(
+        "blk.0.ffn_down.weight", _q8((embd, ffn)), raw_dtype=gguf.GGMLQuantizationType.Q8_0
+    )
 
     w.write_header_to_file()
     w.write_kv_data_to_file()
@@ -522,7 +553,9 @@ def test_patched_tiny_llama_gguf_runs_in_llama_cli(tmp_path: Path) -> None:
         timeout=30,
         check=False,
     )
-    assert proc.returncode == 0, f"llama-cli failed on patched GGUF:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    assert proc.returncode == 0, (
+        f"llama-cli failed on patched GGUF:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+    )
 
 
 def test_quantize_q2_0_signed_4level_accuracy() -> None:
@@ -577,7 +610,9 @@ def test_scale_anchor_loss_pulls_toward_identity() -> None:
 
     loss_pert.backward()
     assert mod.d_mult.grad is not None
-    assert float(mod.d_mult.grad.mean().item()) > 0.0, "Positive perturbation must get positive gradient toward 1.0"
+    assert float(mod.d_mult.grad.mean().item()) > 0.0, (
+        "Positive perturbation must get positive gradient toward 1.0"
+    )
 
 
 def test_regularize_imatrix_gguf_shrinks_and_caps(tmp_path: Path) -> None:
@@ -623,5 +658,9 @@ def test_regularize_imatrix_gguf_shrinks_and_caps(tmp_path: Path) -> None:
 
     dn_s2_after = _read_unscaled_tensor_fp32(idx, "blk.0.ffn_down_exps.weight.in_sum2").numpy()
     dn_h_after = dn_s2_after / dn_cnt
-    assert dn_h_after[1, 0] < 10.0, f"Expected rare-expert spike 1000.0 shrunk/capped, got {dn_h_after[1, 0]:.2f}"
-    assert abs(float(dn_h_after[0, 1]) - 1.0) < 0.05, "Well-covered expert non-spike channels must remain stable"
+    assert dn_h_after[1, 0] < 10.0, (
+        f"Expected rare-expert spike 1000.0 shrunk/capped, got {dn_h_after[1, 0]:.2f}"
+    )
+    assert abs(float(dn_h_after[0, 1]) - 1.0) < 0.05, (
+        "Well-covered expert non-spike channels must remain stable"
+    )

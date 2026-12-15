@@ -112,10 +112,20 @@ def setup_cpu_llama_toolchain(work_dir: Path) -> tuple[Path, Path]:
     if not (src_dir / "convert_hf_to_gguf.py").exists():
         log(f"Fetching pinned convert_hf_to_gguf.py @ {PINNED_LLAMA_SHA[:10]}...")
         subprocess.run(
-            ["git", "clone", "--depth", "1", "https://github.com/ggml-org/llama.cpp.git", str(src_dir)],
+            [
+                "git",
+                "clone",
+                "--depth",
+                "1",
+                "https://github.com/ggml-org/llama.cpp.git",
+                str(src_dir),
+            ],
             check=True,
         )
-        subprocess.run(["git", "-C", str(src_dir), "fetch", "--depth", "1", "origin", PINNED_LLAMA_SHA], check=True)
+        subprocess.run(
+            ["git", "-C", str(src_dir), "fetch", "--depth", "1", "origin", PINNED_LLAMA_SHA],
+            check=True,
+        )
         subprocess.run(["git", "-C", str(src_dir), "checkout", PINNED_LLAMA_SHA], check=True)
     return exe_dir, src_dir / "convert_hf_to_gguf.py"
 
@@ -160,14 +170,19 @@ def build_calibrated_outlier_sensitivities(
                 else:
                     t_err = o.text_error * per_pass_je
                     v_err = o.vision_error * per_pass_je
-                new_opts.append(
-                    QuantOption(o.type_name, o.type_id, o.bpw, o.n_bytes, t_err, v_err)
-                )
+                new_opts.append(QuantOption(o.type_name, o.type_id, o.bpw, o.n_bytes, t_err, v_err))
         else:
             scale = per_pass_je * swiglu_gain
             for o in it.options:
                 new_opts.append(
-                    QuantOption(o.type_name, o.type_id, o.bpw, o.n_bytes, o.text_error * scale, o.vision_error * scale)
+                    QuantOption(
+                        o.type_name,
+                        o.type_id,
+                        o.bpw,
+                        o.n_bytes,
+                        o.text_error * scale,
+                        o.vision_error * scale,
+                    )
                 )
         out_items.append(
             TensorSensitivity(
@@ -226,7 +241,9 @@ def quantize_and_upgrade_cpu(
         check=True,
     )
     q_sec = time.monotonic() - t0
-    log(f"  llama-quantize finished in {q_sec / 60:.1f} min -> {out_gguf.stat().st_size / 1e9:.3f} GB")
+    log(
+        f"  llama-quantize finished in {q_sec / 60:.1f} min -> {out_gguf.stat().st_size / 1e9:.3f} GB"
+    )
 
     t_q2 = time.monotonic()
     q2_info = upgrade_q2_0_tensors_in_gguf(
@@ -248,7 +265,9 @@ def quantize_and_upgrade_cpu(
         actual_q = idx.tensors[tname].type_name
         assert actual_q == expected_q, f"{tname}: {actual_q} != {expected_q}"
     sz = out_gguf.stat().st_size
-    assert sz <= alloc.budget_bytes + 50_000_000, f"{out_gguf.name} size {sz} > budget {alloc.budget_bytes}"
+    assert sz <= alloc.budget_bytes + 50_000_000, (
+        f"{out_gguf.name} size {sz} > budget {alloc.budget_bytes}"
+    )
 
     san_passed = False
     try:
@@ -262,9 +281,13 @@ def quantize_and_upgrade_cpu(
             timeout_sec=300,
         )
         san_passed = san.passed
-        log(f"  CPU sanity for {out_gguf.name}: passed={san.passed} ({sz / 1e9:.3f} GB) | reasons={san.reasons}")
+        log(
+            f"  CPU sanity for {out_gguf.name}: passed={san.passed} ({sz / 1e9:.3f} GB) | reasons={san.reasons}"
+        )
     except Exception as exc:
-        log(f"  CPU sanity warning for {out_gguf.name} ({exc}); will verify on GPU in Gate 2/Phase 3.")
+        log(
+            f"  CPU sanity warning for {out_gguf.name} ({exc}); will verify on GPU in Gate 2/Phase 3."
+        )
     return {
         "file": out_gguf.name,
         "size_bytes": sz,
@@ -303,8 +326,12 @@ def build_empirical_kl_sensitivities(
     if rich_imatrix is not None and rich_imatrix.exists() and dn_outlier_gamma > 0.0:
         idx_im = index_gguf_file(rich_imatrix)
         for l_idx in range(24):
-            s2 = _read_unscaled_tensor_fp32(idx_im, f"blk.{l_idx}.ffn_down_exps.weight.in_sum2", device="cpu")
-            cnt = _read_unscaled_tensor_fp32(idx_im, f"blk.{l_idx}.ffn_down_exps.weight.counts", device="cpu").clamp_min(1.0)
+            s2 = _read_unscaled_tensor_fp32(
+                idx_im, f"blk.{l_idx}.ffn_down_exps.weight.in_sum2", device="cpu"
+            )
+            cnt = _read_unscaled_tensor_fp32(
+                idx_im, f"blk.{l_idx}.ffn_down_exps.weight.counts", device="cpu"
+            ).clamp_min(1.0)
             hp = s2.sum(dim=0) / cnt.sum().clamp_min(1e-8)
             dn_max_rat[l_idx] = float(hp.max().item()) / max(float(hp.median().item()), 1e-8)
         med_rat = float(np.median(list(dn_max_rat.values())))
@@ -317,7 +344,9 @@ def build_empirical_kl_sensitivities(
         n_passes = 3.0 if 6 <= l_idx <= 17 else 1.0
         new_opts: list[QuantOption] = []
         if it.category == "ffn_down_exps":
-            out_mult = (max(1.0, dn_max_rat[l_idx] / max(med_rat, 1e-8)) ** dn_outlier_gamma) * dn_weight
+            out_mult = (
+                max(1.0, dn_max_rat[l_idx] / max(med_rat, 1e-8)) ** dn_outlier_gamma
+            ) * dn_weight
             if l_idx in (5, 17, 18, 19):
                 out_mult *= dn_boundary_boost
             for o in it.options:
@@ -363,7 +392,9 @@ def build_empirical_kl_sensitivities(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Ultra-low-cost CPU High-RAM Step C v6 GGUF builder")
+    parser = argparse.ArgumentParser(
+        description="Ultra-low-cost CPU High-RAM Step C v6 GGUF builder"
+    )
     parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
     parser.add_argument("--v3-prefix", default="phase25_v6")
     parser.add_argument("--emp-kl-json", type=str, default="")
@@ -393,7 +424,9 @@ def main() -> None:
     if not os.environ.get("HF_TOKEN") and Path("/content/.hf_token").exists():
         os.environ["HF_TOKEN"] = Path("/content/.hf_token").read_text(encoding="utf-8").strip()
 
-    log(f"CPU threads: {os.cpu_count()} | swiglu_gain={args.swiglu_gain}, outlier_gamma={args.outlier_gamma}")
+    log(
+        f"CPU threads: {os.cpu_count()} | swiglu_gain={args.swiglu_gain}, outlier_gamma={args.outlier_gamma}"
+    )
     llama_bin_dir, convert_py = setup_cpu_llama_toolchain(work_root / "toolchain")
     os.environ["LD_LIBRARY_PATH"] = f"{llama_bin_dir}:{os.environ.get('LD_LIBRARY_PATH', '')}"
 
@@ -411,16 +444,28 @@ def main() -> None:
         log(f"  Ready: {dst.name} ({dst.stat().st_size / 1e6:.2f} MB)")
 
     log("Downloading upstream thinkingmachines/Inkling-2-Mini...")
-    snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(up_dir), max_workers=8)
+    snapshot_download(
+        repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(up_dir), max_workers=8
+    )
 
     base_auto_gguf = work_root / "inkling2_base_auto.gguf"
     t_conv = time.monotonic()
     log("Converting upstream -> inkling2_base_auto.gguf (--outtype auto)...")
     subprocess.run(
-        ["python3", str(convert_py), str(up_dir), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+        [
+            "python3",
+            str(convert_py),
+            str(up_dir),
+            "--outfile",
+            str(base_auto_gguf),
+            "--outtype",
+            "auto",
+        ],
         check=True,
     )
-    log(f"Converted base_auto.gguf ({base_auto_gguf.stat().st_size / 1e9:.3f} GB) in {time.monotonic() - t_conv:.1f}s")
+    log(
+        f"Converted base_auto.gguf ({base_auto_gguf.stat().st_size / 1e9:.3f} GB) in {time.monotonic() - t_conv:.1f}s"
+    )
     # Free upstream safetensors immediately to keep plenty of disk headroom
     shutil.rmtree(up_dir, ignore_errors=True)
 
@@ -441,7 +486,9 @@ def main() -> None:
                 upgraded_rules.append(rule)
         non_moe_rules = upgraded_rules
         fixed_overhead += n_upgraded_attn * 4_000_000
-        log(f"Upgraded {n_upgraded_attn} Coda attn_q rules IQ3_XXS -> Q4_K (fixed_overhead={fixed_overhead / 1e6:.1f} MB)")
+        log(
+            f"Upgraded {n_upgraded_attn} Coda attn_q rules IQ3_XXS -> Q4_K (fixed_overhead={fixed_overhead / 1e6:.1f} MB)"
+        )
 
     quant_imatrix = rich_im
     im_reg_report: dict[str, Any] | None = None
@@ -473,7 +520,9 @@ def main() -> None:
             coda_gu_boost=args.coda_gu_boost,
         )
         alloc_method = "empirical_kl_v6_coda_outlier_eb_imatrix_q2_0"
-        log(f"Loaded exact 24-layer A100 empirical KL profile from {args.emp_kl_json} (vision_alpha={args.vision_alpha})")
+        log(
+            f"Loaded exact 24-layer A100 empirical KL profile from {args.emp_kl_json} (vision_alpha={args.vision_alpha})"
+        )
     else:
         oa_items, oa_diag = build_calibrated_outlier_sensitivities(
             sens_items=sens_items,
@@ -511,8 +560,16 @@ def main() -> None:
         vision_aware=True,
         vision_alpha=args.vision_alpha,
     )
-    nv26 = [l_idx for l_idx in range(24) if alloc_26.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"]
-    nv24 = [l_idx for l_idx in range(24) if alloc_24.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"]
+    nv26 = [
+        l_idx
+        for l_idx in range(24)
+        if alloc_26.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"
+    ]
+    nv24 = [
+        l_idx
+        for l_idx in range(24)
+        if alloc_24.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"
+    ]
     log(f"2.6bpw high-prec ffn_down ({len(nv26)}): {nv26}")
     log(f"2.4bpw high-prec ffn_down ({len(nv24)}): {nv24}")
 
@@ -529,7 +586,10 @@ def main() -> None:
                 "la_quant_2.4bpw": alloc_24.__dict__,
                 "ablation_loop_agnostic_2.6bpw": alloc_agn.__dict__,
                 "loop_aware_vs_agnostic_diffs": {
-                    k: {"loop_aware": alloc_26.assignments[k], "loop_agnostic": alloc_agn.assignments[k]}
+                    k: {
+                        "loop_aware": alloc_26.assignments[k],
+                        "loop_agnostic": alloc_agn.assignments[k],
+                    }
                     for k in sorted(alloc_26.assignments)
                     if alloc_26.assignments[k] != alloc_agn.assignments[k]
                 },

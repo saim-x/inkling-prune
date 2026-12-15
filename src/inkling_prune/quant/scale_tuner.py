@@ -43,9 +43,7 @@ def quantize_tensor_to_q2_0_blocks(weight: torch.Tensor) -> np.ndarray:
     n_blocks = wb.shape[0]
     # MSE-optimal ternary threshold for zero-mean weights: ~0.7 * mean(|w|)
     thresh = 0.7 * np.mean(np.abs(wb), axis=-1, keepdims=True)
-    q_signed = np.where(np.abs(wb) >= np.maximum(thresh, 1e-8), np.sign(wb), 0.0).astype(
-        np.float32
-    )
+    q_signed = np.where(np.abs(wb) >= np.maximum(thresh, 1e-8), np.sign(wb), 0.0).astype(np.float32)
     denom = np.maximum(np.sum(q_signed * q_signed, axis=-1, keepdims=True), 1.0)
     d = (np.sum(wb * q_signed, axis=-1, keepdims=True) / denom).astype(np.float16)
 
@@ -107,7 +105,9 @@ class QuantizedLinearScale(nn.Module):
             raise ValueError(f"Unsupported GGML type_id={type_id} for {gguf_tensor_name}")
         block_size, type_size = GGML_TYPE_INFO[type_id][1], GGML_TYPE_INFO[type_id][2]
         expected_blocks = (out_features * in_features) // block_size
-        blocks = np.ascontiguousarray(raw_blocks, dtype=np.uint8).reshape(expected_blocks, type_size)
+        blocks = np.ascontiguousarray(raw_blocks, dtype=np.uint8).reshape(
+            expected_blocks, type_size
+        )
 
         self.gguf_tensor_name = gguf_tensor_name
         self.type_id = type_id
@@ -161,7 +161,11 @@ class QuantizedLinearScale(nn.Module):
         return nnf.linear(x, w_t, b)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        if self.training and torch.is_grad_enabled() and self.out_features * self.in_features >= 50_000_000:
+        if (
+            self.training
+            and torch.is_grad_enabled()
+            and self.out_features * self.in_features >= 50_000_000
+        ):
             out: torch.Tensor = torch.utils.checkpoint.checkpoint(
                 self._linear_impl, x, use_reentrant=False
             )
@@ -542,7 +546,9 @@ def compute_scale_anchor_loss(model: nn.Module) -> torch.Tensor:
     return torch.stack(terms).mean()
 
 
-def _snapshot_scale_state(scale_modules: dict[str, ScaleModule]) -> dict[str, tuple[torch.Tensor, torch.Tensor | None]]:
+def _snapshot_scale_state(
+    scale_modules: dict[str, ScaleModule],
+) -> dict[str, tuple[torch.Tensor, torch.Tensor | None]]:
     snap: dict[str, tuple[torch.Tensor, torch.Tensor | None]] = {}
     for name, mod in scale_modules.items():
         d_copy = mod.d_mult.detach().cpu().clone()
@@ -596,9 +602,7 @@ def run_block_scale_distillation(
     trainable_scale_count = sum(p.numel() for p in trainable_params)
     assert trainable_scale_count > 0, "Zero trainable parameters found for block-scale tuning"
 
-    optimizer = torch.optim.AdamW(
-        trainable_params, lr=cfg.lr, weight_decay=cfg.weight_decay
-    )
+    optimizer = torch.optim.AdamW(trainable_params, lr=cfg.lr, weight_decay=cfg.weight_decay)
 
     def _lr_lambda(step: int) -> float:
         if cfg.warmup_steps > 0 and step < cfg.warmup_steps:
@@ -612,7 +616,11 @@ def run_block_scale_distillation(
 
     def _eval_combined() -> tuple[float, float, float | None]:
         text_kl = evaluate_cached_kld(
-            student_model, eval_cache, batch_size=cfg.batch_size, temperature=cfg.temperature, device=device
+            student_model,
+            eval_cache,
+            batch_size=cfg.batch_size,
+            temperature=cfg.temperature,
+            device=device,
         )
         if vision_eval_cache is not None:
             vis_kl = evaluate_cached_kld(
@@ -649,11 +657,13 @@ def run_block_scale_distillation(
 
         for accum_i in range(cfg.grad_accum_steps):
             use_vision = (
-                vision_train_cache is not None
-                and n_vis > 0
-                and ((step + accum_i) % 2 == 1)
+                vision_train_cache is not None and n_vis > 0 and ((step + accum_i) % 2 == 1)
             )
-            src_cache = vision_train_cache if (use_vision and vision_train_cache is not None) else train_cache
+            src_cache = (
+                vision_train_cache
+                if (use_vision and vision_train_cache is not None)
+                else train_cache
+            )
             n_src = src_cache.input_ids.shape[0]
             base_idx = ((step - 1) * cfg.grad_accum_steps + accum_i) * cfg.batch_size
             idx = [(base_idx + j) % n_src for j in range(min(cfg.batch_size, n_src))]
@@ -672,7 +682,9 @@ def run_block_scale_distillation(
             step_loss_val += float(loss.detach().item()) / cfg.grad_accum_steps
 
         for name, mod in scale_modules.items():
-            has_d_grad = mod.d_mult.grad is not None and float(mod.d_mult.grad.abs().max().item()) > 0.0
+            has_d_grad = (
+                mod.d_mult.grad is not None and float(mod.d_mult.grad.abs().max().item()) > 0.0
+            )
             has_dm_grad = (
                 mod.dmin_mult is not None
                 and mod.dmin_mult.grad is not None
@@ -691,9 +703,13 @@ def run_block_scale_distillation(
         for mod in scale_modules.values():
             mod.clamp_scales_(cfg.max_scale_ratio)
             if not torch.isfinite(mod.d_mult).all():
-                raise FloatingPointError(f"Non-finite scale in {mod.gguf_tensor_name} at step {step}")
+                raise FloatingPointError(
+                    f"Non-finite scale in {mod.gguf_tensor_name} at step {step}"
+                )
             if mod.dmin_mult is not None and not torch.isfinite(mod.dmin_mult).all():
-                raise FloatingPointError(f"Non-finite dmin in {mod.gguf_tensor_name} at step {step}")
+                raise FloatingPointError(
+                    f"Non-finite dmin in {mod.gguf_tensor_name} at step {step}"
+                )
 
         train_kld_history.append(step_loss_val)
         steps_completed = step

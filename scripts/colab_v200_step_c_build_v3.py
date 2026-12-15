@@ -80,7 +80,9 @@ def eval_gguf_frozen_gpu(
     idx = index_gguf_file(gguf_path)
 
     # 1. Dequantize lm_head (`output.weight`) from GGUF onto GPU (handles vocab padding)
-    w_lm = dequantize_gguf_tensor_to_torch(idx, "output.weight", device="cuda:0", dtype=torch.bfloat16)
+    w_lm = dequantize_gguf_tensor_to_torch(
+        idx, "output.weight", device="cuda:0", dtype=torch.bfloat16
+    )
     out_vocab = int(model.lm_head.weight.shape[0])
     model.lm_head.weight = torch.nn.Parameter(w_lm[:out_vocab].contiguous(), requires_grad=False)
     del w_lm
@@ -108,12 +110,24 @@ def eval_gguf_frozen_gpu(
         dn_shape = tuple(reversed(dn_info.dims))
 
         gu_b_np, _ = read_tensor_blocks(idx, gu_name)
-        gu_blocks = torch.from_numpy(gu_b_np.copy()).reshape(gu_shape[0], -1, gu_b_np.shape[-1]).cuda()
+        gu_blocks = (
+            torch.from_numpy(gu_b_np.copy()).reshape(gu_shape[0], -1, gu_b_np.shape[-1]).cuda()
+        )
         dn_b_np, _ = read_tensor_blocks(idx, dn_name)
-        dn_blocks = torch.from_numpy(dn_b_np.copy()).reshape(dn_shape[0], -1, dn_b_np.shape[-1]).cuda()
+        dn_blocks = (
+            torch.from_numpy(dn_b_np.copy()).reshape(dn_shape[0], -1, dn_b_np.shape[-1]).cuda()
+        )
 
-        gu_outer = _read_unscaled_tensor_fp32(idx, gu_sc_name, device="cuda:0") if gu_sc_name in idx.tensors else None
-        dn_outer = _read_unscaled_tensor_fp32(idx, dn_sc_name, device="cuda:0") if dn_sc_name in idx.tensors else None
+        gu_outer = (
+            _read_unscaled_tensor_fp32(idx, gu_sc_name, device="cuda:0")
+            if gu_sc_name in idx.tensors
+            else None
+        )
+        dn_outer = (
+            _read_unscaled_tensor_fp32(idx, dn_sc_name, device="cuda:0")
+            if dn_sc_name in idx.tensors
+            else None
+        )
 
         layer.mlp.experts = _FrozenGGUFExperts(
             layer.mlp.experts,
@@ -134,7 +148,9 @@ def eval_gguf_frozen_gpu(
     model.to("cuda:0").eval()
     torch.cuda.empty_cache()
     vram_gib = torch.cuda.memory_allocated() / (1024**3)
-    log(f"[{label}] Loaded GPU-resident frozen GGUF in {time.monotonic() - t0:.1f}s | VRAM={vram_gib:.2f} GiB")
+    log(
+        f"[{label}] Loaded GPU-resident frozen GGUF in {time.monotonic() - t0:.1f}s | VRAM={vram_gib:.2f} GiB"
+    )
 
     res = evaluate_model_on_teacher_cache(model, eval_cache, label=label)
     del model
@@ -144,7 +160,9 @@ def eval_gguf_frozen_gpu(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="v2.0.0 Step C standalone v3 base GGUF build & Gate 2 eval")
+    parser = argparse.ArgumentParser(
+        description="v2.0.0 Step C standalone v3 base GGUF build & Gate 2 eval"
+    )
     parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
     parser.add_argument("--v3-prefix", default="phase25_v3")
     parser.add_argument("--swiglu-gain", type=float, default=0.55)
@@ -194,12 +212,16 @@ def main() -> None:
         log(f"  Ready: {dst.name} ({dst.stat().st_size / 1e6:.2f} MB)")
 
     log("Downloading upstream thinkingmachines/Inkling-2-Mini...")
-    snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8)
+    snapshot_download(
+        repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8
+    )
 
     # 1. Extract & upload compact non_expert_state.pt (~3.2 GB) + config.json for zero-overhead A100 Phase 3
     non_exp_path = _extract_non_expert_state_once(UPSTREAM_DIR, WORK_ROOT / "non_expert_state.pt")
     if not args.skip_upload:
-        log("Uploading non_expert_state.pt + config.json to HF staging for zero-overhead A100 Phase 3...")
+        log(
+            "Uploading non_expert_state.pt + config.json to HF staging for zero-overhead A100 Phase 3..."
+        )
         api.upload_file(
             path_or_fileobj=str(non_exp_path),
             path_in_repo=f"{args.v3_prefix}/non_expert_state.pt",
@@ -219,10 +241,20 @@ def main() -> None:
         t_conv = time.monotonic()
         log("Converting upstream Inkling-2-Mini -> base_auto.gguf (--outtype auto)...")
         subprocess.run(
-            ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+            [
+                "python3",
+                str(convert_py),
+                str(UPSTREAM_DIR),
+                "--outfile",
+                str(base_auto_gguf),
+                "--outtype",
+                "auto",
+            ],
             check=True,
         )
-        log(f"Converted base_auto.gguf ({base_auto_gguf.stat().st_size / 1e9:.3f} GB) in {time.monotonic() - t_conv:.1f}s")
+        log(
+            f"Converted base_auto.gguf ({base_auto_gguf.stat().st_size / 1e9:.3f} GB) in {time.monotonic() - t_conv:.1f}s"
+        )
 
     # 3. Load non-MoE quantization rules (prefer tiny uploaded rules file; fallback to Unsloth GGUF)
     if args.non_moe_rules_file and Path(args.non_moe_rules_file).exists():
@@ -234,7 +266,9 @@ def main() -> None:
         log(f"Loaded {len(non_moe_rules)} non-MoE rules from {args.non_moe_rules_file}")
     else:
         repo_id, fname = REF_GGUF_SPECS["unsloth_ud_iq2_xxs"]
-        ref_unsloth = Path(hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(WORK_ROOT / "ref_ggufs")))
+        ref_unsloth = Path(
+            hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(WORK_ROOT / "ref_ggufs"))
+        )
         non_moe_rules = build_non_moe_tensor_rules_from_reference(ref_unsloth)
 
     # 4. Outlier-aware Loop-Jacobian MCKP allocation
@@ -349,7 +383,10 @@ def main() -> None:
     # 6. Full 92-item Gate 2 paired KLD evaluation on GPU (100% GPU-resident `_FrozenGGUFExperts`)
     eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
     prev_p25 = json.loads(prev_p25_json.read_text(encoding="utf-8"))
-    ref_evals = {k: prev_p25["per_model_results"][k] for k in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw")}
+    ref_evals = {
+        k: prev_p25["per_model_results"][k]
+        for k in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw")
+    }
 
     eval_26_base = eval_gguf_frozen_gpu(la_26_base, eval_cache, label="la_quant_2.6bpw_base_v3")
     s26 = eval_26_base["summary"]
@@ -363,7 +400,9 @@ def main() -> None:
 
     eval_results: dict[str, Any] = {**ref_evals, "la_quant_2.6bpw_base": eval_26_base}
     paired_base: dict[str, Any] = {
-        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(eval_26_base, ref_evals["unsloth_ud_iq2_xxs"]),
+        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(
+            eval_26_base, ref_evals["unsloth_ud_iq2_xxs"]
+        ),
         "la_2.6_base_vs_ora_2.6": paired_kld_comparison(eval_26_base, ref_evals["ora_2.6bpw"]),
         "la_2.6_base_vs_ora_2.6_vision": paired_kld_comparison(
             eval_26_base, ref_evals["ora_2.6bpw"], domain="vision_ui"
@@ -384,7 +423,9 @@ def main() -> None:
             f"Code tw={s24['heldout_code']['token_weighted_kld']:.5f}"
         )
         eval_results["la_quant_2.4bpw_base"] = eval_24_base
-        paired_base["la_2.4_base_vs_ora_2.4"] = paired_kld_comparison(eval_24_base, ref_evals["ora_2.4bpw"])
+        paired_base["la_2.4_base_vs_ora_2.4"] = paired_kld_comparison(
+            eval_24_base, ref_evals["ora_2.4bpw"]
+        )
         paired_base["la_2.4_base_vs_ora_2.4_vision"] = paired_kld_comparison(
             eval_24_base, ref_evals["ora_2.4bpw"], domain="vision_ui"
         )
@@ -407,7 +448,9 @@ def main() -> None:
     )
 
     if not args.skip_upload:
-        log(f"Uploading {g2_path.name} -> {args.staging_repo}/{args.v3_prefix}/phase25_ood_kld_report.json...")
+        log(
+            f"Uploading {g2_path.name} -> {args.staging_repo}/{args.v3_prefix}/phase25_ood_kld_report.json..."
+        )
         api.upload_file(
             path_or_fileobj=str(g2_path),
             path_in_repo=f"{args.v3_prefix}/phase25_ood_kld_report.json",

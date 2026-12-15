@@ -94,7 +94,9 @@ def _eval_subset_kld(
     ood_num, ood_den = 0.0, 0
     vis_num, vis_den = 0.0, 0
     for rec in subset_cache:
-        dev_in = {k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)}
+        dev_in = {
+            k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)
+        }
         logits = model(**dev_in, use_cache=False).logits[0].float()
         start = int(rec["score_start"])
         s_lp = nnf.log_softmax(logits[start:], dim=-1)
@@ -134,7 +136,9 @@ def profile_empirical_single_tensor_kl(
     subset = ood_sub + vis_sub
 
     kl0_t, kl0_v = _eval_subset_kld(teacher, subset)
-    log(f"Empirical KL baseline ({len(ood_sub)} OOD + {len(vis_sub)} Vis): kl0_text={kl0_t:.6f}, kl0_vis={kl0_v:.6f}")
+    log(
+        f"Empirical KL baseline ({len(ood_sub)} OOD + {len(vis_sub)} Vis): kl0_text={kl0_t:.6f}, kl0_vis={kl0_v:.6f}"
+    )
 
     idx_b = index_gguf_file(base_auto_gguf)
     idx_im = index_gguf_file(rich_imatrix)
@@ -152,7 +156,9 @@ def profile_empirical_single_tensor_kl(
         dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
         w_dn = _read_unscaled_tensor_fp32(idx_b, dn_name, device="cuda:0")
         s2_dn = _read_unscaled_tensor_fp32(idx_im, f"{dn_name}.in_sum2", device="cuda:0")
-        cnt_dn = _read_unscaled_tensor_fp32(idx_im, f"{dn_name}.counts", device="cuda:0").clamp_min(1.0)
+        cnt_dn = _read_unscaled_tensor_fp32(idx_im, f"{dn_name}.counts", device="cuda:0").clamp_min(
+            1.0
+        )
         h_dn = s2_dn / cnt_dn
         imp_dn = (h_dn + 0.05 * h_dn.mean(dim=-1, keepdim=True)).unsqueeze(1)
         q2_dn_np = quantize_q2_0_signed_4level(w_dn, importance=imp_dn, n_iters=4)
@@ -172,7 +178,9 @@ def profile_empirical_single_tensor_kl(
         gu_name = f"blk.{l_idx}.ffn_gate_up_exps.weight"
         w_gu = _read_unscaled_tensor_fp32(idx_b, gu_name, device="cuda:0")
         s2_gu = _read_unscaled_tensor_fp32(idx_im, f"{gu_name}.in_sum2", device="cuda:0")
-        cnt_gu = _read_unscaled_tensor_fp32(idx_im, f"{gu_name}.counts", device="cuda:0").clamp_min(1.0)
+        cnt_gu = _read_unscaled_tensor_fp32(idx_im, f"{gu_name}.counts", device="cuda:0").clamp_min(
+            1.0
+        )
         h_gu = s2_gu / cnt_gu
         imp_gu = (h_gu + 0.05 * h_gu.mean(dim=-1, keepdim=True)).unsqueeze(1)
         q2_gu_np = quantize_q2_0_signed_4level(w_gu, importance=imp_gu, n_iters=4)
@@ -239,7 +247,9 @@ def profile_empirical_single_tensor_kl(
             rv = max(1e-6, kv - kl0_v) / max(dkl_gu_q2_v[l_idx], 1e-6)
             alpha_t_samples[qtype].append(rt)
             alpha_v_samples[qtype].append(rv)
-            log(f"  [Calib {qtype:7s} @ L{l_idx:02d}] dOOD={kt - kl0_t:.5f} (ratio={rt:.3f}) | dVis={kv - kl0_v:.5f} (ratio={rv:.3f})")
+            log(
+                f"  [Calib {qtype:7s} @ L{l_idx:02d}] dOOD={kt - kl0_t:.5f} (ratio={rt:.3f}) | dVis={kv - kl0_v:.5f} (ratio={rv:.3f})"
+            )
 
     def _build_monotonic_alphas(samples: dict[str, list[float]]) -> dict[str, float]:
         # Default fallback ratios if any bucket is empty
@@ -271,7 +281,9 @@ def profile_empirical_single_tensor_kl(
     sum_t = sum(dkl_dn_t.values()) + sum(dkl_gu_q2_t.values())
     sum_v = sum(dkl_dn_v.values()) + sum(dkl_gu_q2_v.values())
     vis_scale = sum_t / max(sum_v, 1e-12)
-    log(f"Vision/OOD ΔKL normalization factor = {vis_scale:.4f} (raw sum_t={sum_t:.5f}, sum_v={sum_v:.5f})")
+    log(
+        f"Vision/OOD ΔKL normalization factor = {vis_scale:.4f} (raw sum_t={sum_t:.5f}, sum_v={sum_v:.5f})"
+    )
 
     # Build exact empirical TensorSensitivity items:
     # Store per-pass ΔKL in options and loop_multiplier = pass_count so:
@@ -333,7 +345,9 @@ def profile_empirical_single_tensor_kl(
     return emp_items, profile_report
 
 
-def _eval_gguf_on_cache(gguf_path: Path, eval_cache: list[dict[str, Any]], label: str) -> dict[str, Any]:
+def _eval_gguf_on_cache(
+    gguf_path: Path, eval_cache: list[dict[str, Any]], label: str
+) -> dict[str, Any]:
     model = _load_gguf_student_skeleton(UPSTREAM_DIR)
     attach_gguf_scales_to_hf_inkling2(
         model,
@@ -354,7 +368,9 @@ def _eval_gguf_on_cache(gguf_path: Path, eval_cache: list[dict[str, Any]], label
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="v2.0.0 Step C v4 Empirical KL + Full Phase 3 (2.6bpw & 2.4bpw) on A100")
+    parser = argparse.ArgumentParser(
+        description="v2.0.0 Step C v4 Empirical KL + Full Phase 3 (2.6bpw & 2.4bpw) on A100"
+    )
     parser.add_argument("--staging-repo", default=DEFAULT_STAGING_REPO)
     parser.add_argument("--v4-prefix", default="phase25_v4")
     parser.add_argument("--tokens", type=int, default=300_000)
@@ -378,7 +394,9 @@ def main() -> None:
         os.environ["HF_TOKEN"] = Path("/content/.hf_token").read_text(encoding="utf-8").strip()
     assert torch.cuda.is_available(), "CUDA NOT AVAILABLE!"
     props = torch.cuda.get_device_properties(0)
-    log(f"Running v4 Empirical KL + Full Phase 3 on {props.name} ({props.total_memory / 1e9:.1f} GB VRAM)")
+    log(
+        f"Running v4 Empirical KL + Full Phase 3 on {props.name} ({props.total_memory / 1e9:.1f} GB VRAM)"
+    )
 
     llama_bin_dir, convert_py = setup_llama_toolchain(WORK_ROOT / "toolchain")
     os.environ["LD_LIBRARY_PATH"] = (
@@ -420,21 +438,36 @@ def main() -> None:
     unsloth_gguf = Path(hf_hub_download(repo_id=u_repo, filename=u_fname, local_dir=str(ref_dir)))
 
     # Download upstream Inkling-2-Mini & convert to base_auto.gguf
-    snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8)
+    snapshot_download(
+        repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8
+    )
     base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
     if not base_auto_gguf.exists() or base_auto_gguf.stat().st_size < 10_000_000_000:
         t_conv = time.monotonic()
         log("Converting upstream Inkling-2-Mini -> base_auto.gguf (--outtype auto)...")
         subprocess.run(
-            ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+            [
+                "python3",
+                str(convert_py),
+                str(UPSTREAM_DIR),
+                "--outfile",
+                str(base_auto_gguf),
+                "--outtype",
+                "auto",
+            ],
             check=True,
         )
-        log(f"Converted base_auto.gguf ({base_auto_gguf.stat().st_size / 1e9:.3f} GB) in {time.monotonic() - t_conv:.1f}s")
+        log(
+            f"Converted base_auto.gguf ({base_auto_gguf.stat().st_size / 1e9:.3f} GB) in {time.monotonic() - t_conv:.1f}s"
+        )
 
     eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
     sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
     prev_p25 = json.loads(prev_p25_json.read_text(encoding="utf-8"))
-    ref_evals = {k: prev_p25["per_model_results"][k] for k in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw")}
+    ref_evals = {
+        k: prev_p25["per_model_results"][k]
+        for k in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw")
+    }
     ood_replies = json.loads(ood_json.read_text(encoding="utf-8"))
     dec = build_v200_decontaminator([x["prompt"] for x in ood_replies])
     processor = AutoProcessor.from_pretrained(str(UPSTREAM_DIR), trust_remote_code=True)
@@ -478,7 +511,10 @@ def main() -> None:
             if it.category == "ffn_down_exps":
                 for o in it.options:
                     if o.type_name == "Q2_0":
-                        te, ve = dkl_dn_t[l_idx] / n_passes, (dkl_dn_v[l_idx] * vis_scale) / n_passes
+                        te, ve = (
+                            dkl_dn_t[l_idx] / n_passes,
+                            (dkl_dn_v[l_idx] * vis_scale) / n_passes,
+                        )
                     elif o.type_name == "NVFP4":
                         te, ve = 0.0, 0.0
                     else:
@@ -514,9 +550,13 @@ def main() -> None:
                 seq_len=512,
                 vision_ratio=0.06,
             )
-            train_cache = cache_training_teacher_logprobs(teacher, train_items, top_k=64, batch_size=4)
+            train_cache = cache_training_teacher_logprobs(
+                teacher, train_items, top_k=64, batch_size=4
+            )
             torch.save(train_cache, train_cache_path)
-            log(f"Cached {len(train_cache)} seqs ({train_cache_path.stat().st_size / 1e6:.1f} MB) in {time.monotonic() - t_tc:.1f}s")
+            log(
+                f"Cached {len(train_cache)} seqs ({train_cache_path.stat().st_size / 1e6:.1f} MB) in {time.monotonic() - t_tc:.1f}s"
+            )
             del teacher
             gc.collect()
             torch.cuda.empty_cache()
@@ -534,7 +574,9 @@ def main() -> None:
         )
         if not train_cache_path.exists():
             t_tc = time.monotonic()
-            log(f"Caching {args.tokens:,} 13-gram-decontaminated multimodal training tokens on GPU-resident lossless teacher...")
+            log(
+                f"Caching {args.tokens:,} 13-gram-decontaminated multimodal training tokens on GPU-resident lossless teacher..."
+            )
             train_items = build_tuning_corpus(
                 processor,
                 dec,
@@ -543,9 +585,13 @@ def main() -> None:
                 seq_len=512,
                 vision_ratio=0.06,
             )
-            train_cache = cache_training_teacher_logprobs(teacher, train_items, top_k=64, batch_size=4)
+            train_cache = cache_training_teacher_logprobs(
+                teacher, train_items, top_k=64, batch_size=4
+            )
             torch.save(train_cache, train_cache_path)
-            log(f"Cached {len(train_cache)} seqs ({train_cache_path.stat().st_size / 1e6:.1f} MB) in {time.monotonic() - t_tc:.1f}s")
+            log(
+                f"Cached {len(train_cache)} seqs ({train_cache_path.stat().st_size / 1e6:.1f} MB) in {time.monotonic() - t_tc:.1f}s"
+            )
             if not args.skip_upload:
                 api.upload_file(
                     path_or_fileobj=str(train_cache_path),
@@ -588,9 +634,19 @@ def main() -> None:
         vision_aware=True,
         vision_alpha=args.vision_alpha,
     )
-    nv26 = [l_idx for l_idx in range(24) if alloc_26.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"]
-    nv24 = [l_idx for l_idx in range(24) if alloc_24.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"]
-    log(f"=== v4 Empirical-KL MCKP Layer Map | 2.6bpw high-prec dn ({len(nv26)}): {nv26} | 2.4bpw ({len(nv24)}): {nv24} ===")
+    nv26 = [
+        l_idx
+        for l_idx in range(24)
+        if alloc_26.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"
+    ]
+    nv24 = [
+        l_idx
+        for l_idx in range(24)
+        if alloc_24.assignments[f"blk.{l_idx}.ffn_down_exps.weight"] != "Q2_0"
+    ]
+    log(
+        f"=== v4 Empirical-KL MCKP Layer Map | 2.6bpw high-prec dn ({len(nv26)}): {nv26} | 2.4bpw ({len(nv24)}): {nv24} ==="
+    )
     for l_idx in range(24):
         gu_k = f"blk.{l_idx}.ffn_gate_up_exps.weight"
         dn_k = f"blk.{l_idx}.ffn_down_exps.weight"
@@ -600,7 +656,9 @@ def main() -> None:
             f"dn_dKL={emp_report['dkl_dn_text'][str(l_idx)]:.5f} gu_dKL={emp_report['dkl_gu_q2_text'][str(l_idx)]:.5f}"
         )
 
-    (v4_dir / "empirical_kl_profile.json").write_text(json.dumps(emp_report, indent=2) + "\n", encoding="utf-8")
+    (v4_dir / "empirical_kl_profile.json").write_text(
+        json.dumps(emp_report, indent=2) + "\n", encoding="utf-8"
+    )
     (v4_dir / "phase25_allocations.json").write_text(
         json.dumps(
             {
@@ -611,7 +669,10 @@ def main() -> None:
                 "la_quant_2.4bpw": alloc_24.__dict__,
                 "ablation_loop_agnostic_2.6bpw": alloc_agn.__dict__,
                 "loop_aware_vs_agnostic_diffs": {
-                    k: {"loop_aware": alloc_26.assignments[k], "loop_agnostic": alloc_agn.assignments[k]}
+                    k: {
+                        "loop_aware": alloc_26.assignments[k],
+                        "loop_agnostic": alloc_agn.assignments[k],
+                    }
                     for k in sorted(alloc_26.assignments)
                     if alloc_26.assignments[k] != alloc_agn.assignments[k]
                 },
@@ -689,7 +750,9 @@ def main() -> None:
         "la_quant_2.4bpw_base": eval_24_base,
     }
     paired_base = {
-        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(eval_26_base, ref_evals["unsloth_ud_iq2_xxs"]),
+        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(
+            eval_26_base, ref_evals["unsloth_ud_iq2_xxs"]
+        ),
         "la_2.6_base_vs_ora_2.6": paired_kld_comparison(eval_26_base, ref_evals["ora_2.6bpw"]),
         "la_2.6_base_vs_ora_2.6_vision": paired_kld_comparison(
             eval_26_base, ref_evals["ora_2.6bpw"], domain="vision_ui"
@@ -820,7 +883,9 @@ def main() -> None:
             repo_id=args.staging_repo,
             commit_message="feat(v200): upload v4 empirical-KL + Phase 3 final paired KLD summary (2.6 & 2.4bpw)",
         )
-    log(f"=== V4 EMPIRICAL-KL STEP C + FULL PHASE 3 COMPLETE in {(time.monotonic() - t_start) / 60:.1f} min ===")
+    log(
+        f"=== V4 EMPIRICAL-KL STEP C + FULL PHASE 3 COMPLETE in {(time.monotonic() - t_start) / 60:.1f} min ==="
+    )
     log(json.dumps(final_paired, indent=2))
 
 

@@ -240,10 +240,14 @@ def main() -> None:
     LOG_DIR.mkdir(parents=True, exist_ok=True)
 
     log("Loading exact MCQA splits via HF Datasets Server (cached on D:)...")
-    ds_arc = _load_hf_split_rows("allenai/ai2_arc", "ARC-Challenge", "test", 250, "arc_challenge_250")
+    ds_arc = _load_hf_split_rows(
+        "allenai/ai2_arc", "ARC-Challenge", "test", 250, "arc_challenge_250"
+    )
     ds_hs = _load_hf_split_rows("Rowan/hellaswag", "default", "validation", 200, "hellaswag_200")
     ds_mp = _load_hf_split_rows("TIGER-Lab/MMLU-Pro", "default", "test", 200, "mmlu_pro_200")
-    log(f"Loaded datasets cleanly: ARC-C={len(ds_arc)}, HellaSwag={len(ds_hs)}, MMLU-Pro={len(ds_mp)}")
+    log(
+        f"Loaded datasets cleanly: ARC-C={len(ds_arc)}, HellaSwag={len(ds_hs)}, MMLU-Pro={len(ds_mp)}"
+    )
 
     if OUT_JSON.exists():
         state: dict[str, Any] = json.loads(OUT_JSON.read_text(encoding="utf-8"))

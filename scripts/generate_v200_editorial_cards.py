@@ -295,25 +295,41 @@ def load_verified_data() -> dict[str, Any]:
         [
             {
                 "name": "LA-Quant 2.4bpw",
-                "s": float(la_rtx["la_quant_2.4bpw"]["server_eval"]["playwright"]["som"]["mean_seconds_per_step"]),
+                "s": float(
+                    la_rtx["la_quant_2.4bpw"]["server_eval"]["playwright"]["som"][
+                        "mean_seconds_per_step"
+                    ]
+                ),
                 "color": PALETTE["la24"],
                 "is_la": True,
             },
             {
                 "name": "Ora 2.6bpw",
-                "s": float(ora_rtx["ora_2.6bpw"]["server_eval"]["playwright"]["som"]["mean_seconds_per_step"]),
+                "s": float(
+                    ora_rtx["ora_2.6bpw"]["server_eval"]["playwright"]["som"][
+                        "mean_seconds_per_step"
+                    ]
+                ),
                 "color": PALETTE["base_mid"],
                 "is_la": False,
             },
             {
                 "name": "LA-Quant 2.6bpw",
-                "s": float(la_rtx["la_quant_2.6bpw"]["server_eval"]["playwright"]["som"]["mean_seconds_per_step"]),
+                "s": float(
+                    la_rtx["la_quant_2.6bpw"]["server_eval"]["playwright"]["som"][
+                        "mean_seconds_per_step"
+                    ]
+                ),
                 "color": PALETTE["la26"],
                 "is_la": True,
             },
             {
                 "name": "Ora 2.4bpw",
-                "s": float(ora_rtx["ora_2.4bpw"]["server_eval"]["playwright"]["som"]["mean_seconds_per_step"]),
+                "s": float(
+                    ora_rtx["ora_2.4bpw"]["server_eval"]["playwright"]["som"][
+                        "mean_seconds_per_step"
+                    ]
+                ),
                 "color": PALETTE["base_light"],
                 "is_la": False,
             },
@@ -331,25 +347,41 @@ def load_verified_data() -> dict[str, Any]:
         [
             {
                 "name": "LA-Quant 2.6bpw",
-                "s": float(la_rtx["la_quant_2.6bpw"]["server_eval"]["playwright"]["coords"]["mean_seconds_per_step"]),
+                "s": float(
+                    la_rtx["la_quant_2.6bpw"]["server_eval"]["playwright"]["coords"][
+                        "mean_seconds_per_step"
+                    ]
+                ),
                 "color": PALETTE["la26"],
                 "is_la": True,
             },
             {
                 "name": "LA-Quant 2.4bpw",
-                "s": float(la_rtx["la_quant_2.4bpw"]["server_eval"]["playwright"]["coords"]["mean_seconds_per_step"]),
+                "s": float(
+                    la_rtx["la_quant_2.4bpw"]["server_eval"]["playwright"]["coords"][
+                        "mean_seconds_per_step"
+                    ]
+                ),
                 "color": PALETTE["la24"],
                 "is_la": True,
             },
             {
                 "name": "Ora 2.6bpw",
-                "s": float(ora_rtx["ora_2.6bpw"]["server_eval"]["playwright"]["coords"]["mean_seconds_per_step"]),
+                "s": float(
+                    ora_rtx["ora_2.6bpw"]["server_eval"]["playwright"]["coords"][
+                        "mean_seconds_per_step"
+                    ]
+                ),
                 "color": PALETTE["base_mid"],
                 "is_la": False,
             },
             {
                 "name": "Ora 2.4bpw",
-                "s": float(ora_rtx["ora_2.4bpw"]["server_eval"]["playwright"]["coords"]["mean_seconds_per_step"]),
+                "s": float(
+                    ora_rtx["ora_2.4bpw"]["server_eval"]["playwright"]["coords"][
+                        "mean_seconds_per_step"
+                    ]
+                ),
                 "color": PALETTE["base_light"],
                 "is_la": False,
             },
@@ -461,10 +493,20 @@ def load_verified_data() -> dict[str, Any]:
 
     kld_prog = {
         "mainline_q2_0_ood": 0.21244,
-        "v6_base_ood": float(p25_report["summary_by_model"]["la_quant_2.6bpw_base"]["ood_perfectblend"]["token_weighted_kld"]),
-        "v6_tuned_ood": float(p3_summary["la_2.6_tuned_summary"]["ood_perfectblend"]["token_weighted_kld"]),
+        "v6_base_ood": float(
+            p25_report["summary_by_model"]["la_quant_2.6bpw_base"]["ood_perfectblend"][
+                "token_weighted_kld"
+            ]
+        ),
+        "v6_tuned_ood": float(
+            p3_summary["la_2.6_tuned_summary"]["ood_perfectblend"]["token_weighted_kld"]
+        ),
         "unsloth_ood": float(g2["unsloth_ud_iq2_xxs"]["ood_perfectblend"]["token_weighted_kld"]),
-        "v6_base_vis": float(p25_report["summary_by_model"]["la_quant_2.6bpw_base"]["vision_ui"]["token_weighted_kld"]),
+        "v6_base_vis": float(
+            p25_report["summary_by_model"]["la_quant_2.6bpw_base"]["vision_ui"][
+                "token_weighted_kld"
+            ]
+        ),
         "v6_tuned_vis": vis_la26,
     }
 
@@ -686,7 +728,9 @@ def build_card_1(data: dict[str, Any]) -> str:
         is_top = r["id"] == "la24"
         name_fill = PALETTE["ink"] if r["is_la"] else PALETTE["ink2"]
         name_w = "500" if r["is_la"] else "400"
-        val_fill = PALETTE["la24"] if is_top else (PALETTE["ink"] if r["is_la"] else PALETTE["ink2"])
+        val_fill = (
+            PALETTE["la24"] if is_top else (PALETTE["ink"] if r["is_la"] else PALETTE["ink2"])
+        )
 
         if is_top:
             bars_svg.append(
@@ -904,7 +948,7 @@ def build_card_2(data: dict[str, Any]) -> str:
         f'<span class="leg-sq" style="background: {m["color"]};"></span>'
         f'<span style="color: {PALETTE["ink"] if (m["is_la"] or m.get("is_ceiling")) else PALETTE["ink2"]}; '
         f'font-weight: {"500" if (m["is_la"] or m.get("is_ceiling")) else "400"};">'
-        f'{html.escape(m["name"])}</span>'
+        f"{html.escape(m['name'])}</span>"
         f'<span class="num leg-sz">{m["size_gb"]:.2f} GB</span>'
         f"</div>"
         for m in models
@@ -931,7 +975,9 @@ def build_card_2(data: dict[str, Any]) -> str:
             else:
                 col = PALETTE["ink2"]
                 w = "400"
-            cells.append(f'<td class="num num-td" style="color: {col}; font-weight: {w};">{v:.1f}%</td>')
+            cells.append(
+                f'<td class="num num-td" style="color: {col}; font-weight: {w};">{v:.1f}%</td>'
+            )
 
         ret_v = m["mean_ret"]
         if is_ceil:
@@ -959,9 +1005,9 @@ def build_card_2(data: dict[str, Any]) -> str:
             f"<tr{row_style}>"
             f'<td class="name-td"><span class="dot-sm" style="background: {m["color"]};"></span>'
             f'<span style="font-weight: {name_w}; color: {name_col};">'
-            f'{html.escape(m["name"])}</span></td>'
+            f"{html.escape(m['name'])}</span></td>"
             f'<td class="num num-td" style="color: {PALETTE["muted"]};">{m["size_gb"]:.2f} GB</td>'
-            f'{"".join(cells)}'
+            f"{''.join(cells)}"
             f"</tr>"
         )
 
@@ -1131,7 +1177,9 @@ def build_card_3(data: dict[str, Any]) -> str:
         f'xmlns="http://www.w3.org/2000/svg">{"".join(l_grid)}{"".join(l_items)}</svg>'
     )
 
-    def _latency_svg(rows: list[dict[str, Any]], vmin: float, vmax: float, ticks: tuple[float, ...]) -> str:
+    def _latency_svg(
+        rows: list[dict[str, Any]], vmin: float, vmax: float, ticks: tuple[float, ...]
+    ) -> str:
         rw, rh = 720, 214
         rx0, rx1 = 192, 626
         rspan = rx1 - rx0
@@ -1155,7 +1203,11 @@ def build_card_3(data: dict[str, Any]) -> str:
             px = rx0 + ((r["s"] - vmin) / (vmax - vmin)) * rspan
             is_best = abs(r["s"] - best_s) < 0.005
             nf = PALETTE["ink"] if r["is_la"] else PALETTE["ink2"]
-            vf = PALETTE["la24"] if (r["is_la"] and is_best) else (PALETTE["ink"] if r["is_la"] else PALETTE["ink2"])
+            vf = (
+                PALETTE["la24"]
+                if (r["is_la"] and is_best)
+                else (PALETTE["ink"] if r["is_la"] else PALETTE["ink2"])
+            )
             r_els.append(
                 f'<text x="0" y="{cy + 4:.1f}" font-family="{FONT_STACK}" font-size="14.5" '
                 f'font-weight="{"500" if r["is_la"] else "400"}" fill="{nf}">{html.escape(r["name"])}</text>'
@@ -1459,10 +1511,10 @@ def build_card_4(data: dict[str, Any]) -> str:
         f'stroke="{PALETTE["ink"]}" stroke-opacity="0.45" stroke-dasharray="4,4" stroke-width="1.3" />'
         f'<text x="{wx1 + 18}" y="{uy - 4:.1f}" text-anchor="start" '
         f'font-family="{FONT_STACK}" font-size="12.5" font-weight="500" fill="{PALETTE["ink2"]}">'
-        f'Unsloth</text>'
+        f"Unsloth</text>"
         f'<text x="{wx1 + 18}" y="{uy + 13:.1f}" text-anchor="start" '
         f'font-family="{FONT_STACK}" font-size="12.5" fill="{PALETTE["muted"]}">'
-        f'{k["unsloth_ood"]:.3f} KLD</text>'
+        f"{k['unsloth_ood']:.3f} KLD</text>"
     )
 
     right_svg = (
@@ -1678,7 +1730,7 @@ def build_card_5(data: dict[str, Any]) -> str:
         f'<span class="leg-sq" style="background: {m["color"]};"></span>'
         f'<span style="color: {PALETTE["ink"] if (m["is_la"] or m.get("is_ceiling")) else PALETTE["ink2"]}; '
         f'font-weight: {"500" if (m["is_la"] or m.get("is_ceiling")) else "400"};">'
-        f'{html.escape(m["name"])}</span>'
+        f"{html.escape(m['name'])}</span>"
         f'<span class="num leg-sz">{m["size_gb"]:.2f} GB</span>'
         f"</div>"
         for m in models
@@ -1692,10 +1744,26 @@ def build_card_5(data: dict[str, Any]) -> str:
         is_ceil = bool(m.get("is_ceiling"))
         is_ora_bias = m["id"] in ("ora26", "ora24")
 
-        arc_col = PALETTE["ceiling"] if is_ceil else (PALETTE["ink"] if (m["is_la"] or abs(m["arc"] - best_arc_peer) < 0.05) else PALETTE["ink2"])
-        arc_w = "500" if is_ceil else ("600" if (m["is_la"] or abs(m["arc"] - best_arc_peer) < 0.05) else "400")
+        arc_col = (
+            PALETTE["ceiling"]
+            if is_ceil
+            else (
+                PALETTE["ink"]
+                if (m["is_la"] or abs(m["arc"] - best_arc_peer) < 0.05)
+                else PALETTE["ink2"]
+            )
+        )
+        arc_w = (
+            "500"
+            if is_ceil
+            else ("600" if (m["is_la"] or abs(m["arc"] - best_arc_peer) < 0.05) else "400")
+        )
 
-        hs_col = PALETTE["ceiling"] if is_ceil else (PALETTE["ink"] if abs(m["hellaswag"] - best_hs_peer) < 0.05 else PALETTE["ink2"])
+        hs_col = (
+            PALETTE["ceiling"]
+            if is_ceil
+            else (PALETTE["ink"] if abs(m["hellaswag"] - best_hs_peer) < 0.05 else PALETTE["ink2"])
+        )
         hs_w = "500" if is_ceil else ("600" if abs(m["hellaswag"] - best_hs_peer) < 0.05 else "400")
 
         if is_ceil:

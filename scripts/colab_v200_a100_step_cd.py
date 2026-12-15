@@ -87,7 +87,9 @@ def build_rich_decontaminated_imatrix(
 ) -> Path:
     """Generate a rich 400-chunk (~205K-token) balanced general+code+math+tool imatrix on A100."""
     if out_imatrix.exists() and out_imatrix.stat().st_size > 50_000_000:
-        log(f"Reusing existing rich imatrix: {out_imatrix} ({out_imatrix.stat().st_size / 1e6:.1f} MB)")
+        log(
+            f"Reusing existing rich imatrix: {out_imatrix} ({out_imatrix.stat().st_size / 1e6:.1f} MB)"
+        )
         return out_imatrix
 
     corpus_path = WORK_ROOT / "imatrix_corpus_rich_v200.txt"
@@ -98,15 +100,32 @@ def build_rich_decontaminated_imatrix(
             ("HuggingFaceFW/fineweb-edu", "sample-10BT", "train", "text", 260, 1200),
             ("nvidia/OpenCodeInstruct", None, "train", "output", 75, 1200),
             ("nvidia/OpenMathReasoning", None, "cot", "generated_solution", 75, 1200),
-            ("NousResearch/hermes-function-calling-v1", "func_calling_singleturn", "train", "conversations", 70, 800),
+            (
+                "NousResearch/hermes-function-calling-v1",
+                "func_calling_singleturn",
+                "train",
+                "conversations",
+                70,
+                800,
+            ),
         ):
             texts, rem = _collect_streaming_texts(
-                ds_name, cfg, split, field, target, dec, skip_n=skip_n, min_chars=300, max_chars=4500
+                ds_name,
+                cfg,
+                split,
+                field,
+                target,
+                dec,
+                skip_n=skip_n,
+                min_chars=300,
+                max_chars=4500,
             )
             parts.extend(texts)
             log(f"  Rich imatrix source {ds_name}: {len(texts)} docs (decontam_removed={rem})")
         corpus_path.write_text("\n\n".join(parts) + "\n", encoding="utf-8")
-        log(f"Built rich imatrix corpus -> {corpus_path} ({corpus_path.stat().st_size / 1e6:.2f} MB)")
+        log(
+            f"Built rich imatrix corpus -> {corpus_path} ({corpus_path.stat().st_size / 1e6:.2f} MB)"
+        )
 
     t0 = time.monotonic()
     cmd = [
@@ -130,7 +149,9 @@ def build_rich_decontaminated_imatrix(
     ]
     log(f"Running llama-imatrix ({n_chunks} chunks x 512 tok = ~{n_chunks * 512:,} tok) on A100...")
     subprocess.run(cmd, check=True)
-    log(f"Built rich imatrix in {time.monotonic() - t0:.1f}s -> {out_imatrix} ({out_imatrix.stat().st_size / 1e6:.1f} MB)")
+    log(
+        f"Built rich imatrix in {time.monotonic() - t0:.1f}s -> {out_imatrix} ({out_imatrix.stat().st_size / 1e6:.1f} MB)"
+    )
     return out_imatrix
 
 
@@ -160,7 +181,9 @@ def build_outlier_aware_jacobian_sensitivities(
     for l_idx in range(24):
         dn_name = f"blk.{l_idx}.ffn_down_exps.weight"
         s2 = _read_unscaled_tensor_fp32(idx_im, f"{dn_name}.in_sum2", device="cuda:0")
-        cnt = _read_unscaled_tensor_fp32(idx_im, f"{dn_name}.counts", device="cuda:0").clamp_min(1.0)
+        cnt = _read_unscaled_tensor_fp32(idx_im, f"{dn_name}.counts", device="cuda:0").clamp_min(
+            1.0
+        )
         h_in = s2 / cnt  # (128, 1152)
         med_h = float(h_in.median().item())
         max_h = float(h_in.max().item())
@@ -181,12 +204,16 @@ def build_outlier_aware_jacobian_sensitivities(
         sc_name = f"blk.{l_idx}.ffn_down_exps.scale"
         if sc_name in idx_b.tensors:
             sc = _read_unscaled_tensor_fp32(idx_b, sc_name, device="cuda:0").reshape(-1, 1, 1)
-            dn_energy_rich[l_idx] = float(((w_raw * sc).pow(2).sum(dim=1) * h_in).sum().item() / 128.0)
+            dn_energy_rich[l_idx] = float(
+                ((w_raw * sc).pow(2).sum(dim=1) * h_in).sum().item() / 128.0
+            )
         else:
             dn_energy_rich[l_idx] = float((w_raw.pow(2).sum(dim=1) * h_in).sum().item() / 128.0)
         del w_raw, w_deq, s2, cnt, h_in, imp
     torch.cuda.empty_cache()
-    log(f"Measured exact GPU imatrix-weighted Q2_0 relative errors on all 24 layers in {time.monotonic() - t0:.1f}s")
+    log(
+        f"Measured exact GPU imatrix-weighted Q2_0 relative errors on all 24 layers in {time.monotonic() - t0:.1f}s"
+    )
 
     # Normalize outlier amplification around median ratio so average scale stays O(1)
     med_out_ratio = float(np.median(list(dn_outlier_ratio.values())))
@@ -283,7 +310,9 @@ def main() -> None:
     os.environ["LD_LIBRARY_PATH"] = (
         f"{llama_bin_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{os.environ.get('LD_LIBRARY_PATH', '')}"
     )
-    snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8)
+    snapshot_download(
+        repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8
+    )
 
     p2_dir = WORK_ROOT / "p2_cache"
     p25_dir = WORK_ROOT / "phase25_staging"
@@ -314,7 +343,9 @@ def main() -> None:
     ref_files: dict[str, Path] = {}
     for label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
         repo_id, fname = REF_GGUF_SPECS[label]
-        ref_files[label] = Path(hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(ref_dir)))
+        ref_files[label] = Path(
+            hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(ref_dir))
+        )
 
     ood_replies = json.loads(ood_json.read_text(encoding="utf-8"))
     dec = build_v200_decontaminator([x["prompt"] for x in ood_replies])
@@ -333,7 +364,15 @@ def main() -> None:
     if not base_auto_gguf.exists() or base_auto_gguf.stat().st_size < 10_000_000_000:
         log("Converting upstream Inkling-2-Mini -> base_auto.gguf (--outtype auto)...")
         subprocess.run(
-            ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+            [
+                "python3",
+                str(convert_py),
+                str(UPSTREAM_DIR),
+                "--outfile",
+                str(base_auto_gguf),
+                "--outtype",
+                "auto",
+            ],
             check=True,
         )
 
@@ -346,7 +385,9 @@ def main() -> None:
                 local_dir=str(p2_dir),
             )
             shutil.copy2(dl_im, rich_imatrix)
-            log(f"Reused HF-checkpointed rich imatrix -> {rich_imatrix} ({rich_imatrix.stat().st_size / 1e6:.1f} MB)")
+            log(
+                f"Reused HF-checkpointed rich imatrix -> {rich_imatrix} ({rich_imatrix.stat().st_size / 1e6:.1f} MB)"
+            )
         except Exception:
             rich_imatrix = build_rich_decontaminated_imatrix(
                 llama_bin_dir=llama_bin_dir,
@@ -426,7 +467,9 @@ def main() -> None:
             if alloc_26.assignments[k] != alloc_agn.assignments[k]
         },
     }
-    (v3_dir / "phase25_allocations.json").write_text(json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8")
+    (v3_dir / "phase25_allocations.json").write_text(
+        json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8"
+    )
 
     non_moe_rules = build_non_moe_tensor_rules_from_reference(ref_files["unsloth_ud_iq2_xxs"])
     la_26_base = v3_dir / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf"
@@ -456,7 +499,9 @@ def main() -> None:
         device="cuda:0",
     )
     eval_model.to("cuda:0").eval()
-    eval_26_base = evaluate_model_on_teacher_cache(eval_model, eval_cache, label="la_quant_2.6bpw_base_v3")
+    eval_26_base = evaluate_model_on_teacher_cache(
+        eval_model, eval_cache, label="la_quant_2.6bpw_base_v3"
+    )
     del eval_model
     gc.collect()
     torch.cuda.empty_cache()
@@ -475,7 +520,9 @@ def main() -> None:
         "la_quant_2.6bpw_base": eval_26_base,
     }
     paired_base = {
-        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(eval_26_base, ref_evals["unsloth_ud_iq2_xxs"]),
+        "la_2.6_base_vs_unsloth_iq2_xxs": paired_kld_comparison(
+            eval_26_base, ref_evals["unsloth_ud_iq2_xxs"]
+        ),
         "la_2.6_base_vs_ora_2.6": paired_kld_comparison(eval_26_base, ref_evals["ora_2.6bpw"]),
         "la_2.6_base_vs_ora_2.6_vision": paired_kld_comparison(
             eval_26_base, ref_evals["ora_2.6bpw"], domain="vision_ui"
@@ -512,15 +559,21 @@ def main() -> None:
             f"phase25_staging/{train_cache_path.name}",
         ):
             try:
-                dl_tc = hf_hub_download(repo_id=args.staging_repo, filename=hf_rel, local_dir=str(p2_dir))
+                dl_tc = hf_hub_download(
+                    repo_id=args.staging_repo, filename=hf_rel, local_dir=str(p2_dir)
+                )
                 shutil.copy2(dl_tc, train_cache_path)
-                log(f"Reused HF-checkpointed train cache {hf_rel} -> {train_cache_path} ({train_cache_path.stat().st_size / 1e6:.1f} MB)")
+                log(
+                    f"Reused HF-checkpointed train cache {hf_rel} -> {train_cache_path} ({train_cache_path.stat().st_size / 1e6:.1f} MB)"
+                )
                 break
             except Exception:
                 pass
     if not train_cache_path.exists():
         # Cache fresh diverse balanced tokens on 100% GPU-resident A100 80 GB (~2.5 min!)
-        log(f"Caching {args.tokens:,} balanced multimodal training tokens on 100% GPU-resident A100 80 GB...")
+        log(
+            f"Caching {args.tokens:,} balanced multimodal training tokens on 100% GPU-resident A100 80 GB..."
+        )
         teacher = _load_inkling2_model(UPSTREAM_DIR)
         train_items = build_tuning_corpus(
             processor,
@@ -568,7 +621,9 @@ def main() -> None:
     elapsed_min = (time.monotonic() - t_start) / 60.0
     rep_24 = None
     if elapsed_min <= args.max_a100_minutes - 8.5:
-        log(f"Budget allows LA-Quant-2.4bpw ({elapsed_min:.1f} min elapsed <= {args.max_a100_minutes - 8.5:.1f} min)...")
+        log(
+            f"Budget allows LA-Quant-2.4bpw ({elapsed_min:.1f} min elapsed <= {args.max_a100_minutes - 8.5:.1f} min)..."
+        )
         q_meta_24 = quantize_allocation_to_gguf(
             llama_bin_dir=llama_bin_dir,
             base_auto_gguf=base_auto_gguf,
@@ -597,7 +652,9 @@ def main() -> None:
             skip_upload=args.skip_upload,
         )
     else:
-        log(f"[Budget Guard] Skipping LA-Quant-2.4bpw ({elapsed_min:.1f} min elapsed on A100; staying strictly under 10-unit cap).")
+        log(
+            f"[Budget Guard] Skipping LA-Quant-2.4bpw ({elapsed_min:.1f} min elapsed on A100; staying strictly under 10-unit cap)."
+        )
 
     final_paired: dict[str, Any] = {
         "la_2.6_tuned_vs_unsloth_iq2_xxs": paired_kld_comparison(

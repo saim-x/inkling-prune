@@ -255,7 +255,9 @@ def _download_hf_file(
     )
     elapsed = time.monotonic() - t0
     sz_gb = path.stat().st_size / 1e9
-    log(f"Downloaded {path.name} ({sz_gb:.3f} GB) in {elapsed:.1f}s ({sz_gb * 1000 / max(elapsed, 0.1):.1f} MB/s)")
+    log(
+        f"Downloaded {path.name} ({sz_gb:.3f} GB) in {elapsed:.1f}s ({sz_gb * 1000 / max(elapsed, 0.1):.1f} MB/s)"
+    )
     if expected_sha256 is not None:
         log(f"Verifying SHA-256 of {path.name} ...")
         actual = _sha256_file(path)
@@ -795,9 +797,9 @@ def eval_mcqa_suite(
         r = ds_arc[i]
         lbls = [str(x) for x in r["choices"]["label"]]
         opts = "\n".join(f"{lbl}. {t}" for lbl, t in zip(lbls, r["choices"]["text"], strict=True))
-        return score_mcqa_server(base_url, f"Question: {r['question']}\n{opts}\nAnswer:", lbls) == str(
-            r["answerKey"]
-        )
+        return score_mcqa_server(
+            base_url, f"Question: {r['question']}\n{opts}\nAnswer:", lbls
+        ) == str(r["answerKey"])
 
     c_arc = 0
     with ThreadPoolExecutor(max_workers=workers) as ex:
@@ -982,7 +984,9 @@ def eval_playwright_mode(base_url: str, *, mode: str) -> dict[str, Any]:
             )
             elapsed = time.perf_counter() - t0
             msg = data["choices"][0]["message"]
-            reply = (msg.get("content") or "").strip() or (msg.get("reasoning_content") or "").strip()
+            reply = (msg.get("content") or "").strip() or (
+                msg.get("reasoning_content") or ""
+            ).strip()
             px = py = None
             pred_id = None
             if mode == "som":
@@ -1078,7 +1082,9 @@ def main() -> None:
         "google-research-datasets/mbpp", "sanitized", "test", 100, "mbpp_sanitized_100"
     )
     ds_g = _load_hf_split_rows("openai/gsm8k", "main", "test", 60, "gsm8k_60")
-    ds_arc = _load_hf_split_rows("allenai/ai2_arc", "ARC-Challenge", "test", 250, "arc_challenge_250")
+    ds_arc = _load_hf_split_rows(
+        "allenai/ai2_arc", "ARC-Challenge", "test", 250, "arc_challenge_250"
+    )
     ds_hs = _load_hf_split_rows("Rowan/hellaswag", "default", "validation", 200, "hellaswag_200")
     ds_mp = _load_hf_split_rows("TIGER-Lab/MMLU-Pro", "default", "test", 200, "mmlu_pro_200")
     log(

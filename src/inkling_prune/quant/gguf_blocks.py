@@ -67,7 +67,7 @@ NAME_TO_TYPE_ID: dict[str, int] = {name: tid for tid, (name, _, _) in GGML_TYPE_
 
 SUPPORTED_QUANT_TYPES: frozenset[int] = frozenset(
     {
-        8,   # Q8_0
+        8,  # Q8_0
         10,  # Q2_K
         11,  # Q3_K
         12,  # Q4_K
@@ -148,7 +148,9 @@ def _read_str(buf: memoryview, pos: int) -> tuple[str, int]:
     return bytes(buf[pos : pos + n]).decode("utf-8", errors="replace"), pos + n
 
 
-def _skip_kv_value(buf: memoryview, pos: int, vtype: int, *, read_int: bool = False) -> tuple[Any, int]:
+def _skip_kv_value(
+    buf: memoryview, pos: int, vtype: int, *, read_int: bool = False
+) -> tuple[Any, int]:
     if vtype == 8:
         n, pos = _read_u64(buf, pos)
         return None, pos + n
@@ -277,27 +279,39 @@ def _get_lut(name: str, device: torch.device) -> torch.Tensor:
     elif name == "iq2xxs_grid":
         gq.IQ2_XXS.init_grid()
         assert gq.IQ2_XXS.grid is not None
-        t = torch.from_numpy(gq.IQ2_XXS.grid.reshape(256, 8).copy()).to(device=device, dtype=torch.float32)
+        t = torch.from_numpy(gq.IQ2_XXS.grid.reshape(256, 8).copy()).to(
+            device=device, dtype=torch.float32
+        )
     elif name == "iq2xs_grid":
         gq.IQ2_XS.init_grid()
         assert gq.IQ2_XS.grid is not None
-        t = torch.from_numpy(gq.IQ2_XS.grid.reshape(512, 8).copy()).to(device=device, dtype=torch.float32)
+        t = torch.from_numpy(gq.IQ2_XS.grid.reshape(512, 8).copy()).to(
+            device=device, dtype=torch.float32
+        )
     elif name == "iq2s_grid":
         gq.IQ2_S.init_grid()
         assert gq.IQ2_S.grid is not None
-        t = torch.from_numpy(gq.IQ2_S.grid.reshape(1024, 8).copy()).to(device=device, dtype=torch.float32)
+        t = torch.from_numpy(gq.IQ2_S.grid.reshape(1024, 8).copy()).to(
+            device=device, dtype=torch.float32
+        )
     elif name == "iq3xxs_grid":
         gq.IQ3_XXS.init_grid()
         assert gq.IQ3_XXS.grid is not None
-        t = torch.from_numpy(gq.IQ3_XXS.grid.reshape(256, 4).copy()).to(device=device, dtype=torch.float32)
+        t = torch.from_numpy(gq.IQ3_XXS.grid.reshape(256, 4).copy()).to(
+            device=device, dtype=torch.float32
+        )
     elif name == "iq3s_grid":
         gq.IQ3_S.init_grid()
         assert gq.IQ3_S.grid is not None
-        t = torch.from_numpy(gq.IQ3_S.grid.reshape(512, 4).copy()).to(device=device, dtype=torch.float32)
+        t = torch.from_numpy(gq.IQ3_S.grid.reshape(512, 4).copy()).to(
+            device=device, dtype=torch.float32
+        )
     elif name == "iq1s_grid":
         gq.IQ1_S.init_grid()
         assert gq.IQ1_S.grid is not None
-        t = torch.from_numpy(gq.IQ1_S.grid.reshape(2048, 8).copy()).to(device=device, dtype=torch.float32)
+        t = torch.from_numpy(gq.IQ1_S.grid.reshape(2048, 8).copy()).to(
+            device=device, dtype=torch.float32
+        )
     elif name == "shifts_0_4":
         t = torch.tensor([0, 4], device=device, dtype=torch.int32)
     elif name == "shifts_0_2_4_6":
@@ -378,7 +392,7 @@ def _ue4m3_to_fp32_torch(x_u8: torch.Tensor) -> torch.Tensor:
     man = (x & 0x7).float()
     raw = torch.where(
         exp == 0,
-        man * (2.0 ** -9),
+        man * (2.0**-9),
         (1.0 + man / 8.0) * torch.pow(2.0, exp.float() - 7.0),
     )
     zero_mask = (x == 0) | (x == 0x7F)
@@ -430,7 +444,9 @@ def extract_scales(
         d_u16 = nibbles[:, 0] | nibbles[:, 1] | nibbles[:, 2] | nibbles[:, 3]
         d = d_u16.view(np.float16).astype(np.float32).reshape(n_blocks)
         return torch.from_numpy(d), None
-    if type_id == 40:  # NVFP4: 4 ue4m3 scales at [0:4] (returned in doubled-kvalues units * 2 = raw ue4m3 float)
+    if (
+        type_id == 40
+    ):  # NVFP4: 4 ue4m3 scales at [0:4] (returned in doubled-kvalues units * 2 = raw ue4m3 float)
         d_raw = gq.NVFP4.ue4m3_to_fp32(blocks[:, 0:4]) * 2.0
         return torch.from_numpy(d_raw.astype(np.float32)), None
 
@@ -653,7 +669,7 @@ def _dequantize_blocks_eager(
             scale = _ue4m3_to_fp32_torch(blocks[:, 0:4]).reshape(n_blocks, 4, 1)
         else:
             # `d` follows extract_scales convention (raw ue4m3 value, so * 0.5 for doubled kvalues)
-            scale = (d.reshape(n_blocks, 4, 1) * 0.5)
+            scale = d.reshape(n_blocks, 4, 1) * 0.5
         qs = blocks[:, 4:36].reshape(n_blocks, 4, 8).to(torch.int32)
         lo = qs & 0x0F
         hi = (qs >> 4) & 0x0F
@@ -680,13 +696,31 @@ def _dequantize_blocks_eager(
         sc_raw = blocks[:, 96:108].to(torch.int32)
         scale = _u8_to_fp16_fp32(blocks[:, 108:110]) if d is None else d.reshape(n_blocks)
 
-        lsc = (sc_raw[:, :8].reshape(n_blocks, 1, 8) >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 2, 1)).reshape(n_blocks, 16)
-        hsc = (sc_raw[:, 8:12].reshape(n_blocks, 1, 4) >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 4, 1)).reshape(n_blocks, 16)
+        lsc = (
+            sc_raw[:, :8].reshape(n_blocks, 1, 8)
+            >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 2, 1)
+        ).reshape(n_blocks, 16)
+        hsc = (
+            sc_raw[:, 8:12].reshape(n_blocks, 1, 4)
+            >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 4, 1)
+        ).reshape(n_blocks, 16)
         sc = (((lsc & 0x0F) | ((hsc & 0x03) << 4)) - 32).float()
         dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)
 
-        ql = ((qs.reshape(n_blocks, 2, 1, 32) >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 1, 4, 1)) & 3).reshape(n_blocks, 16, 16)
-        qh = ((hmask.reshape(n_blocks, 1, 1, 32) >> torch.arange(8, device=dev, dtype=torch.int32).reshape(1, 1, 8, 1)) & 1).reshape(n_blocks, 16, 16)
+        ql = (
+            (
+                qs.reshape(n_blocks, 2, 1, 32)
+                >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 1, 4, 1)
+            )
+            & 3
+        ).reshape(n_blocks, 16, 16)
+        qh = (
+            (
+                hmask.reshape(n_blocks, 1, 1, 32)
+                >> torch.arange(8, device=dev, dtype=torch.int32).reshape(1, 1, 8, 1)
+            )
+            & 1
+        ).reshape(n_blocks, 16, 16)
         q = (ql - ((qh ^ 1) << 2)).float()
         return (dl * q).reshape(n_blocks, 256)
 
@@ -711,8 +745,20 @@ def _dequantize_blocks_eager(
 
         dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)
         dm = (smin.unsqueeze(-1) * mn).unsqueeze(-1)
-        ql = ((qs.reshape(n_blocks, 4, 1, 32) >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 1, 2, 1)) & 0x0F).reshape(n_blocks, 8, 32)
-        qhi = ((qh.reshape(n_blocks, 1, 1, 32) >> torch.arange(8, device=dev, dtype=torch.int32).reshape(1, 1, 8, 1)) & 1).reshape(n_blocks, 8, 32)
+        ql = (
+            (
+                qs.reshape(n_blocks, 4, 1, 32)
+                >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 1, 2, 1)
+            )
+            & 0x0F
+        ).reshape(n_blocks, 8, 32)
+        qhi = (
+            (
+                qh.reshape(n_blocks, 1, 1, 32)
+                >> torch.arange(8, device=dev, dtype=torch.int32).reshape(1, 1, 8, 1)
+            )
+            & 1
+        ).reshape(n_blocks, 8, 32)
         q = (ql | (qhi << 4)).float()
         return (dl * q - dm).reshape(n_blocks, 256)
 
@@ -724,11 +770,17 @@ def _dequantize_blocks_eager(
         dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)
 
         ql = (
-            (ql_b.reshape(n_blocks, 2, 1, 64) >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 1, 2, 1))
+            (
+                ql_b.reshape(n_blocks, 2, 1, 64)
+                >> torch.tensor([0, 4], device=dev, dtype=torch.int32).reshape(1, 1, 2, 1)
+            )
             & 0x0F
         ).reshape(n_blocks, 8, 32)
         qh = (
-            (qh_b.reshape(n_blocks, 2, 1, 32) >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 1, 4, 1))
+            (
+                qh_b.reshape(n_blocks, 2, 1, 32)
+                >> torch.tensor([0, 2, 4, 6], device=dev, dtype=torch.int32).reshape(1, 1, 4, 1)
+            )
             & 0x03
         ).reshape(n_blocks, 8, 32)
         q = ((ql | (qh << 4)) - 32).reshape(n_blocks, 16, 16).float()
@@ -737,7 +789,9 @@ def _dequantize_blocks_eager(
     if type_id == 20:  # IQ4_NL: bs=32, ts=18 (d[2], qs[16])
         scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
         qs = blocks[:, 2:18].to(torch.int32)
-        q_idx = ((qs.unsqueeze(1) >> _get_lut("shifts_0_4", dev).reshape(1, 2, 1)) & 0x0F).reshape(n_blocks, 32)
+        q_idx = ((qs.unsqueeze(1) >> _get_lut("shifts_0_4", dev).reshape(1, 2, 1)) & 0x0F).reshape(
+            n_blocks, 32
+        )
         kvals = _get_lut("iq4nl_kvalues", dev)
         return scale.unsqueeze(-1) * kvals[q_idx.long()]
 
@@ -752,7 +806,10 @@ def _dequantize_blocks_eager(
         sc = ((sl | (sh << 4)) - 32).float()
         dl = (scale.unsqueeze(-1) * sc).unsqueeze(-1)  # (n_blocks, 8, 1)
 
-        q_idx = ((qs.reshape(n_blocks, 8, 1, 16) >> _get_lut("shifts_0_4", dev).reshape(1, 1, 2, 1)) & 0x0F).reshape(n_blocks, 8, 32)
+        q_idx = (
+            (qs.reshape(n_blocks, 8, 1, 16) >> _get_lut("shifts_0_4", dev).reshape(1, 1, 2, 1))
+            & 0x0F
+        ).reshape(n_blocks, 8, 32)
         kvals = _get_lut("iq4nl_kvalues", dev)
         vals = kvals[q_idx.long()]
         return (dl * vals).reshape(n_blocks, 256)
@@ -760,13 +817,17 @@ def _dequantize_blocks_eager(
     if type_id == 16:  # IQ2_XXS: bs=256, ts=66 (d[2], qs[64])
         scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
         qs_u32 = _u8_to_u32_i64(blocks[:, 2:66]).reshape(n_blocks, 8, 2)
-        db = (scale.unsqueeze(-1) * (0.5 + ((qs_u32[..., 1] >> 28) & 0x0F).float()) * 0.25).reshape(n_blocks, 8, 1, 1)
+        db = (scale.unsqueeze(-1) * (0.5 + ((qs_u32[..., 1] >> 28) & 0x0F).float()) * 0.25).reshape(
+            n_blocks, 8, 1, 1
+        )
 
         sign_shifts = _get_lut("shifts_0_7_14_21", dev)
-        sign_idx = ((qs_u32[..., 1].unsqueeze(-1) >> sign_shifts) & 0x7F)  # (n_blocks, 8, 4)
+        sign_idx = (qs_u32[..., 1].unsqueeze(-1) >> sign_shifts) & 0x7F  # (n_blocks, 8, 4)
         signs = _unpack_ksigns_torch(sign_idx, dev)  # (n_blocks, 8, 4, 8)
 
-        grid_idx = blocks[:, 2:66].reshape(n_blocks, 8, 8)[:, :, :4].long()  # lower 4 bytes of each 8-byte group
+        grid_idx = (
+            blocks[:, 2:66].reshape(n_blocks, 8, 8)[:, :, :4].long()
+        )  # lower 4 bytes of each 8-byte group
         grid = _get_lut("iq2xxs_grid", dev)[grid_idx]  # (n_blocks, 8, 4, 8)
         return (db * grid * signs).reshape(n_blocks, 256)
 
@@ -804,7 +865,9 @@ def _dequantize_blocks_eager(
         scale = _u8_to_fp16_fp32(blocks[:, 0:2]) if d is None else d.reshape(n_blocks)
         qs_b = blocks[:, 2:66].long()
         sc_u32 = _u8_to_u32_i64(blocks[:, 66:98])  # (n_blocks, 8)
-        db = (scale.unsqueeze(-1) * (0.5 + ((sc_u32 >> 28) & 0x0F).float()) * 0.5).reshape(n_blocks, 8, 1, 1)
+        db = (scale.unsqueeze(-1) * (0.5 + ((sc_u32 >> 28) & 0x0F).float()) * 0.5).reshape(
+            n_blocks, 8, 1, 1
+        )
 
         sign_shifts = _get_lut("shifts_0_7_14_21", dev)
         sign_idx = (sc_u32.unsqueeze(-1) >> sign_shifts) & 0x7F  # (n_blocks, 8, 4)
@@ -837,7 +900,9 @@ def _dequantize_blocks_eager(
         qs_b = blocks[:, 2:34].to(torch.int32)
         qh_u16 = _u8_to_u16_i32(blocks[:, 34:50])  # (n_blocks, 8)
 
-        dl = (scale.unsqueeze(-1) * (2.0 * ((qh_u16 >> 12) & 7).float() + 1.0)).reshape(n_blocks, 8, 1, 1)
+        dl = (scale.unsqueeze(-1) * (2.0 * ((qh_u16 >> 12) & 7).float() + 1.0)).reshape(
+            n_blocks, 8, 1, 1
+        )
         delta = torch.where((qh_u16 & 0x8000) == 0, 0.125, -0.125).reshape(n_blocks, 8, 1, 1)
 
         qh_s = ((qh_u16.unsqueeze(-1) >> _get_lut("shifts_0_3_6_9", dev)) & 7).reshape(n_blocks, 32)
@@ -858,10 +923,12 @@ def _dequantize_blocks_eager(
         else:
             scale = d.reshape(n_blocks)
 
-        sc_3bit = ((sc_u16.unsqueeze(-1) >> _get_lut("shifts_0_3_6_9", dev)) & 7).reshape(n_blocks, 16)
+        sc_3bit = ((sc_u16.unsqueeze(-1) >> _get_lut("shifts_0_3_6_9", dev)) & 7).reshape(
+            n_blocks, 16
+        )
         dl = (scale.unsqueeze(-1) * (2.0 * sc_3bit.float() + 1.0)).reshape(n_blocks, 8, 2, 1, 1)
 
-        qh_nib = (qh_b.unsqueeze(-1) >> _get_lut("shifts_0_4", dev))  # (n_blocks, 16, 2)
+        qh_nib = qh_b.unsqueeze(-1) >> _get_lut("shifts_0_4", dev)  # (n_blocks, 16, 2)
         grid_idx = (qs_b | ((qh_nib & 7).reshape(n_blocks, 32) << 8)).long()
         delta = torch.where((qh_nib & 8) == 0, 0.125, -0.125).reshape(n_blocks, 8, 2, 2, 1)
         grid = _get_lut("iq1s_grid", dev)[grid_idx].reshape(n_blocks, 8, 2, 2, 8)
@@ -928,9 +995,7 @@ def patch_gguf_scales(
 
             new_d_np = np.asarray(d_new, dtype=np.float32).reshape(-1)
             old_d_np = old_d.numpy().reshape(-1)
-            rel_delta = float(
-                np.mean(np.abs(new_d_np - old_d_np) / (np.abs(old_d_np) + 1e-8))
-            )
+            rel_delta = float(np.mean(np.abs(new_d_np - old_d_np) / (np.abs(old_d_np) + 1e-8)))
             patched_summary[name] = {
                 "type": info.type_name,
                 "n_blocks": int(blocks.shape[0]),
@@ -1081,7 +1146,9 @@ def _read_unscaled_tensor_fp32(
         if info.type_id == 0:
             t = torch.from_numpy(np.frombuffer(raw, dtype=np.float32).copy().reshape(pt_shape))
         elif info.type_id == 1:
-            t = torch.from_numpy(np.frombuffer(raw, dtype=np.float16).copy().reshape(pt_shape)).float()
+            t = torch.from_numpy(
+                np.frombuffer(raw, dtype=np.float16).copy().reshape(pt_shape)
+            ).float()
         else:
             t = (
                 torch.from_numpy(np.frombuffer(raw, dtype=np.uint16).copy().reshape(pt_shape))
@@ -1178,12 +1245,16 @@ def upgrade_q2_0_tensors_in_gguf(
                 )
 
             # Verify reconstruction quality on a strided sample before writing
-            w_deq = dequantize_blocks_torch(torch.from_numpy(q_blocks).to(dev), 42).reshape_as(w_raw)
+            w_deq = dequantize_blocks_torch(torch.from_numpy(q_blocks).to(dev), 42).reshape_as(
+                w_raw
+            )
             step = max(1, w_raw.numel() // 131072)
             r_s = w_raw.reshape(-1)[::step]
             d_s = w_deq.reshape(-1)[::step]
             cos = float(
-                torch.nn.functional.cosine_similarity(d_s.unsqueeze(0), r_s.unsqueeze(0), dim=-1).item()
+                torch.nn.functional.cosine_similarity(
+                    d_s.unsqueeze(0), r_s.unsqueeze(0), dim=-1
+                ).item()
             )
             if cos < min_cosine:
                 raise AssertionError(
@@ -1269,7 +1340,9 @@ def regularize_imatrix_gguf(
             new_s2 = (h_reg * cnt_col).numpy().astype(np.float32, copy=False)
             raw_bytes = np.ascontiguousarray(new_s2).tobytes()
             if len(raw_bytes) != s2_info.n_bytes:
-                raise ValueError(f"Imatrix byte size mismatch on {s2_name}: {len(raw_bytes)} != {s2_info.n_bytes}")
+                raise ValueError(
+                    f"Imatrix byte size mismatch on {s2_name}: {len(raw_bytes)} != {s2_info.n_bytes}"
+                )
             f.seek(s2_info.abs_offset)
             f.write(raw_bytes)
             n_shrunk += 1

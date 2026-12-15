@@ -137,7 +137,9 @@ def _load_gguf_student_skeleton(model_dir: Path) -> torch.nn.Module:
 
     state: dict[str, torch.Tensor] = torch.load(cache_path, map_location="cpu", weights_only=False)
     res = model.load_state_dict(state, strict=False, assign=True)
-    bad_missing = [k for k in res.missing_keys if ".mlp.experts." not in k and k != "lm_head.weight"]
+    bad_missing = [
+        k for k in res.missing_keys if ".mlp.experts." not in k and k != "lm_head.weight"
+    ]
     assert not bad_missing, f"Unexpected missing non-expert keys: {bad_missing[:10]}"
 
     # Materialize any remaining non-persistent buffers (e.g. rotary inv_freq) created on meta
@@ -155,7 +157,9 @@ def _load_gguf_student_skeleton(model_dir: Path) -> torch.nn.Module:
             if hasattr(mod, "attention_scaling"):
                 mod.attention_scaling = attn_scaling
 
-    log(f"Loaded exact compact HF skeleton in {time.monotonic() - t0:.1f}s ({len(state)} non-expert tensors)")
+    log(
+        f"Loaded exact compact HF skeleton in {time.monotonic() - t0:.1f}s ({len(state)} non-expert tensors)"
+    )
     return model
 
 
@@ -227,8 +231,12 @@ class _FrozenGGUFExperts(torch.nn.Module):
         chunk_size = 32
         for start in range(0, int(active_ids.numel()), chunk_size):
             c_ids = active_ids[start : start + chunk_size]
-            w13 = self._deq_subset(self.gu_blocks, self.gu_type_id, self.gu_shape, self.gu_outer, c_ids).to(out_dtype)
-            w2 = self._deq_subset(self.dn_blocks, self.dn_type_id, self.dn_shape, self.dn_outer, c_ids).to(out_dtype)
+            w13 = self._deq_subset(
+                self.gu_blocks, self.gu_type_id, self.gu_shape, self.gu_outer, c_ids
+            ).to(out_dtype)
+            w2 = self._deq_subset(
+                self.dn_blocks, self.dn_type_id, self.dn_shape, self.dn_outer, c_ids
+            ).to(out_dtype)
             for pos, e_idx in enumerate(c_ids.tolist()):
                 top_k_pos, token_idx = torch.where(expert_mask[e_idx])
                 cur_x = hidden_states[token_idx]
@@ -279,7 +287,9 @@ def _load_gpu_resident_l4_teacher(
 
         if gu_info.type_id == 40:  # Exact upstream NVFP4
             gu_b_np, _ = read_tensor_blocks(idx, gu_name)
-            gu_blocks = torch.from_numpy(gu_b_np.copy()).reshape(gu_shape[0], -1, gu_b_np.shape[-1]).cuda()
+            gu_blocks = (
+                torch.from_numpy(gu_b_np.copy()).reshape(gu_shape[0], -1, gu_b_np.shape[-1]).cuda()
+            )
             gu_tid = 40
         else:  # BF16 Coda -> lossless Q8_0 on GPU
             w_gu = _read_unscaled_tensor_fp32(idx, gu_name, device="cuda:0")
@@ -289,7 +299,9 @@ def _load_gpu_resident_l4_teacher(
 
         if dn_info.type_id == 40:
             dn_b_np, _ = read_tensor_blocks(idx, dn_name)
-            dn_blocks = torch.from_numpy(dn_b_np.copy()).reshape(dn_shape[0], -1, dn_b_np.shape[-1]).cuda()
+            dn_blocks = (
+                torch.from_numpy(dn_b_np.copy()).reshape(dn_shape[0], -1, dn_b_np.shape[-1]).cuda()
+            )
             dn_tid = 40
         else:
             w_dn = _read_unscaled_tensor_fp32(idx, dn_name, device="cuda:0")
@@ -297,8 +309,16 @@ def _load_gpu_resident_l4_teacher(
             dn_tid = 8
             del w_dn
 
-        gu_outer = _read_unscaled_tensor_fp32(idx, gu_sc_name, device="cuda:0") if gu_sc_name in idx.tensors else None
-        dn_outer = _read_unscaled_tensor_fp32(idx, dn_sc_name, device="cuda:0") if dn_sc_name in idx.tensors else None
+        gu_outer = (
+            _read_unscaled_tensor_fp32(idx, gu_sc_name, device="cuda:0")
+            if gu_sc_name in idx.tensors
+            else None
+        )
+        dn_outer = (
+            _read_unscaled_tensor_fp32(idx, dn_sc_name, device="cuda:0")
+            if dn_sc_name in idx.tensors
+            else None
+        )
         layer.mlp.experts = _FrozenGGUFExperts(
             layer.mlp.experts,
             gu_blocks=gu_blocks,
@@ -314,7 +334,9 @@ def _load_gpu_resident_l4_teacher(
     # Load lossless BF16 lm_head (`output.weight`, sliced from GGUF vocab padding if needed)
     w_lm = _read_unscaled_tensor_fp32(idx, "output.weight", device="cuda:0")
     out_vocab = int(teacher.lm_head.weight.shape[0])
-    teacher.lm_head.weight = torch.nn.Parameter(w_lm[:out_vocab].to(torch.bfloat16), requires_grad=False)
+    teacher.lm_head.weight = torch.nn.Parameter(
+        w_lm[:out_vocab].to(torch.bfloat16), requires_grad=False
+    )
     del w_lm
 
     meta_left = [n for n, p in teacher.named_parameters() if p.device.type == "meta"]
@@ -323,8 +345,10 @@ def _load_gpu_resident_l4_teacher(
         p.requires_grad_(False)
     teacher.to("cuda:0").eval()
     torch.cuda.empty_cache()
-    vram_gib = torch.cuda.memory_allocated() / (1024 ** 3)
-    log(f"Loaded 100% GPU-resident L4 teacher (NVFP4+Q8_0 Coda) in {time.monotonic() - t0:.1f}s | VRAM={vram_gib:.2f} GiB")
+    vram_gib = torch.cuda.memory_allocated() / (1024**3)
+    log(
+        f"Loaded 100% GPU-resident L4 teacher (NVFP4+Q8_0 Coda) in {time.monotonic() - t0:.1f}s | VRAM={vram_gib:.2f} GiB"
+    )
 
     # Verify lossless parity against exact HF teacher eval cache on first 4 OOD items
     parity_sub = [x for x in eval_cache if x["domain"] == "ood_perfectblend"][:4]
@@ -392,13 +416,18 @@ def compute_or_load_autograd_loop_jacobian(
     pass_counts = dict.fromkeys(range(24), 0)
     handles = []
     for l_idx, layer in enumerate(layers):
+
         def _make_bwd(li: int) -> Any:
             def _hook(_mod: Any, _grad_in: Any, grad_out: Any) -> None:
                 g_out = grad_out[0] if isinstance(grad_out, tuple) else grad_out
                 if g_out is not None:
-                    grad_e_down[li] += float(g_out.detach().float().pow(2).sum(dim=-1).mean().item())
+                    grad_e_down[li] += float(
+                        g_out.detach().float().pow(2).sum(dim=-1).mean().item()
+                    )
                     pass_counts[li] += 1
+
             return _hook
+
         handles.append(layer.mlp.register_full_backward_hook(_make_bwd(l_idx)))
 
     tok = processor.tokenizer
@@ -444,7 +473,10 @@ def compute_or_load_autograd_loop_jacobian(
     dn_energy: dict[int, float] = {}
     gu_energy: dict[int, float] = {}
     for l_idx in range(24):
-        for suffix, dst_map in (("ffn_down_exps.weight", dn_energy), ("ffn_gate_up_exps.weight", gu_energy)):
+        for suffix, dst_map in (
+            ("ffn_down_exps.weight", dn_energy),
+            ("ffn_gate_up_exps.weight", gu_energy),
+        ):
             tname = f"blk.{l_idx}.{suffix}"
             s2 = _read_unscaled_tensor_fp32(idx_im, f"{tname}.in_sum2", device="cpu")
             cnt = _read_unscaled_tensor_fp32(idx_im, f"{tname}.counts", device="cpu").clamp_min(1.0)
@@ -456,12 +488,16 @@ def compute_or_load_autograd_loop_jacobian(
         "n_cal_seqs": n_used,
         "elapsed_s": round(time.monotonic() - t0, 1),
         "grad2_sum": {l_idx: grad_e_down[l_idx] / max(1, n_used) for l_idx in range(24)},
-        "pass_counts": {l_idx: max(1, round(pass_counts[l_idx] / max(1, n_used))) for l_idx in range(24)},
+        "pass_counts": {
+            l_idx: max(1, round(pass_counts[l_idx] / max(1, n_used))) for l_idx in range(24)
+        },
         "dn_energy": dn_energy,
         "gu_energy": gu_energy,
     }
     torch.save(profile, cache_path)
-    log(f"Saved exact autograd Loop-Jacobian profile ({n_used} seqs, {profile['elapsed_s']}s) -> {cache_path}")
+    log(
+        f"Saved exact autograd Loop-Jacobian profile ({n_used} seqs, {profile['elapsed_s']}s) -> {cache_path}"
+    )
     if not skip_upload:
         HfApi().upload_file(
             path_or_fileobj=str(cache_path),
@@ -560,7 +596,9 @@ def run_phase3_for_target(
     student.to("cuda:0")
     torch.cuda.empty_cache()
     if hasattr(student, "gradient_checkpointing_enable"):
-        student.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        student.gradient_checkpointing_enable(
+            gradient_checkpointing_kwargs={"use_reentrant": False}
+        )
     if hasattr(student, "enable_input_require_grads"):
         student.enable_input_require_grads()
 
@@ -569,7 +607,7 @@ def run_phase3_for_target(
     n_trainable = sum(p.numel() for p in trainable_params)
     log(
         f"[{target}] Attached {len(matched)} quant tensors ({n_trainable:,} trainable FP32 scales) | "
-        f"VRAM={torch.cuda.memory_allocated() / (1024 ** 3):.2f} GiB"
+        f"VRAM={torch.cuda.memory_allocated() / (1024**3):.2f} GiB"
     )
 
     # Stratified fast eval subset (16 OOD + 6 Vision + 6 Code = 28 items) for rapid mid-run checks;
@@ -591,7 +629,10 @@ def run_phase3_for_target(
     for item_id, rec in init_eval["per_item"].items():
         if item_id in fast_ids:
             fast_by_dom.setdefault(rec["domain"], []).append(rec)
-    if all(d in fast_by_dom and fast_by_dom[d] for d in ("ood_perfectblend", "vision_ui", "heldout_code")):
+    if all(
+        d in fast_by_dom and fast_by_dom[d]
+        for d in ("ood_perfectblend", "vision_ui", "heldout_code")
+    ):
         import statistics
 
         init_fast_summary: dict[str, Any] = {}
@@ -602,7 +643,9 @@ def run_phase3_for_target(
             init_fast_summary[dom] = {"token_weighted_kld": tw, "median_kld": med}
         init_fast = {"summary": init_fast_summary}
     else:
-        init_fast = evaluate_model_on_teacher_cache(student, fast_eval_cache, label=f"{target}_fast0")
+        init_fast = evaluate_model_on_teacher_cache(
+            student, fast_eval_cache, label=f"{target}_fast0"
+        )
     init_ood_tw = init_eval["summary"]["ood_perfectblend"]["token_weighted_kld"]
     init_ood_med = init_eval["summary"]["ood_perfectblend"]["median_kld"]
     init_vis = init_eval["summary"]["vision_ui"]["token_weighted_kld"]
@@ -666,24 +709,34 @@ def run_phase3_for_target(
             for off in range(0, len(grp_all), mbs):
                 grp = grp_all[off : off + mbs]
                 batch_ids = torch.cat([x["inputs"]["input_ids"] for x in grp], dim=0).to("cuda:0")
-                t_idx = torch.stack([x["topk_indices"] for x in grp], dim=0).to("cuda:0", dtype=torch.long)
-                t_lp = torch.stack([x["topk_logprobs"] for x in grp], dim=0).to("cuda:0", dtype=torch.float32)
+                t_idx = torch.stack([x["topk_indices"] for x in grp], dim=0).to(
+                    "cuda:0", dtype=torch.long
+                )
+                t_lp = torch.stack([x["topk_logprobs"] for x in grp], dim=0).to(
+                    "cuda:0", dtype=torch.float32
+                )
                 logits = student(input_ids=batch_ids, use_cache=False).logits
                 loss = topk_forward_kl_loss(logits, t_idx, t_lp, temperature=1.0)
                 if not torch.isfinite(loss):
-                    raise FloatingPointError(f"[{target}] Non-finite loss at step {step}: {loss.item()}")
+                    raise FloatingPointError(
+                        f"[{target}] Non-finite loss at step {step}: {loss.item()}"
+                    )
                 w = float(len(grp)) / float(grad_accum)
                 (loss * w).backward()
                 step_loss += float(loss.detach().item()) * w
 
         for rec in vis_recs:
-            dev_in = {k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)}
+            dev_in = {
+                k: v.to("cuda:0") for k, v in rec["inputs"].items() if isinstance(v, torch.Tensor)
+            }
             t_idx = rec["topk_indices"].to("cuda:0", dtype=torch.long).unsqueeze(0)
             t_lp = rec["topk_logprobs"].to("cuda:0", dtype=torch.float32).unsqueeze(0)
             logits = student(**dev_in, use_cache=False).logits
             loss = topk_forward_kl_loss(logits, t_idx, t_lp, temperature=1.0)
             if not torch.isfinite(loss):
-                raise FloatingPointError(f"[{target}] Non-finite vision loss at step {step}: {loss.item()}")
+                raise FloatingPointError(
+                    f"[{target}] Non-finite vision loss at step {step}: {loss.item()}"
+                )
             w = 1.0 / float(grad_accum)
             (loss * w).backward()
             step_loss += float(loss.detach().item()) * w
@@ -709,7 +762,7 @@ def run_phase3_for_target(
         torch.cuda.empty_cache()
 
         if step % 10 == 0 or step in (smoke_steps, total_steps):
-            peak_gib = torch.cuda.max_memory_allocated() / (1024 ** 3)
+            peak_gib = torch.cuda.max_memory_allocated() / (1024**3)
             sec_per_step = (time.monotonic() - t_train) / step
             log(
                 f"  [{target}] Step {step:4d}/{total_steps} | train_kld={step_loss:.5f} | "
@@ -724,7 +777,9 @@ def run_phase3_for_target(
             and (time.monotonic() - t_train) >= max_train_minutes * 60.0
         )
         if step in (smoke_steps, total_steps) or step % eval_every == 0 or hit_time_cap:
-            ev = evaluate_model_on_teacher_cache(student, fast_eval_cache, label=f"{target}_step{step}")
+            ev = evaluate_model_on_teacher_cache(
+                student, fast_eval_cache, label=f"{target}_step{step}"
+            )
             ev_ood_tw = ev["summary"]["ood_perfectblend"]["token_weighted_kld"]
             ev_ood_med = ev["summary"]["ood_perfectblend"]["median_kld"]
             ev_vis = ev["summary"]["vision_ui"]["token_weighted_kld"]
@@ -760,7 +815,9 @@ def run_phase3_for_target(
                 assert len(nonzero_grad_tensors) == len(smods), (
                     f"[{target}] Smoke gate failed: only {len(nonzero_grad_tensors)}/{len(smods)} scale tensors active"
                 )
-                assert score < init_score or ev_ood_tw < init_fast_ood or ev_ood_med < init_fast_med, (
+                assert (
+                    score < init_score or ev_ood_tw < init_fast_ood or ev_ood_med < init_fast_med
+                ), (
                     f"[{target}] Smoke gate failed: neither composite score ({init_score:.5f} -> {score:.5f}), "
                     f"OOD tw ({init_fast_ood:.5f} -> {ev_ood_tw:.5f}), nor OOD med ({init_fast_med:.5f} -> {ev_ood_med:.5f}) improved"
                 )
@@ -778,7 +835,9 @@ def run_phase3_for_target(
                 break
 
             if patience > 0 and no_improve >= patience:
-                log(f"[{target}] Early stopping on OOD plateau after {no_improve} evals without improvement.")
+                log(
+                    f"[{target}] Early stopping on OOD plateau after {no_improve} evals without improvement."
+                )
                 break
 
     # Restore best checkpoint & patch scales directly into output GGUF
@@ -820,7 +879,9 @@ def run_phase3_for_target(
     verify_model.to("cuda:0")
     verify_model.eval()
     torch.cuda.empty_cache()
-    disk_eval = evaluate_model_on_teacher_cache(verify_model, eval_cache, label=f"{target}_disk_patched")
+    disk_eval = evaluate_model_on_teacher_cache(
+        verify_model, eval_cache, label=f"{target}_disk_patched"
+    )
     del verify_model
     gc.collect()
     torch.cuda.empty_cache()
@@ -850,7 +911,7 @@ def run_phase3_for_target(
         "size_bytes": tuned_gguf.stat().st_size,
         "size_gb": round(tuned_gguf.stat().st_size / 1e9, 4),
         "elapsed_s": round(time.monotonic() - t0, 1),
-        "peak_vram_gib": round(torch.cuda.max_memory_allocated() / (1024 ** 3), 2),
+        "peak_vram_gib": round(torch.cuda.max_memory_allocated() / (1024**3), 2),
         "trainable_scale_count": n_trainable,
         "scale_anchor_wd": scale_anchor_wd,
         "matched_quant_tensors": len(matched),
@@ -870,7 +931,9 @@ def run_phase3_for_target(
     write_sha256sums(out_dir)
 
     if not skip_upload:
-        log(f"[{target}] Uploading tuned GGUF & report to private HF repo {staging_repo}/phase3_{target}...")
+        log(
+            f"[{target}] Uploading tuned GGUF & report to private HF repo {staging_repo}/phase3_{target}..."
+        )
         api = HfApi()
         api.create_repo(staging_repo, private=True, exist_ok=True)
         api.upload_folder(
@@ -915,7 +978,9 @@ def main() -> None:
         f"{llama_bin_dir}:/usr/lib64-nvidia:/usr/local/cuda/lib64:{os.environ.get('LD_LIBRARY_PATH', '')}"
     )
     log(f"Ensuring upstream {UPSTREAM_REPO}@{UPSTREAM_SHA[:10]}...")
-    snapshot_download(repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8)
+    snapshot_download(
+        repo_id=UPSTREAM_REPO, revision=UPSTREAM_SHA, local_dir=str(UPSTREAM_DIR), max_workers=8
+    )
 
     p2_dir = WORK_ROOT / "p2_cache"
     p2_dir.mkdir(parents=True, exist_ok=True)
@@ -941,19 +1006,28 @@ def main() -> None:
     api_chk = HfApi()
 
     if args.phase3_only:
-        log("[--phase3-only] Pulling verified Phase 2.5 base GGUFs, eval cache & Gate 2 report from private HF staging...")
+        log(
+            "[--phase3-only] Pulling verified Phase 2.5 base GGUFs, eval cache & Gate 2 report from private HF staging..."
+        )
         for hf_rel, dst in (
             ("phase25_staging/teacher_eval_cache_v25.pt", eval_cache_path),
             ("phase25_staging/Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf", la_26_base),
             ("phase25_staging/Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf", la_24_base),
-            ("phase25_staging/phase25_ood_kld_report.json", p25_dir / "phase25_ood_kld_report.json"),
+            (
+                "phase25_staging/phase25_ood_kld_report.json",
+                p25_dir / "phase25_ood_kld_report.json",
+            ),
         ):
             if not dst.exists() or dst.stat().st_size == 0:
-                dl = hf_hub_download(repo_id=args.staging_repo, filename=hf_rel, local_dir=str(p2_dir))
+                dl = hf_hub_download(
+                    repo_id=args.staging_repo, filename=hf_rel, local_dir=str(p2_dir)
+                )
                 shutil.copy2(dl, dst)
                 log(f"  Pulled {hf_rel} -> {dst} ({dst.stat().st_size / 1e6:.1f} MB)")
         eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
-        p25_report = json.loads((p25_dir / "phase25_ood_kld_report.json").read_text(encoding="utf-8"))
+        p25_report = json.loads(
+            (p25_dir / "phase25_ood_kld_report.json").read_text(encoding="utf-8")
+        )
         eval_results = p25_report["per_model_results"]
         log("=== Loaded Verified Gate 2 Summary Table (from private HF staging) ===")
         for m, s in p25_report["summary_by_model"].items():
@@ -978,13 +1052,23 @@ def main() -> None:
         for label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
             repo_id, fname = REF_GGUF_SPECS[label]
             log(f"Fetching ref GGUF {label} ({fname})...")
-            ref_files[label] = Path(hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(ref_dir)))
+            ref_files[label] = Path(
+                hf_hub_download(repo_id=repo_id, filename=fname, local_dir=str(ref_dir))
+            )
 
         base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
         if not base_auto_gguf.exists() or base_auto_gguf.stat().st_size < 10_000_000_000:
             log("Converting upstream Inkling-2-Mini -> base auto GGUF...")
             subprocess.run(
-                ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+                [
+                    "python3",
+                    str(convert_py),
+                    str(UPSTREAM_DIR),
+                    "--outfile",
+                    str(base_auto_gguf),
+                    "--outtype",
+                    "auto",
+                ],
                 check=True,
             )
 
@@ -995,7 +1079,9 @@ def main() -> None:
         ):
             if not local_p.exists():
                 try:
-                    dl = hf_hub_download(repo_id=args.staging_repo, filename=hf_name, local_dir=str(p2_dir))
+                    dl = hf_hub_download(
+                        repo_id=args.staging_repo, filename=hf_name, local_dir=str(p2_dir)
+                    )
                     shutil.copy2(dl, local_p)
                     log(f"Reused HF-checkpointed {hf_name} -> {local_p}")
                 except Exception:
@@ -1021,10 +1107,15 @@ def main() -> None:
                     )
 
             if prof_cache_path.exists():
-                sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
+                sens_items, prof_diag = torch.load(
+                    prof_cache_path, map_location="cpu", weights_only=False
+                )
             else:
                 weighting = LoopAwareWeightingConfig(
-                    loop_aware=True, vision_aware=True, pass_compounding_gamma=1.15, vision_alpha=0.25
+                    loop_aware=True,
+                    vision_aware=True,
+                    pass_compounding_gamma=1.15,
+                    vision_alpha=0.25,
                 )
                 sens_items, prof_diag = profile_real_inkling2_sensitivity(
                     teacher,
@@ -1049,12 +1140,20 @@ def main() -> None:
             gc.collect()
             torch.cuda.empty_cache()
         else:
-            log("Reusing cached eval_cache & sensitivity_profile -> proceeding directly to quantization & Gate 2!")
+            log(
+                "Reusing cached eval_cache & sensitivity_profile -> proceeding directly to quantization & Gate 2!"
+            )
             eval_cache = torch.load(eval_cache_path, map_location="cpu", weights_only=False)
-            sens_items, prof_diag = torch.load(prof_cache_path, map_location="cpu", weights_only=False)
+            sens_items, prof_diag = torch.load(
+                prof_cache_path, map_location="cpu", weights_only=False
+            )
 
         # 3. Measure/reuse exact autograd Loop-Jacobian sensitivities & solve MCKP allocations
-        probe_gguf = la_26_base if la_26_base.exists() and la_26_base.stat().st_size > 1_000_000_000 else base_auto_gguf
+        probe_gguf = (
+            la_26_base
+            if la_26_base.exists() and la_26_base.stat().st_size > 1_000_000_000
+            else base_auto_gguf
+        )
         jac_profile = compute_or_load_autograd_loop_jacobian(
             cache_path=WORK_ROOT / "loop_jacobian_profile_v25.pt",
             probe_gguf=probe_gguf,
@@ -1125,7 +1224,10 @@ def main() -> None:
             "ablation_loop_agnostic_2.6bpw": alloc_agn.__dict__,
             "ablation_text_only_2.6bpw": alloc_txt.__dict__,
             "loop_aware_vs_agnostic_diffs": {
-                k: {"loop_aware": alloc_26.assignments[k], "loop_agnostic": alloc_agn.assignments[k]}
+                k: {
+                    "loop_aware": alloc_26.assignments[k],
+                    "loop_agnostic": alloc_agn.assignments[k],
+                }
                 for k in sorted(alloc_26.assignments)
                 if alloc_26.assignments[k] != alloc_agn.assignments[k]
             },
@@ -1135,7 +1237,9 @@ def main() -> None:
                 if alloc_26.assignments[k] != alloc_txt.assignments[k]
             },
         }
-        (p25_dir / "phase25_allocations.json").write_text(json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8")
+        (p25_dir / "phase25_allocations.json").write_text(
+            json.dumps(alloc_report, indent=2) + "\n", encoding="utf-8"
+        )
 
         non_moe_rules = build_non_moe_tensor_rules_from_reference(ref_files["unsloth_ud_iq2_xxs"])
 
@@ -1182,21 +1286,21 @@ def main() -> None:
         reused_full_gate2 = False
         eval_results = {}
         if existing_p25_report_path.exists() and not any(
-            m.get("reused") is False for m in (q_meta_26.get("q2_0_upgrade", {}), q_meta_24.get("q2_0_upgrade", {}))
+            m.get("reused") is False
+            for m in (q_meta_26.get("q2_0_upgrade", {}), q_meta_24.get("q2_0_upgrade", {}))
         ):
             prev_rep = json.loads(existing_p25_report_path.read_text(encoding="utf-8"))
             prev_pm = prev_rep.get("per_model_results", {})
-            if (
-                prev_rep.get("allocation_method") == "autograd_loop_jacobian_v2_imatrix_q2_0"
-                or (
-                    all(lbl in prev_pm for lbl, _ in eval_candidates)
-                    and q_meta_26.get("elapsed_s", 1.0) == 0.0
-                    and q_meta_24.get("elapsed_s", 1.0) == 0.0
-                )
+            if prev_rep.get("allocation_method") == "autograd_loop_jacobian_v2_imatrix_q2_0" or (
+                all(lbl in prev_pm for lbl, _ in eval_candidates)
+                and q_meta_26.get("elapsed_s", 1.0) == 0.0
+                and q_meta_24.get("elapsed_s", 1.0) == 0.0
             ):
                 eval_results = prev_pm
                 reused_full_gate2 = True
-                log("[Gate2 Eval] Reusing already-verified 5-model Gate 2 KLD report from disk (0s)!")
+                log(
+                    "[Gate2 Eval] Reusing already-verified 5-model Gate 2 KLD report from disk (0s)!"
+                )
 
         if not reused_full_gate2:
             ref_eval_cache_path = WORK_ROOT / "ref_eval_cache_v25.json"
@@ -1205,7 +1309,10 @@ def main() -> None:
                 ref_eval_cache = json.loads(ref_eval_cache_path.read_text(encoding="utf-8"))
             eval_model = _load_gguf_student_skeleton(UPSTREAM_DIR)
             for label, gpath in eval_candidates:
-                if label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw") and label in ref_eval_cache:
+                if (
+                    label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw")
+                    and label in ref_eval_cache
+                ):
                     log(f"[Gate2 Eval] Reusing cached reference eval for {label}...")
                     eval_results[label] = ref_eval_cache[label]
                     continue
@@ -1224,10 +1331,14 @@ def main() -> None:
                 eval_model.to("cuda:0")
                 eval_model.eval()
                 torch.cuda.empty_cache()
-                eval_results[label] = evaluate_model_on_teacher_cache(eval_model, eval_cache, label=label)
+                eval_results[label] = evaluate_model_on_teacher_cache(
+                    eval_model, eval_cache, label=label
+                )
                 if label in ("unsloth_ud_iq2_xxs", "ora_2.6bpw", "ora_2.4bpw"):
                     ref_eval_cache[label] = eval_results[label]
-                    ref_eval_cache_path.write_text(json.dumps(ref_eval_cache, indent=2) + "\n", encoding="utf-8")
+                    ref_eval_cache_path.write_text(
+                        json.dumps(ref_eval_cache, indent=2) + "\n", encoding="utf-8"
+                    )
             del eval_model
             gc.collect()
             torch.cuda.empty_cache()
@@ -1281,8 +1392,12 @@ def main() -> None:
                 commit_message="feat(v200): upload calibrated Phase 2.5 LA-Quant base GGUFs & Gate 2 OOD/Vision KLD",
             )
 
-        u_tw = eval_results["unsloth_ud_iq2_xxs"]["summary"]["ood_perfectblend"]["token_weighted_kld"]
-        la_tw = eval_results["la_quant_2.6bpw_base"]["summary"]["ood_perfectblend"]["token_weighted_kld"]
+        u_tw = eval_results["unsloth_ud_iq2_xxs"]["summary"]["ood_perfectblend"][
+            "token_weighted_kld"
+        ]
+        la_tw = eval_results["la_quant_2.6bpw_base"]["summary"]["ood_perfectblend"][
+            "token_weighted_kld"
+        ]
         assert la_tw <= 0.15, (
             f"Gate 2 pre-tuning sanity failed: LA-Quant-2.6bpw-base OOD tw KLD {la_tw:.5f} > 0.15"
         )
@@ -1305,7 +1420,9 @@ def main() -> None:
             pass
     if train_cache_path.exists():
         train_cache = torch.load(train_cache_path, map_location="cpu", weights_only=False)
-        log(f"Loaded cached train teacher logprobs ({len(train_cache)} items) from {train_cache_path}")
+        log(
+            f"Loaded cached train teacher logprobs ({len(train_cache)} items) from {train_cache_path}"
+        )
     else:
         vram_gb = torch.cuda.get_device_properties(0).total_memory / 1e9
         if vram_gb >= 60.0:
@@ -1320,15 +1437,27 @@ def main() -> None:
                         non_exp[k] = v.detach().to("cpu", dtype=v.dtype).clone()
                 if len(non_exp) >= 1000:
                     torch.save(non_exp, skeleton_cache)
-                    log(f"Cached {len(non_exp)} non-expert tensors from teacher -> {skeleton_cache}")
+                    log(
+                        f"Cached {len(non_exp)} non-expert tensors from teacher -> {skeleton_cache}"
+                    )
                 del non_exp
         else:
             # On 24-48 GB GPUs (L4), use 100% GPU-resident NVFP4 + Q8_0-Coda teacher (~25x faster than CPU offload!)
             base_auto_gguf = WORK_ROOT / "inkling2_base_auto.gguf"
             if not base_auto_gguf.exists() or base_auto_gguf.stat().st_size < 10_000_000_000:
-                log("Converting upstream Inkling-2-Mini -> base auto GGUF for lossless GPU-resident L4 teacher...")
+                log(
+                    "Converting upstream Inkling-2-Mini -> base auto GGUF for lossless GPU-resident L4 teacher..."
+                )
                 subprocess.run(
-                    ["python3", str(convert_py), str(UPSTREAM_DIR), "--outfile", str(base_auto_gguf), "--outtype", "auto"],
+                    [
+                        "python3",
+                        str(convert_py),
+                        str(UPSTREAM_DIR),
+                        "--outfile",
+                        str(base_auto_gguf),
+                        "--outtype",
+                        "auto",
+                    ],
                     check=True,
                 )
             teacher = _load_gpu_resident_l4_teacher(base_auto_gguf, eval_cache)
@@ -1376,7 +1505,11 @@ def main() -> None:
     # 6. Phase 3 Scale Tuning: LA-Quant-2.4bpw (reuses cached train_cache in 0s!)
     rep_24 = None
     elapsed_min = (time.monotonic() - t_all) / 60.0
-    if not args.skip_24 and elapsed_min > 70.0 and torch.cuda.get_device_properties(0).total_memory < 60e9:
+    if (
+        not args.skip_24
+        and elapsed_min > 70.0
+        and torch.cuda.get_device_properties(0).total_memory < 60e9
+    ):
         log(
             f"[Budget Guard] Skipping LA-Quant-2.4bpw Phase 3 ({elapsed_min:.1f} min elapsed on L4; "
             f"preserving >= 37.87 Colab unit reserve floor)."

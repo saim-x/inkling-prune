@@ -114,7 +114,9 @@ def dequantize_gguf_tensor_to_torch(
     if info.type_id in (0, 1, 30):
         return _read_f32_gguf_tensor(idx, tensor_name).to(device=device, dtype=dtype)
     if info.type_id not in SUPPORTED_QUANT_TYPES:
-        raise ValueError(f"Unsupported GGML type {info.type_name} ({info.type_id}) for {tensor_name}")
+        raise ValueError(
+            f"Unsupported GGML type {info.type_name} ({info.type_id}) for {tensor_name}"
+        )
 
     blocks, _ = read_tensor_blocks(idx, tensor_name)
     raw_t = torch.from_numpy(blocks).to(device=device)
@@ -151,10 +153,16 @@ def _materialize_param(module: nn.Module, attr_name: str) -> torch.Tensor:
     if t.device.type != "meta":
         return t
     hook = getattr(module, "_hf_hook", None)
-    if hook is not None and getattr(hook, "weights_map", None) is not None and attr_name in hook.weights_map:
+    if (
+        hook is not None
+        and getattr(hook, "weights_map", None) is not None
+        and attr_name in hook.weights_map
+    ):
         mapped: torch.Tensor = hook.weights_map[attr_name]
         return mapped
-    raise RuntimeError(f"Parameter {attr_name!r} on {type(module).__name__} is on meta device with no weights_map")
+    raise RuntimeError(
+        f"Parameter {attr_name!r} on {type(module).__name__} is on meta device with no weights_map"
+    )
 
 
 @torch.no_grad()
@@ -373,7 +381,12 @@ class QuantizedInkling2Experts(nn.Module):
             if hidden_states.is_cuda
             else 0
         )
-        use_chunk_ckpt = bool(self.training and torch.is_grad_enabled() and hidden_states.is_cuda and vram_bytes < 50_000_000_000)
+        use_chunk_ckpt = bool(
+            self.training
+            and torch.is_grad_enabled()
+            and hidden_states.is_cuda
+            and vram_bytes < 50_000_000_000
+        )
         chunk_size = 8 if (use_chunk_ckpt and vram_bytes < 30_000_000_000) else 32
         compute_dtype = hidden_states.dtype
         hit_list = hit_ids.tolist()
@@ -526,14 +539,10 @@ def attach_gguf_scales_to_hf_inkling2(
             gu_scale_name = f"blk.{l_idx}.ffn_gate_up_exps.scale"
             dn_scale_name = f"blk.{l_idx}.ffn_down_exps.scale"
             gu_nv = (
-                _read_f32_gguf_tensor(idx, gu_scale_name)
-                if gu_scale_name in idx.tensors
-                else None
+                _read_f32_gguf_tensor(idx, gu_scale_name) if gu_scale_name in idx.tensors else None
             )
             dn_nv = (
-                _read_f32_gguf_tensor(idx, dn_scale_name)
-                if dn_scale_name in idx.tensors
-                else None
+                _read_f32_gguf_tensor(idx, dn_scale_name) if dn_scale_name in idx.tensors else None
             )
 
             mlp_mod.experts = QuantizedInkling2Experts(

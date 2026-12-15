@@ -177,9 +177,15 @@ def main() -> None:
 
     specs: dict[str, tuple[Path, bool]] = {
         "la_quant_2.6bpw": (LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.6bpw.gguf", True),
-        "la_quant_2.4bpw": (LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.4bpw.gguf", args.coding_on_24),
+        "la_quant_2.4bpw": (
+            LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.4bpw.gguf",
+            args.coding_on_24,
+        ),
         "la_quant_2.6bpw_base": (LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.6bpw-base.gguf", True),
-        "la_quant_2.4bpw_base": (LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf", args.coding_on_24),
+        "la_quant_2.4bpw_base": (
+            LA_MODEL_DIR / "Inkling-2-Mini-LA-Quant-2.4bpw-base.gguf",
+            args.coding_on_24,
+        ),
     }
 
     for tag in args.models:

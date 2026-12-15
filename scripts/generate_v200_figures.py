@@ -53,7 +53,10 @@ def plot_layer_allocation_map(
     layers = list(range(24))
     models_data: list[tuple[str, list[float], list[str], list[float], list[str]]] = []
 
-    for label, mk in (("Unsloth UD-IQ2_XXS (8.49 GB)", "unsloth_ud_iq2_xxs"), ("Ora 2.6bpw (8.45 GB)", "ora_2.6bpw")):
+    for label, mk in (
+        ("Unsloth UD-IQ2_XXS (8.49 GB)", "unsloth_ud_iq2_xxs"),
+        ("Ora 2.6bpw (8.45 GB)", "ora_2.6bpw"),
+    ):
         gu_bpw, gu_lbl, dn_bpw, dn_lbl = [], [], [], []
         for l_idx in layers:
             t = forensics["models"][mk]["per_layer"][str(l_idx)]["tensors"]
@@ -75,18 +78,40 @@ def plot_layer_allocation_map(
         dn_lbl_la.append(dt)
         gu_bpw_la.append(TYPE_TO_BPW.get(gt, 2.0))
         dn_bpw_la.append(TYPE_TO_BPW.get(dt, 2.25))
-    models_data.append((f"LA-Quant 2.6bpw ({sz26:.2f} GB)", gu_bpw_la, gu_lbl_la, dn_bpw_la, dn_lbl_la))
+    models_data.append(
+        (f"LA-Quant 2.6bpw ({sz26:.2f} GB)", gu_bpw_la, gu_lbl_la, dn_bpw_la, dn_lbl_la)
+    )
 
     fig, axes = plt.subplots(2, 1, figsize=(13.6, 6.8), dpi=180, sharex=True)
     x = np.arange(24)
     colors = ["#64748b", "#d97706", "#059669"]
     markers = ["s", "^", "o"]
 
-    for ax_idx, (title, slot_idx) in enumerate((("ffn_gate_up_exps (16.3B params)", 1), ("ffn_down_exps (8.2B params)", 3))):
+    for ax_idx, (title, slot_idx) in enumerate(
+        (("ffn_gate_up_exps (16.3B params)", 1), ("ffn_down_exps (8.2B params)", 3))
+    ):
         ax = axes[ax_idx]
-        ax.axvspan(-0.5, 5.5, color="#eff6ff", alpha=0.85, label="Prelude (blk.0-5)" if ax_idx == 0 else None)
-        ax.axvspan(5.5, 17.5, color="#fef3c7", alpha=0.55, label="3x Loop Core (blk.6-17)" if ax_idx == 0 else None)
-        ax.axvspan(17.5, 23.5, color="#f0fdf4", alpha=0.85, label="Coda (blk.18-23)" if ax_idx == 0 else None)
+        ax.axvspan(
+            -0.5,
+            5.5,
+            color="#eff6ff",
+            alpha=0.85,
+            label="Prelude (blk.0-5)" if ax_idx == 0 else None,
+        )
+        ax.axvspan(
+            5.5,
+            17.5,
+            color="#fef3c7",
+            alpha=0.55,
+            label="3x Loop Core (blk.6-17)" if ax_idx == 0 else None,
+        )
+        ax.axvspan(
+            17.5,
+            23.5,
+            color="#f0fdf4",
+            alpha=0.85,
+            label="Coda (blk.18-23)" if ax_idx == 0 else None,
+        )
         for m_i, entry in enumerate(models_data):
             ax.plot(
                 x,
@@ -104,7 +129,9 @@ def plot_layer_allocation_map(
     axes[1].set_xticks(x)
     axes[1].set_xticklabels([f"L{i}" for i in layers], fontsize=9)
     axes[1].set_xlabel("Physical Layer Index (Inkling-2-Mini 24-Layer Looped MoE)")
-    axes[0].legend(loc="upper center", bbox_to_anchor=(0.5, 1.32), ncol=3, frameon=True, fontsize=8.8)
+    axes[0].legend(
+        loc="upper center", bbox_to_anchor=(0.5, 1.32), ncol=3, frameon=True, fontsize=8.8
+    )
 
     fig.tight_layout()
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -122,7 +149,11 @@ def plot_paired_ood_kld(
     """Plot paired per-reply OOD KLD scatter (LA-Quant-2.6 vs Unsloth & Ora) + Loop-Jacobian or Phase 3 trajectory."""
     p25 = json.loads(p25_report_json.read_text(encoding="utf-8"))
     has_p3 = bool(p3_report_json is not None and p3_report_json.exists())
-    p3 = json.loads(p3_report_json.read_text(encoding="utf-8")) if (has_p3 and p3_report_json is not None) else None
+    p3 = (
+        json.loads(p3_report_json.read_text(encoding="utf-8"))
+        if (has_p3 and p3_report_json is not None)
+        else None
+    )
 
     if p3 is not None:
         la_items = p3["disk_verified_per_item"]
@@ -133,7 +164,9 @@ def plot_paired_ood_kld(
     u_items = p25["per_model_results"]["unsloth_ud_iq2_xxs"]["per_item"]
     o_items = p25["per_model_results"]["ora_2.6bpw"]["per_item"]
 
-    ood_ids = sorted(k for k, v in la_items.items() if v["domain"] == "ood_perfectblend" and v["n_tokens"] >= 8)
+    ood_ids = sorted(
+        k for k, v in la_items.items() if v["domain"] == "ood_perfectblend" and v["n_tokens"] >= 8
+    )
     la_v = np.array([la_items[k]["kld"] for k in ood_ids])
     u_v = np.array([u_items[k]["kld"] for k in ood_ids])
     o_v = np.array([o_items[k]["kld"] for k in ood_ids])
@@ -145,14 +178,18 @@ def plot_paired_ood_kld(
         (axes[1], o_v, "Ora 2.6bpw", "#d97706"),
     ):
         hi = float(max(np.percentile(ref_v, 98), np.percentile(la_v, 98))) * 1.15
-        ax.plot([0, hi], [0, hi], linestyle="--", color="#94a3b8", linewidth=1.2, label="Parity (y = x)")
+        ax.plot(
+            [0, hi], [0, hi], linestyle="--", color="#94a3b8", linewidth=1.2, label="Parity (y = x)"
+        )
         ax.scatter(ref_v, la_v, alpha=0.78, s=34, color=col, edgecolors="white", linewidth=0.5)
         wins = int(np.sum(la_v < ref_v))
         ax.set_xlim(0, hi)
         ax.set_ylim(0, hi)
         ax.set_xlabel(f"{ref_name} Per-Reply KLD (↓)")
         ax.set_ylabel(f"{la_label} KLD (↓)")
-        ax.set_title(f"OOD-64 vs {ref_name} ({wins}/{len(ood_ids)} closer)", fontsize=10, fontweight="bold")
+        ax.set_title(
+            f"OOD-64 vs {ref_name} ({wins}/{len(ood_ids)} closer)", fontsize=10, fontweight="bold"
+        )
         ax.grid(alpha=0.28)
         ax.legend(loc="upper left", fontsize=8.5)
 
@@ -160,11 +197,20 @@ def plot_paired_ood_kld(
         hist = p3.get("eval_history", [])
         steps = [h["step"] for h in hist]
         ood_tw = [h.get("ood_tw_kld", h.get("ood_kld", 0.0)) for h in hist]
-        axes[2].plot(steps, ood_tw, marker="o", linewidth=2.2, color="#059669", label="2.6bpw Val-20 OOD KLD")
+        axes[2].plot(
+            steps, ood_tw, marker="o", linewidth=2.2, color="#059669", label="2.6bpw Val-20 OOD KLD"
+        )
         best_step = p3.get("best_step")
         if best_step in steps:
             b_idx = steps.index(best_step)
-            axes[2].scatter([best_step], [ood_tw[b_idx]], s=90, color="#047857", zorder=6, label=f"Best ckpt (step {best_step})")
+            axes[2].scatter(
+                [best_step],
+                [ood_tw[b_idx]],
+                s=90,
+                color="#047857",
+                zorder=6,
+                label=f"Best ckpt (step {best_step})",
+            )
         init_ev = p3.get("initial_eval", {})
         disk_ev = p3.get("disk_verified_eval", {})
         if init_ev and disk_ev:
@@ -185,7 +231,9 @@ def plot_paired_ood_kld(
             )
         axes[2].set_xlabel("Phase 3 Distillation Step")
         axes[2].set_ylabel("Val-20 OOD Token-Weighted KLD (↓)")
-        axes[2].set_title("Phase 3 Block-Scale Distillation (Val-20)", fontsize=10, fontweight="bold")
+        axes[2].set_title(
+            "Phase 3 Block-Scale Distillation (Val-20)", fontsize=10, fontweight="bold"
+        )
         axes[2].grid(alpha=0.28)
         axes[2].legend(loc="upper right", fontsize=8.2)
     elif alloc_json is not None and alloc_json.exists():
@@ -194,11 +242,16 @@ def plot_paired_ood_kld(
         g2 = jp.get("grad2_sum", {})
         de = jp.get("dn_energy", {})
         xs = np.arange(24)
-        vals = [float(g2.get(str(i), g2.get(i, 0.0))) * float(de.get(str(i), de.get(i, 0.0))) * 1e4 for i in range(24)]
+        vals = [
+            float(g2.get(str(i), g2.get(i, 0.0))) * float(de.get(str(i), de.get(i, 0.0))) * 1e4
+            for i in range(24)
+        ]
         bar_cols = ["#93c5fd" if i < 6 else ("#f59e0b" if i < 18 else "#10b981") for i in range(24)]
         axes[2].bar(xs, vals, color=bar_cols, edgecolor="white", linewidth=0.5)
         axes[2].set_xticks([0, 5, 6, 11, 16, 17, 18, 22, 23])
-        axes[2].set_xticklabels(["L0", "L5", "L6", "L11", "L16", "L17", "L18", "L22", "L23"], fontsize=8.5)
+        axes[2].set_xticklabels(
+            ["L0", "L5", "L6", "L11", "L16", "L17", "L18", "L22", "L23"], fontsize=8.5
+        )
         axes[2].set_xlabel("Physical Layer (Prelude / 3x Loop / Coda)")
         axes[2].set_ylabel("Autograd Loop-Jacobian Sensitivity (x1e-4)")
         axes[2].set_title("Exact Autograd Loop-Jacobian J_L · E_L", fontsize=10, fontweight="bold")
@@ -338,7 +391,13 @@ def plot_unified_pareto(
                 va="center",
                 fontsize=7.9,
                 fontweight="bold" if is_star else "normal",
-                arrowprops={"arrowstyle": "-", "color": "#94a3b8", "lw": 0.7, "shrinkA": 2, "shrinkB": 5},
+                arrowprops={
+                    "arrowstyle": "-",
+                    "color": "#94a3b8",
+                    "lw": 0.7,
+                    "shrinkA": 2,
+                    "shrinkB": 5,
+                },
             )
         ax.set_xlim(7.68, 8.58)
         ax.set_ylim(*ylim)
@@ -365,10 +424,17 @@ def main() -> None:
     v110 = RESULTS_DIR / "v110" / "coder_head_to_head.json"
 
     if forensics.exists() and alloc.exists():
-        out1 = plot_layer_allocation_map(forensics, alloc, FIGURES_DIR / "v200_layer_allocation_map.png")
+        out1 = plot_layer_allocation_map(
+            forensics, alloc, FIGURES_DIR / "v200_layer_allocation_map.png"
+        )
         print(f"Generated {out1}")
     if p25.exists():
-        out2 = plot_paired_ood_kld(p25, p3 if p3.exists() else None, alloc if alloc.exists() else None, FIGURES_DIR / "v200_paired_ood_kld.png")
+        out2 = plot_paired_ood_kld(
+            p25,
+            p3 if p3.exists() else None,
+            alloc if alloc.exists() else None,
+            FIGURES_DIR / "v200_paired_ood_kld.png",
+        )
         print(f"Generated {out2}")
     if v110.exists() and ora.exists() and la.exists():
         out3 = plot_unified_pareto(v110, ora, la, FIGURES_DIR / "v200_unified_pareto.png")

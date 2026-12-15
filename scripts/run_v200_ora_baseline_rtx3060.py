@@ -150,7 +150,9 @@ def _run_server_dspark_and_vision(
                     for w in res["workloads"].values()
                     if w.get("acceptance_rate") is not None
                 ]
-                acc_str = f" | accept={sum(acc_vals) / len(acc_vals) * 100:.1f}%" if acc_vals else ""
+                acc_str = (
+                    f" | accept={sum(acc_vals) / len(acc_vals) * 100:.1f}%" if acc_vals else ""
+                )
                 log(
                     f"  [{tag}/{lbl}] mean_tok_s={avg_tps:.2f}{acc_str} | "
                     f"peak_vram={tel.peak_gpu_vram_mib:.0f} MiB | "
