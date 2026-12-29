@@ -1,9 +1,12 @@
-# Loop-Aware REAP (LA-REAP): Making Inkling 2 Mini 100% VRAM-Native on 12 GB GPUs
+# Loop-Aware Compression (`LA-REAP` & `LA-Quant`): Making Inkling 2 Mini 100% VRAM-Native on 12 GB GPUs
 
-**Author:** Muhammad Saim (`x_aci@hotmail.com`)
+**Author:** Muhammad Saim (`@saimcodes`, National University of Computer and Emerging Sciences · `k230708@nu.edu.pk` · ORCID [`0009-0002-0077-6012`](https://orcid.org/0009-0002-0077-6012))
+**Canonical Paper (`arXiv:2612.43567`):** [`https://arxiv.org/abs/2612.43567`](https://arxiv.org/abs/2612.43567) ([PDF](https://arxiv.org/pdf/2612.43567) · DOI [`10.48550/arXiv.2612.43567`](https://doi.org/10.48550/arXiv.2612.43567) · Earlier Zenodo Preprint [`10.5281/zenodo.25058774`](https://doi.org/10.5281/zenodo.25058774))
 **Code Repository:** `https://github.com/saim-x/inkling-prune`
-**Model Releases:** [`saimcodes/Inkling-2-Mini-LA-REAP-64E`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E) · [`saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF) · [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder) · [`saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF)
+**Model Releases (HF Collection):** [`Inkling-2-Mini Loop-Aware Compression`](https://huggingface.co/collections/saimcodes/inkling-2-mini-loop-aware-compression-la-quant-and-la-reap-6b216e0be882b9463fb23586) — [`LA-Quant-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF) · [`LA-REAP-64E`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E) · [`LA-REAP-64E-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF) · [`LA-REAP-64E-Coder`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder) · [`LA-REAP-64E-Coder-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF)
 **Upstream Base:** `thinkingmachines/Inkling-2-Mini` (`c9d028302cd0f035fdf8e7e91f089a4ce94d2195`)
+
+> **Important Provenance & Correction Note (see [`arXiv:2612.43567`](https://arxiv.org/abs/2612.43567) §3.4):** This document preserves the historical `v1.0–v2.0` lab notes. Prior to arXiv publication, an audit of the released calibration arrays found nonfinite expert saliency entries across layers `L6–L23` in two `v1.1.0` runs (the 180-sequence sparsity sweep and the 600-sequence `LA-REAP-64E-Coder` run, where tie-breaking retained experts `0–63` in `L16–L23`). Accordingly, **`arXiv:2612.43567` is the authoritative reference** and excludes the 25%-sparsity MMLU-Pro cliff claim (`36.5% → 15.0%`) and the `64E-Coder` domain-calibration comparison, reports the `10.4%` KL reduction vs. pooled contribution mass (`0.5793 → 0.5193`, driven by 6 synthetic UI prompts while WikiText-2 rises `0.3918 → 0.3954`), clarifies the 200-item business-only MMLU-Pro prefix and MBPP/Tool/GSM8K protocols, and corrects the released `LA-Quant` GGUF embedding/output tensor format to `IQ4_XS`.
 
 ---
 
