@@ -1,6 +1,6 @@
 {
   "title": "Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation",
-  "description": "Open-source methodology, reproducible code, raw telemetry logs, and preprint paper for Loop-Aware Expert Pruning (LA-REAP) and Loop-Aware Mixed-Precision Quantization with L2-Anchored Differentiable GGUF Block-Scale Distillation (LA-Quant) on Looped Mixture-of-Experts (Inkling-2-Mini, 26.4B, 3x looped core). Uncovers 16.4% Pass-0 vs. Pass-2 Top-32 Jaccard expert overlap at Loop Core exit L17, an 80x activation-energy profile across physical layers, and mainline llama-quantize b12818's Q2_0 unsigned-ternary collapse; delivers 98.0% 4-suite capability retention vs. the 27.82 GB Q8_0 ceiling at 7.74 GB with 61.8 tok/s mean (72.6 tok/s code-editing) DSpark speculative decoding (10.91 GiB VRAM) and 5/5 Playwright GUI grounding strictly inside 12 GB consumer VRAM (RTX 3060) and 16 GB host RAM.",
+  "description": "Open-source methodology, reproducible code, raw telemetry logs, and arXiv preprint (arXiv:2612.43567 [cs.LG, cs.CL]) for Loop-Aware Expert Pruning (LA-REAP) and Loop-Aware Mixed-Precision Quantization with L2-Anchored Differentiable GGUF Block-Scale Distillation (LA-Quant) on Looped Mixture-of-Experts (Inkling-2-Mini, 26.4B, 3x looped core). At Loop Core exit L17, Pass 0 and Pass 2 share 9 of their 32 highest-ranked experts (16.4% Jaccard overlap). LA-Quant-2.4bpw (7.74 GB) passes 140/164 HumanEval problems (vs. 146/164 for Q8_0), achieves 61.8 tok/s mean DSpark speculative decoding (10.91 GiB VRAM) and 5/5 Playwright GUI grounding strictly inside 12 GB consumer VRAM (RTX 3060) and 16 GB host RAM.",
   "upload_type": "software",
   "license": "Apache-2.0",
   "access_right": "open",
@@ -25,9 +25,20 @@
     "Speculative Decoding",
     "Consumer GPU Inference",
     "Inkling-2-Mini",
+    "arXiv:2612.43567",
     "saimcodes"
   ],
   "related_identifiers": [
+    {
+      "identifier": "arXiv:2612.43567",
+      "relation": "isDocumentedBy",
+      "scheme": "arxiv"
+    },
+    {
+      "identifier": "10.48550/arXiv.2612.43567",
+      "relation": "isDocumentedBy",
+      "scheme": "doi"
+    },
     {
       "identifier": "10.5281/zenodo.25058774",
       "relation": "isDocumentedBy",
@@ -39,7 +50,22 @@
       "scheme": "url"
     },
     {
+      "identifier": "https://huggingface.co/collections/saimcodes/inkling-2-mini-loop-aware-compression-la-quant-and-la-reap-6b216e0be882b9463fb23586",
+      "relation": "isSupplementedBy",
+      "scheme": "url"
+    },
+    {
       "identifier": "https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF",
       "relation": "isDocumentedBy",
       "scheme": "url"
     },
