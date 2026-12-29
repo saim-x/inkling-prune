@@ -8,10 +8,10 @@ This guide takes the verified artifacts in `paper/` from local build to globally
 
 | Artifact | Path | Verification |
 |---|---|---|
-| **Preprint PDF (18 pages, embedded metadata)** | `paper/saim2026_loop_aware_moe_compression.pdf` | `pdflatex + bibtex`: `0` errors, `0` warnings, `0` overfull boxes, all 18 pages visually audited |
-| **arXiv AutoTeX Bundle (244.1 KB)** | `paper/arxiv_submission.tar.gz` | Contains `main.tex`, `main.bbl`, `references.bib`, `figures/*.pdf`; clean `pdflatex` smoke-test passed |
-| **Zenodo Software Metadata** | `.zenodo.json` | Validated JSON with ORCID `0009-0002-0077-6012` & all GitHub/HF links |
-| **Citation Metadata** | `CITATION.cff` | Upgraded to `v2.0.0` with ORCID & `preferred-citation` paper block |
+| **Preprint PDF (16 pages, arXiv:2612.43567)** | `paper/saim2026_loop_aware_moe_compression.pdf` | Published on arXiv (`cs.LG`, `cs.CL`, CC BY 4.0): [`https://arxiv.org/abs/2612.43567`](https://arxiv.org/abs/2612.43567) · DOI [`10.48550/arXiv.2612.43567`](https://doi.org/10.48550/arXiv.2612.43567) |
+| **arXiv AutoTeX Bundle (16 pp., 5 figs, 7 tables)** | `paper/arxiv_submission.tar.gz` | Contains `main.tex`, `main.bbl`, `references.bib`, `figures/*.pdf`; accepted as `arXiv:2612.43567v1` |
+| **Zenodo Software Metadata** | `.zenodo.json` | Validated JSON with ORCID `0009-0002-0077-6012`, `arXiv:2612.43567`, Zenodo `25058774`, HF Collection & all 5 model repos |
+| **Citation Metadata** | `CITATION.cff` | Upgraded to `v2.0.2` with ORCID & `preferred-citation` citing `arXiv:2612.43567` (`10.48550/arXiv.2612.43567`) |
 
 ---
 
@@ -59,10 +59,11 @@ Immediately after publishing Zenodo DOI `10.5281/zenodo.25058774`:
 
 ## Step 3 — arXiv Endorsement, Submission & Hugging Face Papers
 
-### 3.1 arXiv Categories & Bundle
+### 3.1 arXiv Categories & Bundle *(Live: `arXiv:2612.43567`)*
+- **arXiv URL:** `https://arxiv.org/abs/2612.43567` · **PDF:** `https://arxiv.org/pdf/2612.43567` · **DOI:** `10.48550/arXiv.2612.43567`
 - **Primary Category:** `cs.LG` (Machine Learning)
-- **Cross-List Categories:** `cs.CL` (Computation and Language), `cs.DC` (Distributed, Parallel, and Cluster Computing)
-- **Upload File:** `paper/arxiv_submission.tar.gz` *(already verified to compile cleanly with `pdflatex` + prebuilt `main.bbl`)*
+- **Cross-List Category:** `cs.CL` (Computation and Language)
+- **Uploaded Bundle:** `paper/arxiv_submission.tar.gz` *(16 pages, 5 figures, 7 tables, 3 algorithms, 34 references)*
 
 ### 3.2 High-Signal Endorsement Email Template
 *(Send to 1–2 researchers whose work you directly extend—e.g., an author of REAP `arXiv:2510.13999` or an ML systems researcher in `cs.LG`—after your Zenodo DOI PDF is live so they can verify the quality in 15 seconds.)*
@@ -87,10 +88,10 @@ Immediately after publishing Zenodo DOI `10.5281/zenodo.25058774`:
 
 *(Tip: Register/verify your arXiv account and send the endorsement email from **`k230708@nu.edu.pk`**—academic `.edu.pk` addresses receive faster institutional trust from both endorsers and arXiv moderators.)*
 
-### 3.3 Linking on Hugging Face Papers (Instant Once arXiv ID Is Live)
-1. Visit `https://huggingface.co/papers/submit` and submit your arXiv ID (`XXXX.XXXXX`).
-2. Add `arxiv: XXXX.XXXXX` under `tags:` in the YAML frontmatter of all 5 Hugging Face model cards (`saimcodes/Inkling-2-Mini-LA-Quant-GGUF`, etc.) — Hugging Face automatically creates two-way **Paper ↔ Model** links and attributes the paper to `@saimcodes`.
-3. Update the Zenodo record (`New version`) to add `isIdenticalTo: arXiv:XXXX.XXXXX` in Related Works so OpenAlex / Semantic Scholar merge the Zenodo & arXiv citations into a single citation count.
+### 3.3 Linking on Hugging Face Papers (`arXiv:2612.43567`)
+1. Visit `https://huggingface.co/papers/submit` and submit **`2612.43567`**, claim authorship as `@saimcodes`, and link `https://github.com/saim-x/inkling-prune`.
+2. All 5 Hugging Face model cards carry `arxiv:2612.43567` under `tags:` in their YAML frontmatter — Hugging Face automatically creates two-way **Paper ↔ Model** links and attributes the paper to `@saimcodes`.
+3. Update Zenodo record `25058774` (New Version `v2.0.0` with the 16-page arXiv PDF) to add `isIdenticalTo: arXiv:2612.43567` in Related Works so OpenAlex / Semantic Scholar merge the Zenodo & arXiv citations into a single citation count.
 
 ---
 
