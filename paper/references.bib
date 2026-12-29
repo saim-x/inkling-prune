@@ -14,21 +14,21 @@
   author       = {{Thinking Machines Lab}},
   year         = {2026},
   howpublished = {Hugging Face Model Release},
-  note         = {Commit \texttt{c9d028302cd0f035fdf8e7e91f089a4ce94d2195}},
+  note         = {Revision \texttt{c9d02830}},
   url          = {https://huggingface.co/thinkingmachines/Inkling-2-Mini}
 }
 
 @misc{gerganov2024llamacpp,
   title        = {\texttt{llama.cpp}: {LLM} Inference in {C/C++}},
   author       = {Gerganov, Georgi and {llama.cpp Contributors}},
-  year         = {2024},
-  howpublished = {GitHub Repository},
-  note         = {Pinned release \texttt{b12818}, commit \texttt{8e23278c7c36f4429fb237467d50e2935a91e655}},
+  year         = {2026},
+  howpublished = {GitHub repository},
+  note         = {Runtime \texttt{b12818} (\texttt{a38695013}), conversion scripts at \texttt{8e23278c7}},
   url          = {https://github.com/ggml-org/llama.cpp}
 }
 
 @misc{unsloth2026inkling2gguf,
-  title        = {{Unsloth Dynamic} {GGUF} Quantization and {Inkling-2-Mini-GGUF}},
+  title        = {{Inkling-2-Mini-GGUF}},
   author       = {{Unsloth AI}},
   year         = {2026},
   howpublished = {Documentation and Hugging Face Release},
@@ -36,10 +36,11 @@
 }
 
 @misc{ora2026inkling2,
-  title        = {{Ora Computing} Sub-3-Bit {KL}-Tuned {GGUF} Releases for {Inkling 2 Mini}},
+  title        = {{Inkling-2-Mini-Ora-GGUF}},
   author       = {{Ora Computing}},
   year         = {2026},
-  howpublished = {Hugging Face Model Release (\texttt{2.6bpw} and \texttt{2.4bpw})}
+  howpublished = {Hugging Face Model Release (\texttt{2.6bpw} and \texttt{2.4bpw})},
+  url          = {https://huggingface.co/oracomputing/Inkling-2-Mini-Ora-GGUF}
 }
 
 @misc{harris2026jjh,
@@ -90,7 +91,7 @@
 
 @article{bae2024relaxed,
   title   = {Relaxed Recursive Transformers: Effective Parameter Sharing with Layer-wise {LoRA}},
-  author  = {Bae, Sangmin and Kim, Yujin and Bayat, Reza and Kim, Sungnyun and Ha, Jiyoun and Schuster, Tal and Fisch, Adam and Harutyunyan, Hrayr and Ji, Ziwei and Courville, Aaron and Yun, Se-Young},
+  author  = {Bae, Sangmin and Fisch, Adam and Harutyunyan, Hrayr and Ji, Ziwei and Kim, Seungyeon and Schuster, Tal},
   journal = {arXiv preprint arXiv:2410.20672},
   year    = {2024}
 }
@@ -198,4 +199,48 @@
   author    = {Wang, Yubo and Ma, Xueguang and Zhang, Ge and Ni, Yuansheng and Chandra, Abhranil and Guo, Shiguang and Ren, Weiming and Arulraj, Aaran and He, Xuan and Jiang, Ziyan and Li, Tianle and Ku, Max and Wang, Kai and Zhuang, Alex and Fan, Rongqi and Yue, Xiang and Chen, Wenhu},
   booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
   year      = {2024}
+}
+
+@misc{inklingtraining,
+  title = {Introducing {Inkling 2 Mini}},
+  author = {{Thinking Machines Lab}},
+  year = {2026},
+  url = {https://thinkingmachines.ai/news/inkling-2-mini/}
+}
+
+@article{li2026feedback,
+  author={Li, Nux},
+  title={Quantizing Looped Transformers: Feedback Exposure and Calibration Blindness},
+  journal={arXiv preprint arXiv:2609.30820},
+  year={2026}, url={https://arxiv.org/abs/2609.30820}
+}
+@article{zhao2026loopquant,
+  author={Zhao, Zhixiong and Xu, Zukang and Hu, Xing and Liu, Lifeng and Sun, Guangyu and Yang, Dawei},
+  title={{LoopQuant}: Accurate and Efficient Post-Training Quantization for Looped Transformers},
+  journal={arXiv preprint arXiv:2610.16368},
+  year={2026}, url={https://arxiv.org/abs/2610.16368}
+}
+@article{kim2026maep,
+  author={Kim, Donggeun},
+  title={Modality-Aware Expert Pruning for {MoE}-Based Multimodal Large Language Models},
+  journal={arXiv preprint arXiv:2611.05927},
+  year={2026}, url={https://arxiv.org/abs/2611.05927}
+}
+@article{lee2026sparse,
+  author={Lee, Ryan and Biloki, Jacob and Hu, Edward J. and May, Jonathan},
+  title={Sparse Layers Are Critical to Scaling Looped Language Models},
+  journal={arXiv preprint arXiv:2605.09165},
+  year={2026}, url={https://arxiv.org/abs/2605.09165}
+}
+@misc{ggufscales2026,
+  author={{regalinvader-byte}},
+  title={Training {IQ} codebook scales by distillation: 22--47\% lower {KL} than imatrix quants at the same size},
+  howpublished={\texttt{llama.cpp} GitHub Discussion \#31320, October 28},
+  year={2026}, url={https://github.com/ggml-org/llama.cpp/discussions/31320}
+}
+@inproceedings{merity2017wikitext,
+  author={Merity, Stephen and Xiong, Caiming and Bradbury, James and Socher, Richard},
+  title={Pointer Sentinel Mixture Models},
+  booktitle={International Conference on Learning Representations (ICLR)},
+  year={2017}, url={https://arxiv.org/abs/1609.07843}
 }

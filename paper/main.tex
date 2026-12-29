@@ -1,6 +1,5 @@
 \documentclass[10pt,letterpaper]{article}
 
-% --- Typography & Page Geometry (arXiv-safe standard TeX Live packages) ---
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{mathpazo}
@@ -11,21 +10,17 @@
 \usepackage{setspace}
 \setstretch{1.05}
 
-% --- Math, Tables, Figures, Algorithms ---
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{booktabs}
-\usepackage{multirow}
 \usepackage{array}
 \usepackage{graphicx}
 \usepackage{xcolor}
-\usepackage{colortbl}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{enumitem}
 \usepackage{caption}
-\usepackage{subcaption}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
 \usepackage[numbers,sort&compress]{natbib}
@@ -33,7 +28,6 @@
 \usepackage{hyperref}
 \emergencystretch=2em
 
-% --- Palette (Cohesive Emerald / Slate Academic Preprint) ---
 \definecolor{AccentEmerald}{HTML}{047857}
 \definecolor{AccentTeal}{HTML}{0D9488}
 \definecolor{AccentSlate}{HTML}{1E293B}
@@ -45,19 +39,17 @@
 \definecolor{SoftRed}{HTML}{FEF2F2}
 \definecolor{RuleGray}{HTML}{CBD5E1}
 
-% --- Hyperref & Embedded PDF Metadata (Google Scholar / OpenAlex / ORCID / Zenodo) ---
 \hypersetup{
   colorlinks=true,
   linkcolor=AccentEmerald,
   citecolor=AccentEmerald,
   urlcolor=AccentEmerald,
   pdftitle={Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation},
-  pdfauthor={Muhammad Saim (@saimcodes), National University of Computer and Emerging Sciences, ORCID: 0009-0002-0077-6012},
-  pdfsubject={DOI: 10.5281/zenodo.25058774 | Looped Mixture-of-Experts Compression, Expert Pruning, Mixed-Precision GGUF Quantization, Differentiable Block-Scale Distillation, Consumer 12 GB VRAM Inference},
-  pdfkeywords={Mixture-of-Experts, Looped Transformers, Expert Pruning, REAP, LA-REAP, LA-Quant, GGUF, Quantization, Differentiable Block-Scale Distillation, Speculative Decoding, Inkling 2 Mini, Consumer GPU Inference, Muhammad Saim, saimcodes}
+  pdfauthor={Muhammad Saim},
+  pdfsubject={Looped Mixture-of-Experts Compression, Expert Pruning, Mixed-Precision GGUF Quantization, Differentiable Block-Scale Distillation, Consumer 12 GB VRAM Inference},
+  pdfkeywords={Mixture-of-Experts, Looped Transformers, Expert Pruning, REAP, LA-REAP, LA-Quant, GGUF, Quantization, Differentiable Block-Scale Distillation, Speculative Decoding, Inkling 2 Mini, Consumer GPU Inference}
 }
 
-% --- Section Heading Styling ---
 \titleformat{\section}
   {\large\sffamily\bfseries\color{AccentSlate}}
   {\thesection}{0.6em}{}[\vspace{-0.35em}\textcolor{RuleGray}{\rule{\linewidth}{0.6pt}}]
@@ -75,87 +67,64 @@
   skip=6pt
 }
 
-% --- Running Header & Footer ---
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\footnotesize\sffamily\color{AccentMuted}Loop-Aware Compression for Looped Mixture-of-Experts (\texttt{LA-REAP} \& \texttt{LA-Quant})}
-\fancyhead[R]{\footnotesize\sffamily\color{AccentMuted}Muhammad Saim (\texttt{@saimcodes})}
+\fancyhead[L]{\footnotesize\sffamily\color{AccentMuted}Loop-Aware Compression for Looped Mixture-of-Experts}
+\fancyhead[R]{\footnotesize\sffamily\color{AccentMuted}Muhammad Saim}
 \fancyfoot[C]{\footnotesize\sffamily\color{AccentMuted}\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{RuleGray}\leaders\hrule height \headrulewidth\hfill}}
 
-% --- Convenience Macros ---
 \newcommand{\lareap}{\textsc{LA-REAP}}
 \newcommand{\laquant}{\textsc{LA-Quant}}
 \newcommand{\reap}{\textsc{REAP}}
 \newcommand{\kl}{D_{\mathrm{KL}}}
 \newcommand{\R}{\mathbb{R}}
-\newcommand{\best}[1]{\textbf{#1}}
 
+\setlength{\textfloatsep}{13pt plus 3pt minus 3pt}
+\setlength{\floatsep}{12pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{.88}
+\renewcommand{\bottomfraction}{.78}
+\renewcommand{\textfraction}{.10}
+\renewcommand{\floatpagefraction}{.67}
+\raggedbottom
 \begin{document}
 \thispagestyle{empty}
 
-% --- Preprint Top Banner ---
 \noindent\textcolor{AccentEmerald}{\rule{\linewidth}{2.2pt}}
-\vspace{0.35em}
+\vspace{0.12em}
 
 \begin{center}
   {\LARGE\sffamily\bfseries\color{AccentSlate}
     Loop-Aware Compression for Looped Mixture-of-Experts:\\[0.18em]
     Pass-Stratified Expert Pruning and L\textsubscript{2}-Anchored Differentiable\\[0.18em]
     GGUF Block-Scale Distillation\par}
-  \vspace{0.75em}
+  \vspace{0.52em}
 
-  {\large\bfseries\color{AccentSlate} Muhammad Saim (\texttt{@saimcodes})}\\[0.22em]
+  {\large\bfseries\color{AccentSlate} Muhammad Saim}\\[0.22em]
   {\small\color{AccentSlate} National University of Computer and Emerging Sciences}\\[0.18em]
   {\small\color{AccentMuted}
-    ORCID: \href{https://orcid.org/0009-0002-0077-6012}{\texttt{0009-0002-0077-6012}} \quad$\cdot$\quad
-    DOI: \href{https://doi.org/10.5281/zenodo.25058774}{\texttt{10.5281/zenodo.25058774}} \quad$\cdot$\quad
-    Preprint (December 2026)\\[0.18em]
     \href{mailto:k230708@nu.edu.pk}{\texttt{k230708@nu.edu.pk}} \quad$\cdot$\quad
-    \href{mailto:x_aci@hotmail.com}{\texttt{x\_aci@hotmail.com}} \quad$\cdot$\quad
-    \href{https://x.com/saimcodes}{\texttt{https://x.com/saimcodes}}}
+    \href{https://orcid.org/0009-0002-0077-6012}{ORCID 0009-0002-0077-6012} \quad$\cdot$\quad
+    \href{https://doi.org/10.5281/zenodo.25058774}{Earlier version \texttt{10.5281/zenodo.25058774}}}\\[0.35em]
+  {\small\sffamily \textbf{Code \& artifacts}\quad
+    \href{https://github.com/saim-x/inkling-prune}{github.com/saim-x/inkling-prune}\quad$\cdot$\quad
+    \href{https://huggingface.co/saimcodes}{huggingface.co/saimcodes}}
 \end{center}
 
-\vspace{0.35em}
-\begin{center}
-\fcolorbox{RuleGray}{SoftSlate}{%
-\begin{minipage}{0.96\linewidth}
-\footnotesize\sffamily
-\textbf{Code \& Reproduction Suite (Apache-2.0):} \href{https://github.com/saim-x/inkling-prune}{\texttt{https://github.com/saim-x/inkling-prune}}\\
-\textbf{Released Weights (LA-Quant v2.0 GGUF):} \href{https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF}{\texttt{huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF}}\\
-\textbf{Released Weights (LA-REAP v1.x Safetensors \& GGUF):} \href{https://huggingface.co/saimcodes}{\texttt{huggingface.co/saimcodes}} (\texttt{LA-REAP-64E}, \texttt{LA-REAP-64E-Coder})\\
-\textbf{Upstream Base \& Runtime:} \texttt{thinkingmachines/Inkling-2-Mini} (\texttt{c9d02830}) \quad$\cdot$\quad \texttt{ggml-org/llama.cpp b12818} (\texttt{8e23278c7c})
-\end{minipage}}
-\end{center}
-\vspace{0.5em}
-
-% =========================================================================
-% ABSTRACT
-% =========================================================================
 \begin{abstract}
 \noindent
-Weight-tied \emph{Looped Mixture-of-Experts (MoE)} architectures achieve deep effective reasoning depth from compact physical parameter counts, yet remain bottlenecked by expert memory capacity on consumer GPUs: in Thinking Machines Lab's 26.4B \texttt{Inkling-2-Mini} (24 physical layers with a $3\times$ looped core spanning layers \texttt{L6--L17} for 48 logical layers; 128 routed experts, top-8 active), 92.6\% of weights reside in 3,072 routed experts. Standard 4-bit checkpoints (16.6--17.6\,GB) overflow 12\,GB VRAM, forcing CPU offloading that thrashes 16\,GB host-RAM desktops and turns speculative decoding (\textsc{DSpark}) into a net slowdown.
-
-Through pass-stratified profiling and tensor forensics, we uncover two structural properties unique to looped MoEs: (i)~strong \emph{cross-pass expert specialization} at loop boundaries---at Loop Core exit \texttt{L17}, Pass~0 and Pass~2 share only \textbf{16.4\%} Top-32 Jaccard overlap ($\cos=0.431$)---and (ii)~an \textbf{80\texttimes{}} monotonic climb in layer activation energy across the loop (\texttt{L6}: $22.7 \to$ \texttt{L17}: $1805.2$) paired with extreme Coda \texttt{ffn\_down} outlier ratios (\texttt{L18}: $78.4\times$). Guided by these findings, we develop and systematically compare two open-source, loop-aware compression methodologies:
-\begin{enumerate}[leftmargin=1.4em,itemsep=2pt,topsep=3pt]
-  \item \textbf{LA-REAP (Loop-Aware Expert Pruning):} Pass-stratified geometric-hybrid saliency with a Prelude vision-floor quota, lossless direct \texttt{NVFP4/MXFP8} slicing, and strictly 1-epoch anti-overfit router/cross-pass KL healing. At 50\% sparsity (64 experts), \lareap{} reduces held-out forward KLD by \textbf{51.1\%} over frequency pruning and \textbf{29.2\%} over standard pooled \reap{} (\textbf{76.3\%} lower Vision UI KLD). Mapping the full \texttt{128E$\to$96E$\to$80E$\to$64E} curve reveals an immediate 25\%-sparsity knowledge cliff on mid-training-pruned MoEs and establishes the exact \emph{prune-vs-quantize crossover} at 7.7--8.5\,GB.
-  \item \textbf{LA-Quant (Loop-Aware Quantization \& Differentiable GGUF Block-Scale Distillation):} Keeps all 128 experts intact via (a)~an imatrix-weighted \emph{signed 4-level optimal \textup{\texttt{Q2\_0}} solver} fixing mainline \texttt{llama-quantize b12818}'s unsigned-ternary collapse ($\cos: 0.685 \to 0.936$, $-9.2\%$ to $-20.9\%$ weighted MSE vs.\ peers), (b)~Empirical-Bayes 3D MoE imatrix regularization paired with exact autograd Loop-Jacobian Multiple-Choice Knapsack (MCKP) bit allocation, and (c)~a bit-exact differentiable GGML engine (17 formats, $0.000\times 10^0$ max parity vs.\ \texttt{ggml-base.dll}, $40.7\times$ Triton speedup) performing $L_2$-anchored forward-KL distillation over 208.8M--272.5M super-block scales with exact binary GGUF write-back.
-\end{enumerate}
-On a consumer \textbf{RTX~3060 12\,GB + 16\,GB RAM} workstation with zero runtime patches, \texttt{LA-Quant-2.4bpw} (7.74\,GB, $3.60\times$ smaller than the 27.82\,GB \texttt{Q8\_0} ceiling) retains \textbf{98.0\%} mean capability across HumanEval-164 (85.4\%), MBPP-100 (82.0\%), Tool-100 (100\%), and GSM8K-60 (93.3\%), leads 10-way MMLU-Pro (41.5\% vs.\ Ora 16.5--21.5\%), achieves \textbf{12/12} paired Vision UI KLD wins over Ora ($-42.8\%$) with \textbf{5/5} Playwright GUI grounding (2.62\,s/step SoM; 4.95\,s/step raw pixels), holds 64K context in 10.15\,GiB VRAM ($\le 2.67$\,GiB host RAM), and unlocks \textsc{DSpark} speculative decoding at \textbf{61.8\,tok/s} mean (\textbf{72.6\,tok/s} code editing at 81.9\% acceptance, 10.91\,GiB VRAM)---\textbf{+22.5\% faster} with \textbf{811\,MiB lower VRAM} than Unsloth \texttt{UD-IQ2\_XXS}.
+In a looped mixture-of-experts language model, one set of weights must serve several passes through the same layers. We study how this constraint affects expert pruning and low-bit quantization in Inkling-2-Mini, a 26.4-billion-parameter multimodal model. At the exit of its shared core, the first and third passes share nine of their 32 highest-ranked experts, compared with 29 at an interior layer. We evaluate two ways to reduce memory use. LA-REAP combines pass-specific rankings with a quota for visual inputs. At 64 of 128 experts per layer, the tuned model reduces mean forward KL divergence from 0.5793 to 0.5193 relative to pooled contribution mass on the validation set used for selection. The gain comes from six synthetic interface prompts. On WikiText-2, divergence increases slightly from 0.3918 to 0.3954. LA-Quant retains all experts, assigns precision using measured sensitivity, and distills quantization scales with a penalty for departing from their initial values. Its 7.74 GB checkpoint passes 140 of 164 HumanEval problems, compared with 146 for an eight-bit reference. On a 200-item HellaSwag subset it scores 50.5\%, compared with 66.5\% for the same reference. On an RTX 3060, speculative decoding raises the mean decode rate across four prompts from 49.6 to 61.8 tokens per second. These results show how the choice of evaluation domain affects the apparent benefit of compression.
 \end{abstract}
 
-% =========================================================================
-% SECTION 1: INTRODUCTION
-% =========================================================================
 \section{Introduction}
 \label{sec:intro}
 
-Sparse Mixture-of-Experts (MoE) language models decouple total parameter capacity from per-token FLOPs~\citep{shazeer2017outrageously,fedus2022switch}, while weight-tied \emph{Looped Transformers} decouple effective reasoning depth from physical layer count by iteratively executing a shared transformer core~\citep{dehghani2019universal,giannou2023looped,saunshi2025reasoning}. Combining both paradigms, Thinking Machines Lab's \texttt{Inkling-2-Mini}~\citep{thinkingmachines2026inkling2} packs 48 logical decoder layers, native vision grounding, a 1M-token context window, and a 3-layer multi-token speculative drafter (\textsc{DSpark}) into 26.40B physical parameters (3.4B active per token).
+A sparse mixture-of-experts (MoE) language model activates a small subset of its parameters for each token~\citep{shazeer2017outrageously,fedus2022switch}. A looped transformer applies the same parameters repeatedly at different depths~\citep{dehghani2019universal,giannou2023looped,saunshi2025reasoning}. Combining these designs creates a problem for compression. An expert that contributes little on the first pass can matter on the last, yet pruning it removes it from every pass. Quantizing a shared tensor likewise changes every visit to that layer.
 
-Despite its modest active footprint, \textbf{92.6\% of \texttt{Inkling-2-Mini}'s parameters (24.46B / 26.40B)} reside in 3,072 routed expert matrices ($24\text{ physical layers} \times 128\text{ experts}$). Consequently, standard 4-bit GGUFs (16.61--17.63\,GB) cannot fit inside the 12\,GB VRAM budget of ubiquitous consumer GPUs such as the NVIDIA RTX~3060 once desktop compositor overhead ($\sim 0.7$\,GiB), the vision projector (\texttt{mmproj-F16.gguf}, 0.64\,GB), the \textsc{DSpark} drafter (0.50\,GB), and KV cache are accounted for. Prior partial-offload recipes~\citep{harris2026jjh} spill half of the expert layers into host DRAM, creating a three-fold systems failure: (i)~12--14+\,GiB host RSS thrashes 16\,GB RAM workstations; (ii)~PCIe/DDR4 bandwidth caps decode near $\sim 22.5$\,tok/s; and (iii)~\emph{\textup{\textsc{DSpark}} speculative decoding regresses in net speed}, because verifying $k$ draft tokens simultaneously activates up to $k\times$ more CPU-offloaded experts per forward step.
+We study this problem in \texttt{Inkling-2-Mini}~\citep{thinkingmachines2026inkling2,inklingtraining}. Its 3,072 routed experts account for about 24.46 billion of its 26.4 billion parameters. At four bits each, the expert weights alone occupy 12.23\,GB of the 12.88\,GB available on a 12\,GiB GPU. Scales, other weights and inference state compete for the remaining memory~\citep{harris2026jjh}.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
 \centering
 \resizebox{\linewidth}{!}{%
 \begin{tikzpicture}[
@@ -171,586 +140,562 @@ Despite its modest active footprint, \textbf{92.6\% of \texttt{Inkling-2-Mini}'s
 ]
   % Top row: Architecture
   \node[stage, fill=SoftBlue, minimum width=2.45cm] (pre) {\textbf{Prelude (1\texttimes{})}\\\texttt{L0--L5}\\Vision Entry};
-  \node[loopbox, right=0.85cm of pre, minimum width=3.55cm] (core) {\textbf{Loop Core (3\texttimes{} Passes)}\\\texttt{L6--L17} ($p\in\{0,1,2\}$)\\Rank-64 Cross-Pass Gates};
+  \node[loopbox, right=0.85cm of pre, minimum width=3.55cm] (core) {\textbf{Loop Core (3\texttimes{} Passes)}\\\texttt{L6--L17} ($p\in\{0,1,2\}$)\\Rank-64 cross-pass queries};
   \node[stage, fill=SoftMint, right=0.85cm of core, minimum width=2.55cm] (coda) {\textbf{Coda (1\texttimes{})}\\\texttt{L18--L23}\\Logit Readout};
-  \node[stage, right=0.85cm of coda, minimum width=2.65cm] (aux) {\textbf{Untouched Modules}\\\texttt{mmproj-F16} (0.64\,GB)\\DSpark MTP (0.50\,GB)};
+  \node[stage, right=0.85cm of coda, minimum width=2.65cm] (aux) {\textbf{Fixed auxiliaries}\\\texttt{mmproj-F16} (0.64\,GB)\\DSpark MTP (0.50\,GB)};
 
   \draw[arr] (pre) -- (core);
   \draw[arr] (core) -- (coda);
-  \draw[arr] (coda) -- (aux);
 
   % Loop arrow over core
   \draw[arr, color=orange!75!black, line width=1.05pt]
     ($(core.north east)+(-0.45,0)$) .. controls +(0.1,0.68) and +(-0.1,0.68) ..
-    node[above, font=\sffamily\scriptsize\bfseries, color=orange!75!black] {3\texttimes{} Weight-Tied Recurrence $\Rightarrow$ 48 Logical Layers (L17 P0/P2 Overlap: 16.4\%, Energy: 80\texttimes{})}
+    node[above, font=\sffamily\scriptsize\bfseries, color=orange!75!black] {Three passes through shared weights}
     ($(core.north west)+(0.45,0)$);
 
   % Two compression tracks below
   \node[method1, below=1.05cm of pre, xshift=1.55cm, minimum width=5.6cm, minimum height=1.6cm] (m1) {%
-    \textbf{Track I: LA-REAP Expert Pruning (v1.x)}\\[2pt]
-    \scriptsize Pass-Stratified Hybrid Saliency + Prelude Vision Floor\\
-    \scriptsize Direct \texttt{NVFP4/MXFP8} Slicing ($128\to64$E, 14.2B) + 1-Ep Router KL\\
-    \scriptsize \emph{Best for: Native vLLM/SGLang \textup{\texttt{NVFP4}}, \textup{\texttt{64E-Coder}} Specialist}
+    \textbf{LA-REAP expert pruning}\\[2pt]
+    \scriptsize Pass-specific scores and a visual quota\\
+    \scriptsize Native slicing ($128\to64$ experts) and router distillation\\
+    \scriptsize One retained set per physical layer
   };
 
   \node[method2, right=0.8cm of m1, minimum width=6.7cm, minimum height=1.6cm] (m2) {%
-    \textbf{Track II: LA-Quant Sub-3-Bit Quant + Distillation (v2.0)}\\[2pt]
-    \scriptsize Signed 4-Level \texttt{Q2\_0} Fix + Empirical-Bayes 3D MoE Imatrix\\
-    \scriptsize Autograd Loop-Jacobian MCKP + L\textsubscript{2}-Anchored Block-Scale KL (272.5M scales)\\
-    \scriptsize \emph{Best for: Consumer 12\,GB GGUF (7.74--8.44\,GB, 128E Intact, 98.0\% Ret.)}
+    \textbf{LA-Quant mixed precision and distillation}\\[2pt]
+    \scriptsize Signed four-level encoding and regularized moments\\
+    \scriptsize Empirical KL allocation + anchored scale distillation\\
+    \scriptsize 128 experts per layer, 7.74--8.44\,GB GGUF files
   };
 
-  \draw[arr] ($(pre.south)+(0.2,0)$) |- ($(m1.north)+(-1.3,0.35)$) -- ($(m1.north)+(-1.3,0)$);
-  \draw[arr] ($(core.south)+(-0.7,0)$) -- ($(m1.north)+(1.1,0)$);
-  \draw[arr] ($(core.south)+(0.9,0)$) -- ($(m2.north)+(-1.6,0)$);
-  \draw[arr] ($(coda.south)+(0.0,0)$) -- ($(m2.north)+(0.9,0)$);
+  \draw[AccentSlate,line width=.8pt] (pre.south) -- ++(0,-.45) -| (coda.south);
+  \draw[AccentSlate,line width=.8pt] (core.south) -- ++(0,-.45);
+  \draw[arr] (m1.north |- pre.south) ++(0,-.45) -- (m1.north);
+  \draw[arr] ($(coda.south)+(0,-.45)$) -| (m2.north);
 
   % Bottom target deployment bar
   \node[hwbox, below=0.75cm of $(m1.south)!0.5!(m2.south)$, minimum width=12.9cm, minimum height=0.95cm] (hw) {%
-    \textbf{100\% VRAM-Native Consumer Deployment (RTX 3060 12\,GB + 16\,GB RAM, Zero Runtime Patches)}\\[1.5pt]
-    \scriptsize \texttt{LA-Quant-2.4bpw} (7.74\,GB): \textbf{61.8\,tok/s} DSpark $n=2$ (\textbf{72.6\,tok/s} edit) $\cdot$ \textbf{10.91\,GiB} VRAM $\cdot$ \textbf{1.54\,GiB} RSS $\cdot$ \textbf{64K} ctx (10.15\,GiB) $\cdot$ \textbf{5/5} Vision GUI
+    \textbf{RTX 3060 evaluation with 12\,GB VRAM and 16\,GB host RAM}\\[1.5pt]
+    \scriptsize LA-Quant-2.4bpw with DSpark averages 61.8\,tok/s. A separate 64K decode run uses 10.15\,GiB.
   };
 
-  \draw[darr] (m1.south) -- ($(hw.north)+(-3.5,0)$);
-  \draw[arr, color=AccentEmerald, line width=1.1pt] (m2.south) -- ($(hw.north)+(3.0,0)$);
+  \draw[darr] (m1.south) -- (m1.south |- hw.north);
+  \draw[arr, color=AccentEmerald, line width=1.1pt] (m2.south) -- (m2.south |- hw.north);
 \end{tikzpicture}%
 }
-\caption{\textbf{Overview of Looped MoE Structure and Loop-Aware Compression.} \texttt{Inkling-2-Mini} executes a weight-tied 12-layer Loop Core three times per token (48 logical layers). Naive compression ignores pass-dependent expert specialization and $80\times$ cross-layer energy growth. Our open-source framework provides two complementary loop-aware tracks---expert pruning (\lareap{}) for native \texttt{NVFP4/MXFP8} runtimes and sub-3-bit mixed-precision quantization with $L_2$-anchored differentiable block-scale distillation (\laquant{}) for consumer 12\,GB GGUF serving with vision and \textsc{DSpark} speculative decoding fully resident in VRAM.}
+\caption{\textbf{Compression strategies for a shared core.} Each token traverses 48 logical layers. \lareap{} selects one expert subset per physical layer using statistics from all passes. \laquant{} assigns one format per expert tensor and updates scale parameters with the packed codes fixed.}
 \label{fig:overview}
 \end{figure}
 
-Standard MoE compression methods---both one-shot expert pruning~\citep{lu2024notallexperts,lasby2026reap} and heuristic mixed-precision GGUF quantization~\citep{gerganov2024llamacpp}---treat each physical layer as a single homogeneous execution site. In a looped MoE, however, each physical layer inside the Loop Core executes three semantically distinct computation stages ($p \in \{0, 1, 2\}$) coupled through learned cross-pass residual queries, causing quantization and pruning errors injected in early passes to compound across subsequent iterations. Furthermore, sub-3-bit GGUF recipes that achieve strong 12\,GB accuracy~\citep{unsloth2026inkling2gguf,ora2026inkling2} rely on closed-source quantizers or proprietary distillation pipelines, leaving the open-source community without a reproducible, transparent methodology.
+Figure~\ref{fig:overview} shows the two approaches. We ask which expert rankings change across passes, whether a single retained subset can preserve the teacher's output distribution, and how an all-expert alternative performs at a similar file size. We use GGUF, the model file format supported by \texttt{llama.cpp}, and compare against public releases from Unsloth and Ora~\citep{gerganov2024llamacpp,unsloth2026inkling2gguf,ora2026inkling2}.
 
-In this paper, we present a unified empirical investigation and complete Apache-2.0 compression suite (\texttt{inkling-prune}) addressing how to compress weight-tied Looped MoEs for consumer 12\,GB VRAM deployment (Figure~\ref{fig:overview}). Our contributions are fivefold:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt,topsep=3pt,parsep=1pt]
+  \item We measure agreement between expert rankings at each shared layer. At the loop exit the first and third passes overlap much less than in the interior (\S\ref{sec:discovery}).
+  \item We extend router-weighted expert activation pruning (\reap{})~\citep{lasby2026reap} to aggregate scores across passes. We decompose validation error by input type to identify where the method helps (\S\ref{sec:lareap}).
+  \item We choose one format per tensor using perturbations propagated through the loop. We then update block scales with an $L_2$ penalty while keeping the discrete codes fixed (\S\ref{sec:laquant}).
+  \item We measure task scores and GPU performance at similar file sizes (\S\ref{sec:eval}).
 
-\begin{enumerate}[leftmargin=1.5em,itemsep=3pt]
-  \item \textbf{Empirical Discovery of Loop-Pass Specialization and 80\texttimes{} Energy Dynamics (\S\ref{sec:discovery}):} Pass-stratified profiling of \texttt{Inkling-2-Mini} across 118,391 decontaminated multimodal tokens reveals sharp expert specialization at loop boundaries (\texttt{L17} Pass~0 vs.\ Pass~2 Top-32 Jaccard overlap drops to \textbf{16.4\%}, $\cos=0.431$), an \textbf{80\texttimes{}} monotonic growth in layer activation energy across the Loop Core (\texttt{L6}: $22.7 \to$ \texttt{L17}: $1805.2$), and $78.4\times$ \texttt{ffn\_down} outlier spikes at Coda entry \texttt{L18}.
-  \item \textbf{Loop-Aware Expert Pruning (LA-REAP) \& Prune-vs-Quantize Boundary (\S\ref{sec:lareap}):} We extend Cerebras's \reap{}~\citep{lasby2026reap} with pass-stratified geometric-hybrid saliency, a Prelude vision-floor quota, direct native \texttt{NVFP4/MXFP8} tensor slicing, and strictly 1-epoch anti-overfit router/cross-pass KL healing. \lareap{} cuts held-out KLD by \textbf{51.1\%} vs.\ frequency pruning and \textbf{29.2\%} vs.\ standard pooled \reap{} (\textbf{76.3\%} lower Vision UI KLD). Mapping the full \texttt{128E$\to$96E$\to$80E$\to$64E} curve exposes an immediate 25\%-sparsity MMLU-Pro cliff on mid-training-pruned MoEs ($384\to 128$), documents a critical \texttt{llama-server b12818} reasoning-effort harness bug, and establishes why sub-3-bit unpruned quantization dominates 50\%-pruned 4-bit weights at 7.7--8.5\,GB.
-  \item \textbf{Open-Source Sub-3-Bit Quantization Fixes \& Loop-Jacobian MCKP Allocation (\S\ref{sec:q20}--\S\ref{sec:mckp}):} We forensically root-cause mainline \texttt{llama-quantize b12818}'s \texttt{Q2\_0} unsigned-ternary collapse ($d>0$, zero $q=3$ codes, 77.6\% zeros, $\cos=0.685$) and build a GPU \emph{imatrix-weighted signed 4-level optimal \textup{\texttt{Q2\_0}} ALS solver} ($\cos=0.928\text{--}0.936$, $-9.2\%$ to $-20.9\%$ weighted MSE vs.\ Unsloth and Ora \texttt{Q2\_0}). Paired with Empirical-Bayes 3D MoE imatrix shrinkage ($\tau=2000$, $5\times\mathrm{MAD}$ spike capping) and exact autograd Loop-Jacobian MCKP bit allocation, pre-tuning OOD KLD drops from $0.21244 \to 0.09375$.
-  \item \textbf{Bit-Exact Differentiable GGML Engine \& L\textsubscript{2}-Anchored Block-Scale Distillation (\S\ref{sec:distill}):} We implement exact PyTorch differentiable dequantization and in-place binary GGUF scale patching across \textbf{17 GGML types} ($0.000\times 10^0$ max diff vs.\ \texttt{ggml-base.dll}, $40.7\times$ \texttt{@torch.compile} Triton speedup) and introduce scale-invariant $L_2$-anchored forward-KL distillation over 208.8M--272.5M super-block scales, improving all three held-out domains after disk reload and achieving \textbf{12/12 (100\%)} paired Vision UI wins over Ora ($-29.8\%$ on 2.6\,bpw; $-42.8\%$ on 2.4\,bpw).
-  \item \textbf{Forensic Quantizer Decomposition \& Ground-Truth Consumer 12\,GB Pareto Records (\S\ref{sec:eval}):} Via 6-way orthogonal tensor-family swaps and byte-parity probing, we isolate 89\% of the remaining OOD KLD residual vs.\ Unsloth \texttt{UD-IQ2\_XXS} to proprietary $<3$\,bpw 3D MoE \texttt{ffn\_gate\_up} codebooks. On real RTX~3060 12\,GB + 16\,GB RAM hardware anchored against the official 27.82\,GB \texttt{Q8\_0} ceiling, \texttt{LA-Quant-2.4bpw} (7.74\,GB) retains \textbf{98.0\%} 4-suite capability, leads 10-way MMLU-Pro (41.5\%), runs 64K context in 10.15\,GiB VRAM, and sets a \textbf{61.8\,tok/s} mean (\textbf{72.6\,tok/s} code-edit) \textsc{DSpark} throughput record with 100\% Playwright GUI grounding.
 \end{enumerate}
 
-% =========================================================================
-% SECTION 2: BACKGROUND & ARCHITECTURAL DISCOVERY
-% =========================================================================
-\section{Looped MoE Architecture and Empirical Structural Discoveries}
+\section{Architecture and cross-pass measurements}
 \label{sec:discovery}
 
-\subsection{Verified Architectural Specification of \texttt{Inkling-2-Mini}}
+\subsection{Structure of \texttt{Inkling-2-Mini}}
 \label{sec:arch}
 
-We study Thinking Machines Lab's \texttt{Inkling-2-Mini} (\texttt{c9d02830}, architecture \texttt{inkling2\_loop}), a 26.40B multimodal looped MoE model comprising $L=24$ physical transformer blocks partitioned into three functional regions:
-\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{Prelude (\texttt{L0--L5}, $1\times$):} Six single-pass layers where visual patch tokens (\texttt{image\_token\_id = 200054}) projected from the native vision tower (\texttt{model.visual.*}, \texttt{mmproj-F16.gguf}, 0.639\,GB) enter the text hidden stream ($H=2304$).
-  \item \textbf{Loop Core (\texttt{L6--L17}, $3\times$):} Twelve weight-tied layers executed sequentially across $P=3$ passes ($p \in \{0, 1, 2\}$), coupled via FP32 rank-64 cross-pass residual queries (\path{middle_cycle_cross_pass_queries}, \path{middle_cycle_cross_pass_kv_queries}) and attention-residual projections (\path{attn_res.*}), yielding $6 + 3\times 12 + 6 = 48$ logical layer visits per token.
-  \item \textbf{Coda (\texttt{L18--L23}, $1\times$):} Six single-pass readout layers projecting into the unpadded vocabulary ($V=200{,}058$; padded $201{,}024$).
-\end{itemize}
-Every physical layer contains $E=128$ routed SwiGLU experts ($I=1152$, $3HI = 7.96\text{M}$ params/expert; no shared experts; top-$k=8$ active per token; router scaling \texttt{route\_scale} $=8.0$; FP32 \texttt{mlp.gate.bias}; SwiGLU activation softcaps $4.0$ on gate and $25.0$ on up projections). Note an important architectural detail for compression: upstream \texttt{Inkling-2-Mini} was itself \emph{mid-training-pruned} from 384 to 128 experts, and ships natively in mixed precision---\texttt{NVFP4} (\texttt{uint8} packed with per-expert scales, \texttt{amax}, and scalar \texttt{[1]} \texttt{outer\_scale\_denominator} tensors) on \texttt{L0--L19} and \texttt{MXFP8} (\texttt{float8\_e4m3fn}) on \texttt{L20--L23}. A 3-layer multi-token prediction drafter (\textsc{DSpark}, \texttt{mtp.safetensors} / \texttt{dspark-Inkling-2-Mini-Q8\_0.gguf}, 0.504\,GB) taps hidden states at logical depths $\{5, 23, 41, 48\}$ with $H=2304$, remaining 100\% architecturally compatible under both uniform expert pruning and MoE quantization.
+The 24 physical transformer blocks comprise a six-layer Prelude (\texttt{L0--L5}), a twelve-layer shared core (\texttt{L6--L17}) and a six-layer Coda (\texttt{L18--L23}). Visual patch embeddings enter the text stream in the Prelude. Three passes through the core give $6+3\cdot12+6=48$ logical layer visits per token. Rank-64 cross-pass queries connect the iterations. The upstream training procedure already reduced the number of experts per layer from 384 to 128~\citep{inklingtraining}.
 
-Crucially for GGML quantization, each expert down-projection tensor \texttt{blk.\{l\}.ffn\_down\_exps.weight} has inner contiguous dimension $n_{e,0} = I = 1152 = 18 \times 64 = 36 \times 32$, which is \emph{not} divisible by 256. Hence 256-element super-block formats (\texttt{IQ1\_*}, \texttt{IQ2\_*}, \texttt{Q2\_K}--\texttt{Q6\_K}) are structurally invalid for \texttt{ffn\_down\_exps}, restricting sub-4-bit \texttt{ffn\_down\_exps} choices to 64-element formats (\texttt{Q2\_0}, \texttt{NVFP4}) and 32-element formats (\texttt{MXFP4}, \texttt{IQ4\_NL}, \texttt{Q4\_0}, \texttt{Q8\_0}).
+Each layer routes a token to eight of 128 SwiGLU experts. With hidden width $H=2304$ and intermediate width $I=1152$, each expert has $3HI$ weights. The released expert weights use NVFP4 in \texttt{L0--L19} and MXFP8 in \texttt{L20--L23}. Throughout, BF16 refers to the evaluation representation of the released weights. It cannot recover precision lost earlier. We leave the vision projector and the optional three-layer \textsc{DSpark} drafter unchanged.
 
-\subsection{Discovery 1: Strong Cross-Pass Expert Specialization at Loop Boundaries}
+The down projection has contiguous row width $1152=18\cdot64=36\cdot32$. Because 256 does not divide this width, the standard row layout rules out 256-element formats such as \texttt{IQ2\_XS} for this projection. We consider \texttt{Q2\_0} and \texttt{NVFP4} for these rows. Gate/up rows have width 2304 and admit 256-element formats.
+
+\subsection{How expert rankings change across passes}
 \label{sec:pass_spec}
 
-To test whether weight-tied Loop Core experts behave identically across passes, we instrumented every physical layer $l \in \{0,\dots,23\}$ with a pass-indexed forward hook ($p = \mathrm{call\_count}[l] \bmod 3$ on \texttt{L6--L17}) over 240 13-gram-decontaminated multimodal calibration sequences ($118{,}391$ tokens, including $3{,}456$ visual patch tokens from 24 rendered GUI screenshots). For each layer $l$, pass $p$, and expert $j$, we accumulate exact FP32 router-weighted output norms $A_{l,j}^{(p)} = \sum_{t \in T_{l,j}^{(p)}} g_{l,j}^{(p)}(t) \|f_{l,j}^{(p)}(t)\|_2$ and compute pairwise cosine similarity and Top-32 retained-expert Jaccard overlap across passes $p \in \{0,1,2\}$.
+We profile 240 sequences spanning web and STEM text (84), code (60), mathematics (48), tool calls (24) and rendered interfaces (24). The recorded sample contains 118,391 tokens, including 3,456 visual patches. A forward hook indexes repeated calls to each core layer modulo three. We rank experts by the normalized hybrid score in Eq.~\eqref{eq:hybrid}, computed separately for each pass. Cosine similarity measures agreement between complete score vectors. For top-32 sets $U,V$, we also report $J=|U\cap V|/|U\cup V|$.
 
-Figure~\ref{fig:discovery}(a) exposes striking \textbf{pass-dependent expert specialization} concentrated at the loop entry, midpoint, and exit boundaries:
-\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{Loop Core Entry (\texttt{L6}):} Pass~0 vs.\ Pass~2 share only \textbf{30.6\%} Top-32 Jaccard overlap ($\cos = 0.846$).
-  \item \textbf{Loop Core Midpoint (\texttt{L12}):} Pass~1 vs.\ Pass~2 share only \textbf{28.0\%} Top-32 Jaccard overlap ($\cos = 0.957$).
-  \item \textbf{Pre-Exit Core (\texttt{L16}):} Pass~0 vs.\ Pass~2 drop to \textbf{28.0\%} Top-32 Jaccard overlap ($\cos = 0.778$).
-  \item \textbf{Loop Core Exit into Coda (\texttt{L17}):} Pass~0 vs.\ Pass~2 collapse to just \textbf{16.4\%} Top-32 Jaccard overlap ($\cos = 0.431$), and Pass~1 vs.\ Pass~2 share only \textbf{20.8\%} ($\cos = 0.477$).
-\end{itemize}
-In contrast, interior layers \texttt{L7--L11} maintain 73--83\% cross-pass overlap ($\cos > 0.92$). Physically, \texttt{L6} adapts between initial Prelude intake ($p=0$) and looped recurrence intake ($p \in \{1,2\}$), while \texttt{L17} bifurcates into recurrent-state feedback experts ($p \in \{0,1\}$) versus Coda-readout handoff experts ($p=2$). Standard pooled pruning criteria average all three passes into a single vector per physical layer, systematically discarding Pass-2 handoff experts at \texttt{L16--L17}.
+Figure~\ref{fig:discovery}a shows that agreement varies substantially with location. Passes 0 and 2 share 15 experts at \texttt{L6} ($J=0.306$), 29 at \texttt{L8} ($J=0.829$) and 14 at \texttt{L16} ($J=0.280$). At \texttt{L17} they share nine, giving $J=9/55=0.164$ and cosine similarity 0.431. Two independent uniform 32-subsets of 128 experts would share eight in expectation. This comparison gives a scale for the overlap, without assuming uniform routing. At \texttt{L12}, passes 1 and 2 have high cosine similarity (0.957) despite low top-set overlap ($J=0.280$). A cutoff can amplify small rank changes. The rankings alone establish neither semantic specialization nor the loss from pruning at a different cutoff.
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig2_loop_specialization_and_energy.pdf}
-  \caption{\textbf{Empirical Structural Discoveries in \texttt{Inkling-2-Mini}.} \textbf{(a)}~Cross-pass Top-32 expert Jaccard overlap and normalized saliency cosine similarity across Loop Core layers \texttt{L6--L17}: expert routing diverges sharply at Loop Core entry (\texttt{L6}: 30.6\%) and exit (\texttt{L17}: 16.4\% overlap, $\cos=0.431$ between Pass~0 and Pass~2). \textbf{(b)}~Un-normalized layer output energy $E_L$ (bars, log scale) grows $80\times$ across the Loop Core (\texttt{L6}: $22.7 \to$ \texttt{L17}: $1805.2$), while pooled \texttt{ffn\_down} imatrix channel max/median ratios (red curve) spike to $78.4\times$ at Coda entry \texttt{L18} and $32.9\times$ at \texttt{L19}.}
+  \includegraphics[width=\linewidth]{figures/fig2_profiles.pdf}
+  \caption{\textbf{Measurements across physical layers.} (a) Pairwise overlap of the top 32 experts in the shared core. (b) The energy proxy pools all passes at each layer. The shaded region marks the core. Differences between layers need not reflect changes from one pass to the next.}
+
   \label{fig:discovery}
 \end{figure}
 
-\subsection{Discovery 2: \texorpdfstring{80\texttimes}{80x} Layer Activation-Energy Profile and Coda Outlier Spikes}
+\subsection{Layer energy and channel outliers}
 \label{sec:energy}
 
-Profiling un-normalized activation-weighted output energy $E_L = \frac{1}{E}\sum_{e=0}^{E-1} \sum_{i,c} W_{L,e,i,c}^2 H_{L,e,c}$ alongside 618-chunk 3D MoE importance-matrix (\texttt{imatrix}) statistics across all 24 physical layers reveals a second structural asymmetry directly governing bit allocation (Figure~\ref{fig:discovery}(b)):
-\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{80\texttimes{} Loop-Core Energy Climb:} \texttt{ffn\_down} output energy starts at $E_6 = 22.7$ at Loop Core entry, resets briefly at midpoint \texttt{L12} ($45.8$), and climbs monotonically by \textbf{79.6\texttimes{}} to $E_{17} = 1805.2$ at Loop Core exit and $E_{18} = 1453.9$ at Coda entry (while Prelude exit \texttt{L5} peaks at $1140.5$ right before loop entry).
-  \item \textbf{Extreme Coda \texttt{ffn\_down} Channel Outliers:} Pooled \texttt{ffn\_down} imatrix max-to-median channel ratios remain $2.4\text{--}6.5\times$ across most layers, but explode to \textbf{78.4\texttimes{} at \texttt{L18}} and \textbf{32.9\texttimes{} at \texttt{L19}} (with secondary spikes at \texttt{L2}: $14.8\times$ and \texttt{L15}: $11.9\times$).
-  \item \textbf{Rare-Expert Calibration Variance:} Under 618-chunk imatrix calibration, heavily routed experts see $>10^4$ tokens while rare routed experts observe only $41\text{--}500$ tokens, creating noisy per-channel Hessian estimates that destabilize sub-3-bit block quantizers unless regularized.
-\end{itemize}
-Uniform bit-width heuristics or normalized per-layer sensitivity scores blind themselves to this $80\times$ energy span, under-allocating bits to Loop Core exit (\texttt{L15--L17}) and Coda readout (\texttt{L18--L23}) while wasting capacity on low-energy Prelude layers (\texttt{L0--L3}).
+We approximate down-projection output energy across $E=128$ experts by
+\[
+ E_L=\frac1E\sum_{e=0}^{E-1}\sum_{i,c} W_{L,e,i,c}^2 H_{L,e,c}.
+\]
+Here $W_{L,e,i,c}$ is the dequantized \texttt{ffn\_down} weight mapping input channel $c$ to output $i$ in expert $e$ at physical layer $L$. The importance matrix (imatrix) stores sums of squared input activations $S_{L,e,c}$ and routed token counts $N_{L,e}$. We use $H_{L,e,c}=S_{L,e,c}/\max(N_{L,e},1)$. The statistic omits cross-channel covariances and weights each expert equally (Figure~\ref{fig:discovery}b).
+The proxy rises from 22.7 at \texttt{L6} to 155.7 at \texttt{L11}, falls to 45.8 at \texttt{L12}, then reaches 1805.2 at \texttt{L17}. The endpoint ratio is $79.6$. In the 618-chunk importance sample, the ratio of the largest pooled channel second moment to the median reaches 78.4 at \texttt{L18} and 32.9 at \texttt{L19} (Table~\ref{tab:full_alloc}). Of these two statistics, only channel ratios enter the allocation rule in \S\ref{sec:mckp}.
 
-% =========================================================================
-% SECTION 3: PART I — LOOP-AWARE EXPERT PRUNING (LA-REAP)
-% =========================================================================
-\section{Part I: Loop-Aware Expert Pruning (LA-REAP) and the Prune-vs-Quantize Boundary}
+\section{Loop-aware expert pruning (LA-REAP)}
 \label{sec:lareap}
 
-\subsection{Pass-Stratified Geometric-Hybrid Saliency and Vision-Floor Quota}
+\subsection{Pass-specific scores and a visual quota}
 
-Standard \reap{}~\citep{lasby2026reap} scores expert $j$ in layer $l$ by its conditional mean router-weighted output norm pooled over all routed tokens. While effective on non-looped MoEs, conditional mean scoring suffers from two failure modes on multimodal looped MoEs: (i)~ultra-rare outlier experts firing on a handful of tokens with large output norms outrank workhorse experts, and (ii)~pooling across passes erases Pass-2 refinement specialists at \texttt{L6}, \texttt{L12}, \texttt{L16}, and \texttt{L17}.
+We evaluate two pooled variants of the router-weighted criterion~\citep{lasby2026reap}. The conditional mean divides each expert's summed contribution by its own activation count. The mass variant divides by the total number of token positions. The first can favor rarely active experts. Both discard pass identity.
 
-In \lareap{}, for every physical layer $l$, pass $p \in \{0,\dots,P_l-1\}$ ($P_l=3$ for $l\in[6,17]$, $P_l=1$ otherwise), and expert $j \in \{0,\dots,E-1\}$, we accumulate exact FP32 router-weighted output norms and activation counts online:
+For physical layer $l$, let $P_l=3$ in the core and $P_l=1$ elsewhere. Let $T_{l,j}^{(p)}$ contain positions routed to expert $j$ on pass $p$, $g$ the routing weight supplied to the expert module and $f$ the expert output before weighting. We compute norms and weighted contributions in FP32 and sum them in a float64 accumulator,
 \begin{equation}
   A_{l,j}^{(p)} = \sum_{t \in T_{l,j}^{(p)}} g_{l,j}^{(p)}(t)\,\bigl\|f_{l,j}^{(p)}(t)\bigr\|_2,
   \qquad
   N_{l,j}^{(p)} = \bigl|T_{l,j}^{(p)}\bigr|,
 \end{equation}
-where $g_{l,j}^{(p)}(t)$ includes \texttt{gate.bias} and \texttt{route\_scale} $=8.0$. We define the \emph{geometric hybrid} of conditional mean saliency and total token mass:
-\begin{equation}
+We combine the conditional mean and total mass by their geometric mean,
+\begin{equation}\label{eq:hybrid}
   H_{l,j}^{(p)} = \sqrt{\frac{A_{l,j}^{(p)}}{\max\!\bigl(N_{l,j}^{(p)}, 1\bigr)} \cdot \frac{A_{l,j}^{(p)}}{N_{\mathrm{tokens}}^{(p)}}}
-  \;\cdot\; \mathbb{I}\!\bigl[N_{l,j}^{(p)} \ge \tau_{\min}\bigr],
+  \;\cdot\; \mathbf{1}\!\bigl[N_{l,j}^{(p)} \ge \tau_{\min}\bigr],
   \qquad
   \tilde{H}_{l,j}^{(p)} = \frac{H_{l,j}^{(p)}}{\frac{1}{E}\sum_{k=0}^{E-1} H_{l,k}^{(p)} + \epsilon}.
 \end{equation}
-Because $H_{l,j}^{(p)} = A_{l,j}^{(p)} / \sqrt{N_{l,j}^{(p)} N_{\mathrm{tokens}}^{(p)}}$, it smoothly interpolates between conditional magnitude and routing frequency, suppressing rare noisy outliers without collapsing to frequency-only selection. After within-pass mean normalization $\tilde{H}_{l,j}^{(p)}$ puts all three passes on a commensurate scale, Loop Core layers compute the \textbf{Loop-Aware Composite Saliency}:
+We use $\tau_{\min}=1$ and $\epsilon=10^{-12}$. Here $N_{\mathrm{tokens}}^{(p)}$ counts all token positions on pass $p$. If the mean score is at most $\epsilon$, we return a zero vector. For active experts, $H_{l,j}^{(p)} = A_{l,j}^{(p)} / \sqrt{N_{l,j}^{(p)} N_{\mathrm{tokens}}^{(p)}}$. We combine the normalized scores across passes as follows.
 \begin{equation}
   S_{l,j}^{\mathrm{LA\text{-}REAP}}
   = \alpha \max_{p \in \{0,1,2\}} \tilde{H}_{l,j}^{(p)}
   \;+\; (1 - \alpha) \sum_{p=0}^{2} w_p\,\tilde{H}_{l,j}^{(p)},
   \qquad \alpha = 0.5,\;\; w = (0.25, 0.35, 0.40).
 \end{equation}
-The $\max_p$ term acts as a \emph{pass-necessity safeguard} protecting specialists critical to any single pass (such as Pass-2 exit handoff experts at \texttt{L17}), while the weighted mean favors multi-pass workhorses with mild emphasis on Pass-2 refinement.
+The $\max_p$ term protects experts with high scores on a single pass. The weighted mean slightly favors the last pass. For single-pass layers we use the normalized score directly.
 
-\paragraph{Multimodal Vision-Floor Quota.} Because text tokens outnumber visual patch tokens by $>30\!:1$ in mixed calibration shards, Prelude visual experts can still be crowded out. We maintain a separate visual-span accumulator restricted strictly to \texttt{image\_token\_id = 200054} spans and guarantee retention of the top $m = \lfloor r_{\mathrm{vis}} K \rfloor$ vision-critical experts ($r_{\mathrm{vis}} = 0.15$, i.e., $m=9$ at $K=64$) in Prelude layers \texttt{L0--L5}, filling the remaining $K-m$ slots by descending $S_{l,j}^{\mathrm{LA\text{-}REAP}}$ with deterministic ascending index ordering.
+\paragraph{Visual quota.} Text positions outnumber visual patches by more than 30 to 1 in this sample. For each Prelude layer, we recompute the same saliency criterion on patch positions alone (\texttt{image\_token\_id} 200054). We reserve up to $\lfloor 0.15K\rfloor$ places for the highest positive visual scores, nine at $K=64$. We fill the remaining places by the combined ranking, breaking ties by ascending expert index. The quota applies to all pass-specific variants. Neither pooled baseline uses it.
 
-\subsection{Lossless Direct \texttt{NVFP4/MXFP8} Slicing and Anti-Overfit Tier-1 Healing}
+\subsection{Native tensor slicing and router distillation}
 
-Rather than dequantizing and re-quantizing upstream weights, we slice all $184$ expert-indexed tensors (\texttt{w13\_weight}, \texttt{w2\_weight}, per-expert scales/\texttt{amax}, \texttt{mlp.gate.weight} in \texttt{bf16}, and FP32 \texttt{mlp.gate.bias}) directly along axis~0 in their native \texttt{NVFP4}/\texttt{MXFP8} storage dtypes, leaving all $40$ scalar \texttt{[1]} \texttt{outer\_scale\_denominator} tensors, dense attention layers, \texttt{model.visual.*}, and \texttt{mtp.safetensors} byte-identical. Uniform \texttt{n\_routed\_experts = 64} guarantees zero-patch compatibility across \texttt{transformers}, \texttt{vLLM}, \texttt{SGLang}, and \texttt{llama.cpp}.
+We slice 184 expert-indexed tensors along the expert axis, preserving the storage types of the selected weights, scales and router rows. We leave scalar scale denominators, dense attention weights, vision weights and the drafter unchanged during slicing.
 
-\paragraph{Anti-Overfit 1-Epoch Tier-1 Healing (and an Instructive Negative Result).} After slicing, deleted experts shift the router's softmax denominator and cross-pass residual geometry. Freezing 99.97\% of the model, we optimize only \textbf{3.78M parameters} (\texttt{mlp.gate.weight}, \texttt{middle\_cycle\_cross\_pass\_*}, and \texttt{attn\_res.*}) via top-64 forward-KL distillation against cached unpruned teacher logprobs, then graft the updated \texttt{bf16}/\texttt{fp32} tensors back into the native \texttt{NVFP4/MXFP8} safetensors shard.
+\paragraph{Router distillation.} After slicing, we update 3.78M router, cross-pass, and attention-residual parameters by forward KL distillation against cached top-64 teacher probabilities. The expert weights remain fixed. We refer to the sliced model as Tier-0 and the updated model as Tier-1.
 
-An initial 10-epoch experiment on a smaller 36.8K-token cache with 32.09M trainable parameters (including rank-64 controllers) reduced training KL from $0.2953 \to 0.0654$ yet \emph{severely overfit held-out evaluation} (held-out KLD degraded $0.5255 \to 0.5896$; WikiText-2 PPL $12.944 \to 14.350$). Restricting Tier-1 healing to strictly \textbf{1.0 epoch} ($117{,}760$ unique tokens, $\mathrm{lr}=5\times 10^{-5}$, early stopping at step~40) and only the 3.78M router/cross-pass query tensors completely eliminated overfitting, monotonically improving every held-out metric on disk (KLD $0.5255 \to 0.5193$, Vision UI KLD $1.6471 \to 1.6287$, WikiText-2 PPL $12.944 \to 12.875$).
+An initial ten-epoch run with 32.09M trainable parameters on a 36.8K-token cache lowered training KL from 0.2953 to 0.0654 but increased validation KL from 0.5255 to 0.5896. The second run used a different corpus and parameter set. It made 57 AdamW updates with four 512-token chunks per update, cosine decay from $5\times10^{-5}$ to $5\times10^{-6}$ and weight decay 0.01. Among steps 0, 20, 40 and 57, step 40 had the lowest validation KL (0.51815). After saving and reloading, the score was 0.51929. We report the latter value. This comparison cannot isolate the effect of epoch count.
 
-\subsection{Controlled 64E Ablations}
+\subsection{Ablations at 64 experts per layer}
 
-Table~\ref{tab:lareap_ablation} and Figure~\ref{fig:lareap}(a) report controlled 50\%-sparsity (64E) ablations evaluated on strictly held-out WikiText-2 test plus held-out multimodal UI screenshots ($13{,}660$ tokens total; unpruned 128E teacher WikiText-2 PPL $= 9.093$). Every pass-stratified \lareap{} variant strictly outperforms its pooled counterpart on both general and vision KLD. Our geometric-hybrid \lareap{} + 1-epoch Tier-1 checkpoint achieves \textbf{51.1\% lower mean KLD} than frequency pruning ($0.5193$ vs.\ $1.0628$), \textbf{29.2\% lower KLD} than standard pooled \reap{} ($0.7337$), \textbf{76.3\% lower Vision UI KLD} ($1.6287$ vs.\ $6.8688$), and \textbf{2.3\texttimes{} higher Vision UI Top-1 agreement} (48.40\% vs.\ 21.06\%).
+We evaluate 24 consecutive 512-token chunks of WikiText-2 test text~\citep{merity2017wikitext} and six synthetic interface prompts (1,372 positions, including patches). We use the full vocabulary, with teacher log probabilities cached in FP16. Mean forward Kullback--Leibler divergence (KLD, in nats) and top-1 agreement count every logit position. WikiText perplexity uses next-token targets within each chunk. Both the choice of pruning rule and the Tier-1 checkpoint use this same validation set.
 
-\begin{table}[t]
+Table~\ref{tab:lareap_ablation} distinguishes masking router choices in the original model from evaluating a reloaded, physically sliced checkpoint. Among masked hybrid variants, combining the maximum and weighted mean lowers KLD from 0.5768 to 0.5260 relative to the maximum alone. Using the mass criterion, changing from pooled scoring to pass-specific scoring \emph{with the quota} lowers KLD from 0.5793 to 0.5484. There is no matched pooled-hybrid or quota-free pass-specific run, so these data cannot isolate the contribution of pass stratification.
+
+\begin{table}[tbp]
 \centering
-\caption{\textbf{Controlled 64E (50\% Expert Sparsity) Pruning Ablations.} Evaluated on strictly held-out WikiText-2 + Vision UI ($13{,}660$ tokens; unpruned 128E teacher WikiText-2 PPL $=9.093$). Pass-stratified geometric-hybrid \lareap{} dominates pooled \reap{} and frequency baselines across all metrics; 1-epoch 3.78M-param Tier-1 healing improves every held-out metric, whereas 10-epoch 32.1M-param healing overfits.}
+\caption{\textbf{Validation results with 64 of 128 experts per layer.} Above the divider we mask experts in memory. Below it we reload the sliced models. Agreement is with the unpruned teacher. Lower KL and perplexity (PPL) are better. Teacher PPL is 9.093.}
 \label{tab:lareap_ablation}
 \small
-\setlength{\tabcolsep}{5pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrrrrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-\textbf{Variant (64E, 50\% Expert Sparsity)} & \textbf{Mean KLD $\downarrow$} & \textbf{Top-1 Agree $\uparrow$} & \textbf{Vision KLD $\downarrow$} & \textbf{Vision Top-1 $\uparrow$} & \textbf{WT-2 PPL $\downarrow$} \\
+Variant & Overall KL & Agreement & UI KL & UI agreement & Text PPL \\
 \midrule
-\texttt{freq\_only\_64e} & 1.0628 & 70.27\% & 6.8688 & 21.06\% & 13.154 (+4.061) \\
-\texttt{pooled\_reap\_mean\_64e} (Standard \reap{}) & 0.7337 & 66.62\% & 2.2452 & 42.06\% & 14.815 (+5.722) \\
-\texttt{pooled\_reap\_mass\_64e} & 0.5793 & 72.47\% & 2.2585 & 36.81\% & 12.944 (+3.851) \\
-\texttt{la\_reap\_mean\_64e} & 0.7108 & 67.75\% & 2.0739 & 45.41\% & 14.690 (+5.597) \\
-\texttt{la\_reap\_mass\_64e} & 0.5484 & 72.79\% & 1.9404 & 40.09\% & 12.929 (+3.836) \\
-\texttt{la\_reap\_max\_only\_64e} ($\alpha=1.0$) & 0.5768 & 72.36\% & 2.0774 & 41.69\% & 13.071 (+3.978) \\
-\texttt{la\_reap\_hybrid\_64e} (Tier-0, on-disk) & 0.5255 & 73.36\% & 1.6471 & 48.18\% & 12.944 (+3.851) \\
-\rowcolor{SoftRed}
-\texttt{la\_reap\_hybrid\_64e + T1 10-Ep} \emph{(overfit)} & 0.5896 & 73.20\% & 1.7450 & 44.97\% & 14.350 (+5.257) \\
-\rowcolor{SoftMint}
-\textbf{\texttt{LA-REAP-64E + T1 1-Ep}} \emph{(Released)} & \best{0.5193} & \best{73.46\%} & \best{1.6287} & \best{48.40\%} & \best{12.875 (+3.782)} \\
+Frequency & 1.0628 & 70.27\% & 6.8688 & 21.06\% & 13.154 \\
+Pooled conditional mean & 0.7337 & 66.62\% & 2.2452 & 42.06\% & 14.815 \\
+Pooled mass & 0.5793 & 72.47\% & 2.2585 & 36.81\% & 12.944 \\
+Pass mean + quota & 0.7108 & 67.75\% & 2.0739 & 45.41\% & 14.690 \\
+Pass mass + quota & 0.5484 & 72.79\% & 1.9404 & 40.09\% & 12.929 \\
+Hybrid + quota, max only & 0.5768 & 72.36\% & 2.0774 & 41.69\% & 13.071 \\
+Hybrid + quota, $\alpha=0.5$ & 0.5260 & 73.41\% & 1.6572 & 48.54\% & 12.927 \\
+\midrule
+Hybrid, sliced (Tier-0) & 0.5255 & 73.36\% & 1.6471 & 48.18\% & 12.944 \\
+Hybrid, ten-epoch run & 0.5896 & 73.20\% & 1.7450 & 44.97\% & 14.350 \\
+Hybrid, step 40 (Tier-1) & 0.5193 & 73.46\% & 1.6287 & 48.40\% & 12.875 \\
 \bottomrule
-\end{tabular}}
+\end{tabular*}
+
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig3_lareap_ablations_and_cliff.pdf}
-  \caption{\textbf{LA-REAP Ablations and Mid-Training-Pruned Sparsity Cliff.} \textbf{(a)}~Controlled 64E KLD comparison highlighting the superiority of pass-stratified hybrid saliency and 1-epoch Tier-1 healing over 10-epoch overfitting. \textbf{(b)}~Sparsity sweep (\texttt{128E$\to$96E$\to$80E$\to$64E}) vs.\ unpruned 2-bit \texttt{UD-IQ2\_XXS}: broad reasoning (\texttt{ARC-C}) degrades gently through 80E, but 10-way factual recall (\texttt{MMLU-Pro}) collapses immediately at 96E ($-21.5$\,pts at 25\% sparsity), proving the prune-vs-quantize crossover.}
+  \includegraphics[width=\linewidth]{figures/fig3_pruning.pdf}
+  \caption{\textbf{KL by input type.} The three panels have different horizontal scales. All hybrid variants use the visual quota. The masked hybrid uses $\alpha=0.5$ unless indicated. The tuned checkpoint is step 40.}
+
   \label{fig:lareap}
 \end{figure}
 
-\subsection{The Mid-Training-Pruned Sparsity Cliff, Domain Specialization, and Harness Discovery}
-\label{sec:cliff}
+\paragraph{Domain dependence.} The tuned checkpoint reduces combined KLD by 10.4\% relative to the stronger pooled mass baseline, by 29.2\% relative to the pooled conditional mean and by 1.2\% relative to the same sliced model before tuning. Given the logged overall and interface means $D$ and $D_{\rm UI}$, the WikiText mean is $(13660D-1372D_{\rm UI})/12288$. Against pooled mass, interface KLD falls from 2.2585 to 1.6287, while WikiText KLD rises from 0.3918 to 0.3954 (Figure~\ref{fig:lareap}). If these two domain means are held fixed, the aggregate ranking reverses when the interface share drops below about 0.58\% of positions. Its observed share is 10.04\%. Lower next-token perplexity can coincide with higher teacher divergence because these metrics compare against different targets.
 
-A fundamental question for consumer 12\,GB MoE deployment is whether \emph{pruned 4-bit weights} (64E--96E) outperform \emph{unpruned 2-bit weights} (128E) at an equal 7.7--8.9\,GB disk footprint. We investigated this rigorously across three experiments (Table~\ref{tab:cliff} and Figure~\ref{fig:lareap}(b)):
+\subsection{Calibration integrity and excluded runs}
+\label{sec:integrity}
 
-\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-  \item \textbf{Immediate 25\%-Sparsity Knowledge Cliff:} Sweeping \texttt{128E$\to$96E$\to$80E$\to$64E} (unhealed Tier-0) reveals that broad science reasoning (\texttt{ARC-Challenge}, $n=250$) stays nearly flat through 37.5\% sparsity ($95.2\% \to 93.6\% \to 92.0\%$), whereas 10-way factual recall (\texttt{MMLU-Pro}, $n=200$) collapses immediately at just 25\% post-training sparsity ($36.5\% \to 15.0\%$ at 96E; $11.5\%$ at 80E). Because upstream \texttt{Inkling-2-Mini} was already mid-training-pruned $67\%$ from 384 to 128 experts, redundant long-tail knowledge experts have already been squeezed out; removing another 25\% (total 75\% sparsity from 384E) immediately deletes irreplaceable knowledge specialists.
-  \item \textbf{Domain Specialization Triples Direct Coding at 50\% Sparsity (\texttt{LA-REAP-64E-Coder}):} Re-calibrating \lareap{} on 600 13-gram-decontaminated code/tool/math/UI sequences ($201{,}379$ tokens; 60\% code, 20\% tool-calling, 10\% math, 10\% UI) with 80-step zero-overfit router/cross-pass KL healing ($163{,}840$ tokens; \texttt{CodeKLD} $0.2147 \to 0.1879$, $-12.5\%$) more than triples direct HumanEval-164 pass@1 at the exact same 7.74\,GB \texttt{IQ4\_XS} footprint: \textbf{18.9\%} (\texttt{64E-General}) $\to$ \textbf{61.6\%} (\texttt{64E-Coder}, $+42.7$\,pts / $3.26\times$), achieving 100\% grammar-constrained JSON tool adherence, 5/5 Playwright Set-of-Marks grounding at 2.89\,s/step, and 54.0\,tok/s mean / 61.9\,tok/s code-editing \textsc{DSpark} throughput in 10.94\,GiB VRAM.
-  \item \textbf{Root-Causing the \texttt{llama-server b12818} \texttt{Thinking effort level} Bug:} Scaling from $n=50$ to full HumanEval-164~\citep{chen2021humaneval} and MBPP-100~\citep{austin2021mbpp} exposed a silent server bug in \texttt{llama-server b12818}: \texttt{/v1/chat/completions} ignores \texttt{chat\_template\_kwargs} and \texttt{reasoning\_effort}, defaulting to \texttt{Thinking effort level: 0.9}. Pairing this with \texttt{-{}-reasoning-budget 0} triggers an infinite empty \texttt{<|content\_thinking|><|end\_message|>} loop that artificially depressed unpruned \texttt{UD-IQ2\_XXS} to 44.0\% in early $n=50$ probes. Switching all benchmarks to \texttt{/completion} with \texttt{Inkling-2-Mini}'s native \texttt{chat\_template.jinja} tokens (\texttt{Thinking effort level: 0} / \texttt{0.2}) eliminated empty loops completely and revealed the true boundary condition: unpruned 128E 2-bit \texttt{UD-IQ2\_XXS} (8.49\,GB) scores \textbf{88.4\%} HumanEval-164, \textbf{82.0\%} MBPP-100, \textbf{94.4\%} ARC-C~\citep{clark2018arc}, \textbf{33.5\%} MMLU-Pro~\citep{wang2024mmlupro}, and \textbf{5/5} raw-pixel \texttt{coords}, decisively beating 50\%-pruned 4-bit on raw accuracy.
-\end{enumerate}
+Two subsequent profiles, for a 180-sequence sparsity sweep and a 600-sequence coding variant, contain nonfinite sums of weighted norms at every layer from \texttt{L6} to \texttt{L23}. Each affected layer has at least one pass without a positive finite contribution. The ranking code maps nonfinite scores to zero. In the coding manifest, all scores are zero at \texttt{L16--L23}, where index order selects experts 0--63. We exclude both experiments from the analysis. Their results in the earlier \href{https://doi.org/10.5281/zenodo.25058774}{Zenodo version} cannot establish a sparsity threshold or an effect of domain specialization.
 
-\begin{table}[t]
-\centering
-\caption{\textbf{General Sparsity Cliff (\texttt{128E$\to$64E}, Unhealed Tier-0) vs.\ Unpruned 2-Bit Reference.} Even mild 25\% post-training expert pruning triggers a $-21.5$\,pt \texttt{MMLU-Pro} drop on an already mid-training-pruned ($384\to 128$) MoE, directly motivating our pivot to open-source sub-3-bit loop-aware quantization (\laquant{}).}
-\label{tab:cliff}
-\small
-\setlength{\tabcolsep}{5pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrrrrrr@{}}
-\toprule
-\textbf{Checkpoint (Experts / Sparsity)} & \textbf{Mean KLD $\downarrow$} & \textbf{Top-1 $\uparrow$} & \textbf{WT-2 PPL $\downarrow$} & \textbf{Code KLD $\downarrow$} & \textbf{ARC-C (250) $\uparrow$} & \textbf{MMLU-Pro (200) $\uparrow$} \\
-\midrule
-\texttt{128E} (0.0\%, BF16 ref) & 0.0496 & 98.47\% & 9.092 & 0.0034 & 95.2\% & 36.5\% \\
-\texttt{96E} (25.0\%, Tier-0) & 0.4397 & 83.12\% & 10.945 & 0.0760 & 93.6\% & 15.0\% \\
-\texttt{80E} (37.5\%, Tier-0) & 0.6503 & 78.83\% & 12.726 & 0.1682 & 92.0\% & 11.5\% \\
-\texttt{64E} (50.0\%, Tier-0) & 0.8451 & 74.04\% & 15.724 & 0.3189 & 71.6\% & 12.5\% \\
-\midrule
-\emph{Ref: Unpruned 128E \textup{\texttt{UD-IQ2\_XXS}} (8.49\,GB)} & --- & --- & --- & --- & \best{94.4\%} & \best{33.5\%} \\
-\bottomrule
-\end{tabular}}
-\end{table}
+For the separate 240-sequence profile analyzed above, the archived manifest records strictly positive minimum composite scores in all 24 layers. The per-pass similarities are also finite. These checks cannot rule out individual missing contributions because the raw pass accumulators for this run are unavailable. Appendix~\ref{app:repro} identifies the records used for these checks.
 
-This boundary result is both honest and actionable: \lareap{} remains essential when deploying native \texttt{NVFP4/MXFP8} Safetensors on \texttt{vLLM}/\texttt{SGLang}/\texttt{transformers} (where 2-bit GGUFs cannot run), whereas for consumer 12\,GB GGUF inference, preserving all 128 experts at 2.4--2.6\,bpw unlocks dramatically higher accuracy. This directly motivates \laquant{}.
-
-% =========================================================================
-% SECTION 4: PART II — LA-QUANT
-% =========================================================================
-\section{Part II: Loop-Aware Mixed-Precision Quantization and Differentiable GGUF Block-Scale Distillation (LA-Quant)}
+\section{Mixed-precision quantization and scale distillation (LA-Quant)}
 \label{sec:laquant}
 
-\laquant{} is a fully open-source, reproducible Apache-2.0 pipeline producing zero-patch mainline \texttt{llama.cpp b12818+} GGUFs at strict consumer byte budgets (8.445\,GB for \texttt{2.6bpw} and 7.745\,GB for \texttt{2.4bpw}). It integrates three tightly coupled algorithmic components: (1)~an imatrix-weighted signed 4-level optimal \texttt{Q2\_0} quantizer repairing a critical mainline bug, (2)~Empirical-Bayes 3D MoE imatrix regularization paired with exact autograd Loop-Jacobian MCKP bit allocation, and (3)~a bit-exact differentiable GGML engine executing $L_2$-anchored forward-KL block-scale distillation with direct binary GGUF write-back.
+Algorithm~\ref{alg:mckp} retains all 128 experts. We target language-model file budgets of 8.445 and 7.745\,GB. The names 2.6bpw and 2.4bpw denote approximate bits per weight, calculated over 26.07B language-model parameters. The separate vision projector and drafter are excluded from these file sizes.
 
-\subsection{Forensic Fix for Mainline \texttt{Q2\_0} Unsigned-Ternary Collapse}
+\subsection{Signed four-level \texttt{Q2\_0} quantization}
 \label{sec:q20}
 
-Because \texttt{ffn\_down\_exps} has inner dimension $1152 \not\equiv 0 \pmod{256}$, sub-4-bit down-projections must use \texttt{Q2\_0} (\texttt{type\_id=42}, block size $B=64$, 18\,bytes/block = 2.25\,bpw: one FP16 scale $d$ plus 16 packed 2-bit bytes). Tensor-by-tensor forensic inspection of mainline \texttt{llama-quantize b12818} against Unsloth \texttt{UD-IQ2\_XXS} and Ora \texttt{2.6bpw} revealed a severe bug in mainline's \texttt{quantize\_row\_q2\_0}: it constrains $d > 0$, emits zero $q=3$ codes, and zeroes \textbf{77.6\%} of all weights ($\cos = 0.685$, $+24\%$ output RMS inflation), exploding pre-tuning OOD KLD to $0.21244$. Additionally, running \texttt{llama-quantize ... IQ2\_XXS} silently down-quantized 32 tiny \texttt{BF16} attention control tensors (\texttt{attn\_sink\_proj}, \texttt{attn\_k\_conv\_proj}, \texttt{attn\_v\_conv\_proj}, $<4$\,MB total) unless explicitly pinned to \texttt{=bf16}.
+For most down projections we use \texttt{Q2\_0}, which stores one FP16 scale and 64 two-bit codes in 18 bytes (2.25 bits per weight). In a preliminary conversion using \texttt{llama-quantize} we observed positive scales with no use of code 3 in the inspected blocks. This motivated a search over both scale signs. We make no claim about other builds or all tensors in the original file.
 
-Yet \texttt{ggml}'s runtime \texttt{Q2\_0} dequantizer evaluates:
+The \texttt{ggml} dequantizer reconstructs each weight as
 \begin{equation}
   \hat{w}_i = d \cdot (q_i - 1), \qquad q_i \in \{0, 1, 2, 3\}, \quad d \in \mathbb{F}_{16}\text{ (signed)},
 \end{equation}
-which natively supports \emph{both} asymmetric 4-level alphabets $\{-d, 0, +d, +2d\}$ ($d>0$) and $\{+d, 0, -d, -2d\}$ ($d<0$) on every 64-element block without modifying a single line of C++ runtime code!
+so either sign can represent the larger-magnitude tail of a block. The existing decoder supports both signs.
 
-\begin{algorithm}[t]
-\caption{Imatrix-Weighted Signed 4-Level Optimal \texttt{Q2\_0} Solver (\texttt{quantize\_q2\_0\_signed\_4level})}
+\begin{algorithm}[tbp]
+\caption{Signed four-level \texttt{Q2\_0} quantization by alternating least squares}
 \label{alg:q20}
 \small
 \begin{algorithmic}[1]
-\Require Unscaled weight tensor $W \in \R^{M \times 64}$ (preserving sibling \texttt{.scale} dynamic range), optional channel imatrix $H_{\mathrm{in}} = S_2 / N + 0.05\,\bar{H}_{\mathrm{in}}$, iterations $T=5$, scale boost $\gamma_b$ (default $1.055$)
+\Require Unscaled weights $W\in\R^{M\times64}$, importance $h$ (input second moment plus 5\% of its channel mean), $T=4$ iterations, scale multiplier $\gamma_b$
 \Ensure Packed GGML \texttt{block\_q2\_0} bytes (\texttt{uint8}, $18$\,B/block)
 \State Normalize per-block importance $u_{b,i} \gets h_{b,i} / \max(\mathrm{mean}_j(h_{b,j}), 10^{-12})$ \Comment{$u_{b,i}=1$ if unweighted}
-\State Compute weighted block RMS $\sigma_b \gets \sqrt{\sum_{i=1}^{64} u_{b,i} W_{b,i}^2 / \sum_{i=1}^{64} u_{b,i}}$
+\State $\sigma_b \gets \max\{10^{-8},\sqrt{\sum_i u_{b,i} W_{b,i}^2 / \max(\sum_i u_{b,i},10^{-8})}\}$
 \State Initialize $\mathcal{E}_b^* \gets +\infty$, $d_b^* \gets 0$, $q_b^* \gets \mathbf{1}$
 \For{$s \in \{+1, -1\}$ and $c \in \{0.75, 0.95, 1.15, 1.40\}$}
   \State $d_b \gets s \cdot c \cdot \sigma_b$
   \For{$t = 1 \dots T$} \Comment{Importance-weighted alternating least squares}
     \State $\tilde{q}_{b,i} \gets \mathrm{clip}\bigl(\mathrm{round}(W_{b,i} / d_b),\,-1,\,2\bigr)$
-    \State $d_b \gets \dfrac{\sum_{i=1}^{64} u_{b,i} W_{b,i} \tilde{q}_{b,i}}{\max\!\bigl(\sum_{i=1}^{64} u_{b,i} \tilde{q}_{b,i}^2,\, 10^{-8}\bigr)}$
+    \State $d_{\rm new} \gets \dfrac{\sum_{i=1}^{64} u_{b,i} W_{b,i} \tilde{q}_{b,i}}{\max\!\bigl(\sum_{i=1}^{64} u_{b,i} \tilde{q}_{b,i}^2,\, 10^{-8}\bigr)}$
+    \State If $|d_{\rm new}|>10^{-8}$, set $d_b \gets d_{\rm new}$
   \EndFor
-  \State $d_b^{\mathrm{fp16}} \gets \mathrm{cast}_{\mathbb{F}_{16}}(d_b)$; \quad $\tilde{q}_{b,i}^{\mathrm{fin}} \gets \mathrm{clip}\bigl(\mathrm{round}(W_{b,i} / d_b^{\mathrm{fp16}}),\,-1,\,2\bigr)$
+  \State $d_b^{\mathrm{fp16}} \gets \mathrm{cast}_{\mathbb{F}_{16}}(d_b)$
+  \State Project onto $[-1,2]$ as in the inner loop using $d_b^{\mathrm{fp16}}$ to get $\tilde{q}_{b,i}^{\mathrm{fin}}$, or set it to 0 for a zero scale
   \State $\mathcal{E}_b \gets \sum_{i=1}^{64} u_{b,i} \bigl(W_{b,i} - d_b^{\mathrm{fp16}} \tilde{q}_{b,i}^{\mathrm{fin}}\bigr)^2$
   \State Update $(d_b^*, q_b^*) \gets (d_b^{\mathrm{fp16}}, \tilde{q}_b^{\mathrm{fin}} + 1)$ wherever $\mathcal{E}_b < \mathcal{E}_b^*$
 \EndFor
-\State Optionally apply mild RMS compensation $d_b^* \gets \mathrm{cast}_{\mathbb{F}_{16}}(\gamma_b d_b^*)$ and re-project $q_b^*$
+\State For $\gamma_b\ne1$, rescale $d_b^*\gets\mathrm{cast}_{\mathbb F_{16}}(\gamma_b d_b^*)$ and project the codes again
 \State Pack $(d_b^* \in \mathbb{F}_{16},\, q_b^* \in \{0,1,2,3\}^{64})$ into standard 18-byte \texttt{block\_q2\_0} layout
 \end{algorithmic}
 \end{algorithm}
 
-Algorithm~\ref{alg:q20} solves exact importance-weighted alternating least squares (ALS) over both signs $s\in\{+1,-1\}$ and four initial scale multipliers $c\in\{0.75,0.95,1.15,1.40\}$, snapping $d$ to exact IEEE-754 FP16 before final code projection and preserving sibling \texttt{.scale} dynamic range on \texttt{L0--L19} (avoiding double-scaling or FP16 underflow). Running on GPU or high-RAM CPU, this solver lifts \texttt{Q2\_0} weight cosine from \textbf{0.685 $\to$ 0.928--0.936} and achieves \textbf{$-9.2\%$ to $-13.5\%$ lower importance-weighted MSE than Unsloth's \texttt{Q2\_0}} and \textbf{$-20.9\%$ lower than Ora's \texttt{Q2\_0}}.
+Algorithm~\ref{alg:q20} tries eight initializations and recomputes the codes after FP16 rounding. The sensitivity probe uses $\gamma_b=1$. The CPU build script defaults to a post-search multiplier of 1.055 for both targets. The allocation reports omit command-line overrides, so we cannot establish the exact setting for the distributed binaries. We do not have a controlled downstream comparison that isolates this encoder change.
 
-\subsection{Empirical-Bayes 3D MoE Imatrix Regularization and Loop-Jacobian MCKP Allocation}
+\subsection{Importance regularization and empirical bit allocation}
 \label{sec:mckp}
 
-\paragraph{Empirical-Bayes 3D MoE Imatrix Regularization.} To stabilize rarely routed experts ($41\text{--}500$ tokens) and tame the $78.4\times$ \texttt{L18} / $32.9\times$ \texttt{L19} \texttt{ffn\_down} spikes observed in \S\ref{sec:energy}, we transform every 3D MoE entry $(S_{e,c}, N_e)$ in our 618-chunk balanced decontaminated \texttt{imatrix\_rich\_v200.gguf} via Empirical-Bayes shrinkage toward the pooled layer second moment $\bar{h}_c = \sum_e S_{e,c} / \sum_e N_e$ with pseudo-count $\tau = 2000$:
-\begin{equation}
+\paragraph{Regularizing input statistics.} Some experts receive relatively few observations. For each expert tensor in the 618-chunk importance matrix, we shrink per-expert channel moments toward a pooled estimate. With counts $N_e$ floored at one, $\bar{h}_c=\sum_e S_{e,c}/\sum_e N_e$ and a fixed pseudo-count $\tau=2000$, we use
+\begin{equation}\label{eq:shrinkage}
   \hat{h}_{e,c} = \frac{S_{e,c} + \tau\,\bar{h}_c}{N_e + \tau},
   \qquad
   \hat{h}^{\mathrm{cap}}_{e,c} = \min\!\Bigl(\hat{h}_{e,c},\; \exp\!\bigl(\mathrm{med}_c(\log \hat{h}_{e,c}) + 5.0 \cdot 1.4826 \cdot \mathrm{MAD}_c(\log \hat{h}_{e,c})\bigr)\Bigr),
 \end{equation}
-where the $5\times\mathrm{MAD}$ log-space winsorization is applied selectively to \texttt{ffn\_down\_exps} tensors while leaving 2D attention imatrix entries untouched.
+where the median absolute deviation (MAD) is taken over channels within one expert. For the logarithm we floor its argument at $10^{-12}$ and floor the MAD at $10^{-4}$. Only down projections receive the cap. Two-dimensional attention statistics are left unchanged.
 
-\paragraph{Exact Autograd Loop-Jacobian + Coda/Outlier MCKP.} Given the $N=48$ allocatable MoE weight tensors ($\{\texttt{ffn\_gate\_up\_exps}, \texttt{ffn\_down\_exps}\} \times 24$ layers), fixed non-MoE overhead $B_{\mathrm{fix}} = 1.24$\,GB (preserving embeddings, \texttt{output.weight}, attention, \texttt{BF16} controls, routers, and FP32 cross-pass queries), and a strict total file budget $B_{\max} \in \{8.445\text{\,GB},\, 7.745\text{\,GB}\}$, we formulate bit allocation as a \emph{Multiple-Choice Knapsack Problem (MCKP)}:
-\begin{equation}
-  \min_{\{x_{i,m} \in \{0,1\}\}}
-  \sum_{i=1}^{48} \sum_{m \in \mathcal{M}_i} x_{i,m} \cdot \mu_i \Bigl[(1 - \alpha_{\mathrm{vis}})\,\Delta_{i,m}^{\mathrm{text}} + \alpha_{\mathrm{vis}}\,\Delta_{i,m}^{\mathrm{vis}}\Bigr]
-  \quad\text{s.t.}\quad
-  \sum_{m \in \mathcal{M}_i} x_{i,m} = 1\;\forall i,\;\;
-  B_{\mathrm{fix}} + \sum_{i,m} x_{i,m}\,b_{i,m} \le B_{\max},
+\paragraph{Allocation objective.} Each of 24 layers contributes a gate/up tensor and a down tensor. For each tensor $i$ we choose one format $m$ of size $b_{i,m}$ bytes, reserving $B_{\rm fix}=1.24$\,GB for other weights. This gives a multiple-choice knapsack problem (MCKP),
+\begin{equation}\label{eq:allocation}
+\begin{aligned}
+  \min_{x_{i,m}\in\{0,1\}} &\sum_{i,m} x_{i,m}c_{i,m},\qquad
+  \sum_{m\in\mathcal M_i} x_{i,m}=1\quad(\forall i),\qquad B_{\rm fix}+\sum_{i,m} x_{i,m}b_{i,m}\le B_{\max},\\
+  c_{i,m}&=a_{i,m}u_i
+  \left[0.88\,\Delta_i^{\rm text}+0.12\,r\,\Delta_i^{\rm vis}\right].
+\end{aligned}
 \end{equation}
-where $\mathcal{M}_i = \{\texttt{IQ1\_S}, \texttt{IQ1\_M}, \texttt{IQ2\_XXS}, \texttt{IQ2\_XS}, \texttt{IQ2\_S}\}$ for \texttt{ffn\_gate\_up\_exps} (with $\ge \texttt{IQ2\_XXS}$ enforced from \texttt{L5} onward to prevent 1-bit loop-entry collapse), $\mathcal{M}_i = \{\texttt{Q2\_0}, \texttt{NVFP4}\}$ for \texttt{ffn\_down\_exps} (\texttt{Q2\_0} on \texttt{L20--L23} where upstream is \texttt{MXFP8}), and $\alpha_{\mathrm{vis}} = 0.12$. Each option cost combines single-tensor empirical forward-KL sensitivity with the exact 3-pass autograd Loop-Jacobian $J_L \cdot E_L$ (measured via backward hooks across all 3 passes, $\mu_i = P_{l(i)} \in \{1, 3\}$), \texttt{ffn\_down} outlier amplification $(\mathrm{out}_L / \mathrm{med}(\mathrm{out}))^{0.55}$ with boundary protection on loop/coda transitions \texttt{L5, L17, L18, L19}, and Coda readout weighting on \texttt{L19--L23}. Algorithm~\ref{alg:mckp} solves this integer program via Pareto dominance pruning and dynamic programming, emitting exact anchored regex rules verified 1-to-1 against every GGUF tensor name. Together with Algorithm~\ref{alg:q20} and Empirical-Bayes imatrix regularization, pre-tuning OOD-64 KLD drops by more than half from $0.21244 \to \mathbf{0.09375}$ (\texttt{2.6bpw}, 8.438\,GB) and $\mathbf{0.12280}$ (\texttt{2.4bpw}, 7.738\,GB).
+Each $\Delta_i$ measures the increase in forward KL when only tensor $i$ is replaced with its signed \texttt{Q2\_0} approximation, floored at $10^{-6}$. We probe nine text and three vision items. We use $r=\sum_i\Delta_i^{\rm text}/\sum_i\Delta_i^{\rm vis}=0.20678$ to equalize aggregate scales. Each probe uses the original importance moments and includes all visits to the shared tensor. In the code the division by the visit count cancels the solver's multiplication by that count. The empirical objective therefore has no extra factor for repeated layers or their energy. The coefficients below are heuristics for this architecture.
 
-\begin{algorithm}[t]
-\caption{Loop-Aware MCKP Bit Allocation and GGUF Construction}
+Let $L$ denote the physical layer of tensor $i$. For down projections, $a_{i,m}=1$ for \texttt{Q2\_0} and 0 for \texttt{NVFP4}, with only \texttt{Q2\_0} allowed at \texttt{L20--L23}. Let $o_L$ be the pooled channel maximum divided by the median. Then
+\[
+ u_i=0.65\max\{1,o_L/\mathrm{median}_{k}(o_k)\}^{0.55}
+ \begin{cases}1.85 & L\in\{5,17,18,19\},\\1 & \text{otherwise}.\end{cases}
+\]
+For gate/up projections, $u_i=5$ for $L\ge19$, $1.55$ for $L\in\{16,17\}$, and 1 elsewhere. In order of \texttt{IQ1\_S}, \texttt{IQ1\_M}, \texttt{IQ2\_XXS}, \texttt{IQ2\_XS}, and \texttt{IQ2\_S}, the format factors $a_{i,m}$ are $0.825,0.594,0.372,0.223,0.160$. We exclude the first two formats from \texttt{L5} onward. The profiling code uses ratios of KL increments from selected Unsloth gate/up tensors to the corresponding \texttt{Q2\_0} probes, enforces a monotone ordering and interpolates \texttt{IQ1\_M}. These saved factors approximate relative errors. The underlying ratio samples are unavailable. The objective neglects interactions among replacements.
+
+\begin{algorithm}[tbp]
+\caption{Precision allocation under a file budget and GGUF construction}
 \label{alg:mckp}
 \small
 \begin{algorithmic}[1]
-\Require Base \texttt{auto}-converted GGUF, 618-chunk \texttt{imatrix}, autograd Loop-Jacobian profile $\{J_L, E_L\}$, single-tensor text/vision KL profiles $\{\Delta^{\mathrm{text}}, \Delta^{\mathrm{vis}}\}$, strict byte budget $B_{\max}$
-\Ensure Validated base GGUF $\le B_{\max}$ with upgraded signed 4-level \texttt{Q2\_0}
-\State Regularize 3D MoE imatrix via Empirical-Bayes shrinkage ($\tau=2000$) and $5\times\mathrm{MAD}$ \texttt{ffn\_down} winsorization
-\State For each tensor $i \in \{1\dots 48\}$, prune dominated options $(b_{i,m}, c_{i,m})$ keeping only strictly decreasing cost vs.\ size
-\State Compute residual capacity $R = B_{\max} - B_{\mathrm{fix}} - \sum_i b_{i,0}$ and GCD/ceiling capacity unit $u$ ($\le 65{,}536$ DP states)
-\State Solve exact DP table $\mathrm{DP}[w] = \min$ weighted error for residual units $\le w$; backtrack optimal assignment $m^*(i)$
-\State Verify exact byte feasibility ($B_{\mathrm{fix}} + \sum_i b_{i,m^*(i)} \le B_{\max}$) and 1-to-1 anchored \texttt{-{}-tensor-type} regex rules (pinning 32 \texttt{BF16} attention controls)
+\Require Converted model, input moments, probe increments, channel ratios and budget $B_{\max}$
+\Ensure Base GGUF within the byte budget
+\State Shrink expert moments and cap outliers for down projections using Eq.~\eqref{eq:shrinkage}
+\State Compute $c_{i,m}$ from Eq.~\eqref{eq:allocation} for each feasible format and discard dominated size--cost pairs
+\State Subtract fixed overhead and the cheapest feasible format sizes from the budget
+\State Use dynamic programming on discretized residual capacity, then backtrack the formats
+\State Verify the byte bound and generate one rule per tensor, keeping 32 attention controls in BF16
 \State Invoke mainline \texttt{llama-quantize b12818} with regularized imatrix and generated rules
-\State Patch every \texttt{Q2\_0} tensor in-place using Algorithm~\ref{alg:q20} (\texttt{upgrade\_q2\_0\_tensors\_in\_gguf}), asserting $\cos \ge 0.88$
+\State Repack each \texttt{Q2\_0} tensor using Algorithm~\ref{alg:q20} and verify final file size
 \end{algorithmic}
 \end{algorithm}
 
-\subsection{Bit-Exact Differentiable GGML Engine and \texorpdfstring{L\textsubscript{2}}{L2}-Anchored Block-Scale Distillation}
+\subsection{Differentiable dequantization and anchored scale distillation}
 \label{sec:distill}
 
-Even after optimal mixed-precision allocation, block quantization introduces compounding cross-pass scale drift across 48 logical layers. Fine-tuning integer codes is discrete and slow, whereas super-block floating-point scales ($d$, dual-scale $d_{\min}$ on \texttt{Q2\_K/Q4\_K/Q5\_K}, and FP32 outer \texttt{.scale} tensors on \texttt{L0--L19}) are continuous and directly editable in-place inside standard \texttt{.gguf} binaries without altering file size, kernel dispatch, or runtime compatibility.
+The packed integer codes stay fixed throughout distillation. We optimize block scales and applicable minimum scales throughout the model, along with FP32 outer scales at \texttt{L0--L19}. These values occupy fixed offsets in GGUF, so updating them preserves file size.
 
-\paragraph{Bit-Exact Differentiable GGML Dequantizer (17 Formats, 40.7\texttimes{} Triton Speedup).} In \path{src/inkling_prune/quant/gguf_blocks.py}, we implement pure-PyTorch differentiable dequantization and binary offset patching for \textbf{17 GGML quantization formats}: \texttt{Q8\_0}, \texttt{Q2\_K}--\texttt{Q6\_K}, \texttt{IQ1\_S}, \texttt{IQ1\_M}, \texttt{IQ2\_XXS}, \texttt{IQ2\_XS}, \texttt{IQ2\_S}, \texttt{IQ3\_XXS}, \texttt{IQ3\_S}, \texttt{IQ4\_NL}, \texttt{IQ4\_XS}, \texttt{NVFP4}, and \texttt{Q2\_0}. Every format is unit-tested against compiled \texttt{ggml-base.dll} (\texttt{llama.cpp b12818}) to \textbf{$0.000 \times 10^0$ maximum absolute difference}. Pre-warming CUDA lookup tables (\texttt{IQ1/IQ2/IQ3} grids) and fusing unpacking kernels via \path{@torch.compile(dynamic=True)} cuts full 48-layer forward dequantization latency from $15.17\text{\,s} \to \mathbf{0.44\text{\,s}}$ (\textbf{40.7\texttimes{}} speedup), enabling end-to-end 26.4B block-scale distillation in under 40 minutes on a single A100-40GB (peak 24.9--26.7\,GiB VRAM with gradient checkpointing).
+\paragraph{Differentiable dequantization.} The PyTorch implementation in \path{src/inkling_prune/quant/gguf_blocks.py} unpacks GGML blocks so gradients can flow through the scale parameters at every visit. The saved discrete codes constrain the update. With a zero initial scale, a multiplicative update cannot make it nonzero. Two A100-40GB tuning runs took 35.2 and 40.2 minutes, with peak memory of 26.72 and 24.88\,GiB for 2.6 and 2.4\,bpw, respectively.
 
-\paragraph{Scale-Invariant Multiplicative Parameterization and L\textsubscript{2} Anchor Regularization.} Raw block scales span four orders of magnitude across mixed GGML formats (from $\sim 10^{-3}$ in \texttt{Q8\_0} to $\sim 10^{1}$ in \texttt{NVFP4}). Parameterizing each trainable scale multiplicatively around its frozen initial value $d_0$:
+\paragraph{Scale parameterization.} We represent changes relative to the initial scale $d_0$ using
 \begin{equation}
   d_{\mathrm{eff}} = d_0 \odot m_d, \qquad m_d \text{ initialized to } \mathbf{1} \in \R^{N_{\mathrm{blocks}}},
 \end{equation}
-(and identically $d_{\min,\mathrm{eff}} = d_{\min,0} \odot m_{d_{\min}}$, outer scales $s_{\mathrm{eff}} = s_0 \odot m_s$) renders AdamW step sizes completely scale-invariant across all 17 formats. Crucially, optimizing $208.8\text{M}\text{--}272.5\text{M}$ continuous scales on a compact $120\text{K}$-token multimodal distillation cache risks memorizing calibration sequences and drifting on OOD prose. We resolve this by adding a mean-reduced \textbf{L\textsubscript{2} scale anchor penalty} pulling every multiplier toward identity ($\mathbf{1}$):
-\begin{equation}
+and use analogous multipliers for minimum and outer scales. We penalize deviations from the initial values. With $\mathcal T$ the set of trainable multiplier tensors and $B$ a batch of sequences, the loss is
+\begin{equation}\label{eq:loss}
   \mathcal{L}_{\mathrm{LA\text{-}Quant}}(m)
-  = \underbrace{\frac{1}{|B|}\sum_{t \in B} \kl\!\Bigl(P_T^{(64)}(\cdot \mid x_{<t}) \;\Big\|\; P_S(\cdot \mid x_{<t};\, m)\Bigr)}_{\text{Top-64 Cached Teacher Forward KL}}
+  =\frac{1}{|B|}\sum_{x\in B}\frac{1}{n_x}\sum_{t=1}^{n_x}
+   \kl\!\left(P_T^{(64)}(\cdot\mid x_{<t})\,\|\,P_S(\cdot\mid x_{<t};m)\right)
   \;+\;
   \lambda_{\mathrm{anc}} \cdot \frac{1}{|\mathcal{T}|}\sum_{\theta \in \mathcal{T}} \mathrm{mean}\!\bigl((\theta - \mathbf{1})^2\bigr),
 \end{equation}
-with $\lambda_{\mathrm{anc}} = 10^{-2}$ (\texttt{-{}-scale-anchor-wd 1e-2}), cosine learning rate ($\mathrm{lr}=1.5\times 10^{-3}$), gradient clipping $1.0$, safety clamping $m_d \in [-4, 4]$ ($[0, 4]$ for unsigned \texttt{NVFP4} scales), and validation early stopping (selecting step~15 for both \texttt{2.6bpw} and \texttt{2.4bpw}). Finally, Algorithm~\ref{alg:distill} writes the optimized FP16/FP32 scales back to their exact byte offsets in the target \texttt{.gguf} and strictly re-evaluates the \emph{reloaded disk binary} (capturing exact FP16 rounding) before passing greedy \texttt{llama-cli} sanity checks.
+where $n_x$ counts scored positions. We renormalize the teacher on its cached top 64 tokens and gather those entries from the student's full-vocabulary log softmax. Temperature is one. The anchor coefficient is $10^{-2}$. Each multiplier tensor receives equal weight in the penalty, irrespective of its size. AdamW uses zero weight decay, warmup and cosine decay. Both logs end at step 18 and select step 15. Algorithm~\ref{alg:distill} gives launcher defaults for the learning rate and batching. The 210 sequences describe cache capacity. With eight sequences per update, step 15 would use only 120 sequence presentations. The logs omit runtime overrides. There is no matched run with the anchor disabled.
 
-\begin{algorithm}[t]
-\caption{L\textsubscript{2}-Anchored Differentiable GGUF Block-Scale Forward-KL Distillation}
+\begin{algorithm}[tbp]
+\caption{Distilling GGUF scales with an $L_2$ penalty}
 \label{alg:distill}
 \small
 \begin{algorithmic}[1]
-\Require Base GGUF $\mathcal{G}_0$, 13-gram-decontaminated multimodal top-64 teacher cache $\mathcal{C}_{\mathrm{train}}$ ($120\text{K}$ tokens, 210 seqs), fast validation subset $\mathcal{C}_{\mathrm{val}}$ (28 items), anchor weight $\lambda_{\mathrm{anc}}=10^{-2}$, lr $=1.5\times 10^{-3}$
+\Require Base GGUF $\mathcal G_0$, top-64 cache (210 sequences, about 120K tokens available), 28 monitoring items, 18 logged steps, default peak learning rate $1.5\times10^{-3}$, $\lambda_{\rm anc}=10^{-2}$
 \Ensure Tuned, disk-verified GGUF $\mathcal{G}^*$ (identical file size and format layout to $\mathcal{G}_0$)
 \State Attach differentiable scale modules to all $49$ quantized tensors ($48$ MoE + \texttt{output.weight}) and $40$ FP32 outer \texttt{.scale} tensors ($272.5\text{M}$ params on 2.6\,bpw; $208.8\text{M}$ on 2.4\,bpw), keeping packed \texttt{uint8} payloads frozen
-\State Initialize all multiplicative parameters $m_d, m_{d_{\min}}, m_s \gets \mathbf{1}$; snapshot best state $m^* \gets \mathbf{1}$
-\For{optimization step $s = 1 \dots S$}
-  \State Accumulate forward-KL gradients over micro-batches from $\mathcal{C}_{\mathrm{train}}$ via \texttt{@torch.compile} GGML dequantization + activation checkpointing
+\State Initialize all multipliers and the best state $m^*$ to $\mathbf{1}$
+\For{optimization step $s=1,\ldots,18$}
+  \State Accumulate the KL term in Eq.~\eqref{eq:loss} over eight sequences per update (default), grouping up to four equal-length text sequences per micro-batch and processing vision sequences individually
   \State Backpropagate $L_2$ anchor loss $\lambda_{\mathrm{anc}} \cdot \frac{1}{|\mathcal{T}|}\sum_{\theta\in\mathcal{T}}\mathrm{mean}((\theta - \mathbf{1})^2)$
-  \State Clip grad norm ($\le 1.0$), step AdamW + cosine LR, clamp scale multipliers ($[0,4]$ on \texttt{NVFP4}, $[-4,4]$ else)
-  \If{$s \in \text{eval schedule}$ and $\mathrm{KLD}_{\mathrm{val}}(m) < \mathrm{KLD}_{\mathrm{val}}^*$}
+  \State Clip gradient norm to 1 and step AdamW and the scheduler
+  \State Clamp multipliers to $[-3,3]$ for signed scales, $[0,3]$ for \texttt{NVFP4}, and $[0.05,3]$ for outer scales
+  \If{$s\in\{10,15,18\}$ and validation score improves over the best so far, including step 0}
     \State Update $m^* \gets \mathrm{clone}(m)$ \Comment{Selected $s^*=15$ for both 2.6\,bpw and 2.4\,bpw}
   \EndIf
 \EndFor
 \State Patch $d_{\mathrm{eff}}(m^*)$ in-place at exact GGUF binary byte offsets $\to \mathcal{G}^*$
-\State Reload $\mathcal{G}^*$ from disk (including exact IEEE-754 FP16 scale quantization), verify 92-item KLD and \texttt{llama-cli} sanity
+\State Reload the exported weights, evaluate the 92-item cache and check generation with \texttt{llama-cli}
 \end{algorithmic}
 \end{algorithm}
 
-% =========================================================================
-% SECTION 5: EXPERIMENTAL EVALUATION
-% =========================================================================
-\section{Experimental Evaluation and Consumer Hardware Telemetry}
+\section{Experimental evaluation}
 \label{sec:eval}
 
-\subsection{Experimental Protocol, Decontamination, and Hardware Setup}
+\subsection{Protocol and hardware}
 
-\paragraph{Strict 13-Gram Decontamination Gate.} Every calibration and distillation corpus (\lareap{} Wave~1 240-seq, \texttt{64E-Coder} 600-seq, 618-chunk \texttt{imatrix\_rich\_v200.gguf}, and the 210-seq / $120\text{K}$-token Phase~3 distillation cache) passed an automated 13-gram exact-match and normalized-substring filter indexing $1{,}319$ GSM8K~\citep{cobbe2021gsm8k}, $164$ HumanEval~\citep{chen2021humaneval}, $257$ MBPP-sanitized~\citep{austin2021mbpp}, $1{,}172$ ARC-Challenge~\citep{clark2018arc}, $12{,}032$ MMLU-Pro~\citep{wang2024mmlupro}, and all 5 Playwright UI prompts ($14{,}949$ items total; \textbf{0 leaked samples}).
+\paragraph{Data screening.} The initial pruning calibration script checks text against benchmark questions or prompts from GSM8K~\citep{cobbe2021gsm8k}, HumanEval~\citep{chen2021humaneval}, sanitized MBPP~\citep{austin2021mbpp}, ARC-Challenge~\citep{clark2018arc} and five interface tasks using word 13-grams and normalized substrings. It logs zero removals. The quantization pipeline also attempts to index MMLU-Pro~\citep{wang2024mmlupro}, IFEval, MATH-500 and the 64 evaluation prompts. Indexing can skip unavailable sources. The separate Tier-1 text loader does not apply this filter. HellaSwag is absent from the screening lists. We cannot certify disjointness from training or exclude paraphrases and pretraining exposure.
 
-\paragraph{Hardware \& Exact Parity Flags.} All consumer deployment benchmarks were executed on an \textbf{NVIDIA GeForce RTX~3060 12\,GB} (12,288\,MiB VRAM, Windows 11 with live DWM compositor overhead) paired with an Intel Core i5-10400 and \textbf{16\,GB host RAM} (15.8\,GiB usable), running pinned \texttt{ggml-org/llama.cpp b12818} (\texttt{8e23278c7c}) with identical serving flags across all models:
+\paragraph{Hardware.} The local system comprises an RTX~3060 (12,288\,MiB), an Intel Core i5-10400, and 16\,GB of host RAM running Windows 11. We serve GPU-resident models with \texttt{llama.cpp b12818} using
 \begin{center}
-\texttt{-ngl 99 -np 1 -lm none -fa on -ctk q8\_0 -ctv q8\_0 -{}-cache-ram 0 -{}-jinja}
+\verb|-ngl 99 -np 1 -lm none -fa on -ctk q8_0 -ctv q8_0 --cache-ram 0 --jinja|
 \end{center}
-together with \path{mmproj-F16.gguf} (0.639\,GB) and \path{dspark-Inkling-2-Mini-Q8_0.gguf} (0.504\,GB; \texttt{-{}-spec-type draft-dspark -ngld 99}). Telemetry is sampled every 100\,ms via \texttt{pynvml} (peak GPU VRAM) and \texttt{psutil} (peak process private RSS). To anchor downstream retention against the true uncompressed capability ceiling, we evaluated the official near-lossless unpruned 128E \path{ggml-org/Inkling-2-Mini-Q8_0.gguf} (27.82\,GB, SHA-256 verified, WikiText-2 KLD $0.0030$ vs.\ BF16) on Colab A100-40GB using the exact same \texttt{b12818} native \texttt{/completion} harness.
+Multimodal serving adds a 0.639\,GB projector, and speculative decoding adds the 0.504\,GB \textsc{DSpark} drafter. Device usage is sampled at roughly 100\,ms intervals. The 27.82\,GB \texttt{Q8\_0} reference ran on an A100-40GB. We use it as a task reference and make no speed comparisons across the two devices.
 
-\subsection{Disk-Verified 92-Item Held-Out KLD Audit and Paired Vision UI Wins}
+\subsection{Forward KL after export and reuse of evaluation data}
+\label{sec:reuse}
 
-Table~\ref{tab:kld92} and Figure~\ref{fig:laquant}(b) report disk-reloaded forward KLD against cached top-256 unpruned 128E teacher logprobs across 92 strictly held-out items spanning three domains: 64 frozen OOD replies from \path{mlabonne/open-perfectblend} ($10{,}969$ tokens), 12 clean post-image Vision UI grounding prompts ($844$ tokens), and 16 held-out Code prompts ($8{,}192$ tokens).
+For KLD we compare GGUF weights loaded in PyTorch against cached teacher log probabilities. We renormalize the top 256 teacher entries and use a full student softmax. This differs from the full-vocabulary teacher in Table~\ref{tab:lareap_ablation}. Even identical logits would give $-\log P_T(\mathrm{top}\ 256)$ per position after truncation. A separate generation check uses \texttt{llama.cpp}.
 
-\begin{table}[t]
+The cache covers 64 replies to \path{mlabonne/open-perfectblend} prompts, 12 synthetic interface prompts and 16 code sequences. For prose, scoring begins at the last prompt position and includes the final next-token prediction after each reply. The 10,905 reply tokens therefore give 10,969 scored positions. We score 844 post-image positions and 8,192 code positions. The interface generator shares six seeds with the pruning validation set, which scores the entire input.
+
+We monitor the first 16 prose, six interface and six code items during tuning. Selection minimizes token-weighted prose KLD plus 0.25 times token-weighted interface KLD. The allocation probe uses prose indices $0,7,\ldots,56$ and interface indices $0,4,8$ (zero-based). Table~\ref{tab:kld92} and Figure~\ref{fig:laquant} therefore report development results.
+
+\begin{table}[tbp]
 \centering
-\caption{\textbf{Disk-Verified 92-Item Held-Out Forward KLD Audit (LA-Quant v2.0 vs.\ Released Baselines).} Evaluated identically after binary GGUF write and disk reload against top-256 unpruned 128E teacher logprobs. $L_2$-anchored Phase~3 distillation improves all three held-out domains on both targets, achieving \textbf{12/12 (100\%)} paired Vision UI wins over Ora.}
+\caption{\textbf{Forward KL on all 92 items, including selection data.} Means weight each scored position equally within each domain. The prose median weights replies equally. File size excludes the projector and drafter.}
 \label{tab:kld92}
 \small
 \setlength{\tabcolsep}{4.5pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrrrrrc@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-\textbf{Model} & \textbf{Size (GB)} & \textbf{OOD-64 tw $\downarrow$} & \textbf{OOD-64 Med $\downarrow$} & \textbf{Vision UI-12 $\downarrow$} & \textbf{Code-16 $\downarrow$} & \textbf{Sanity} \\
+Checkpoint & GB & Prose mean & Prose median & UI mean & Code mean \\
 \midrule
-Unsloth \texttt{UD-IQ2\_XXS} \emph{(custom \textup{\texttt{UD-3.1}})} & 8.486 & \best{0.06712} & \best{0.04893} & \best{0.92880} & \best{0.01530} & Ref \\
-Ora \texttt{2.6bpw} \emph{(KL-tuned ref)} & 8.449 & 0.07322 & 0.06429 & 1.45852 & 0.01805 & Ref \\
-\texttt{LA-Quant-2.6bpw-base} \emph{(pre-tuning)} & 8.438 & 0.09375 & 0.08613 & 1.16413 & 0.02519 & PASS \\
-\rowcolor{SoftMint}
-\textbf{\texttt{LA-Quant-2.6bpw}} \emph{(Phase 3 tuned)} & \best{8.438} & 0.09179 \scriptsize($-2.1\%$) & 0.08240 \scriptsize($-4.3\%$) & \best{1.02409} \scriptsize($-12.0\%$) & 0.02045 \scriptsize($-18.8\%$) & \best{PASS} \\
+Unsloth \texttt{UD-IQ2\_XXS} & 8.486 & 0.06712 & 0.04893 & 0.92880 & 0.01530 \\
+Ora 2.6 & 8.449 & 0.07322 & 0.06429 & 1.45852 & 0.01805 \\
+LA-Quant 2.6, initial & 8.438 & 0.09375 & 0.08613 & 1.16413 & 0.02519 \\
+LA-Quant 2.6, tuned & 8.438 & 0.09179 & 0.08240 & 1.02409 & 0.02045 \\
 \midrule
-Ora \texttt{2.4bpw} \emph{(KL-tuned ref)} & 7.764 & 0.08146 & 0.06304 & 1.73393 & 0.02327 & Ref \\
-\texttt{LA-Quant-2.4bpw-base} \emph{(pre-tuning)} & 7.738 & 0.12280 & 0.11486 & 1.35125 & 0.03146 & PASS \\
-\rowcolor{SoftMint}
-\textbf{\texttt{LA-Quant-2.4bpw}} \emph{(Phase 3 tuned)} & \best{7.738} & 0.12176 \scriptsize($-0.8\%$) & 0.11389 \scriptsize($-0.8\%$) & \best{0.99116} \scriptsize($-26.6\%$) & 0.02541 \scriptsize($-19.2\%$) & \best{PASS} \\
+Ora 2.4 & 7.764 & 0.08146 & 0.06304 & 1.73393 & 0.02327 \\
+LA-Quant 2.4, initial & 7.738 & 0.12280 & 0.11486 & 1.35125 & 0.03146 \\
+LA-Quant 2.4, tuned & 7.738 & 0.12176 & 0.11389 & 0.99116 & 0.02541 \\
 \bottomrule
-\end{tabular}}
+\end{tabular*}
+
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig4_laquant_allocation_and_distill.pdf}
-  \caption{\textbf{LA-Quant Per-Layer Bit Allocation and Phase~3 Distillation Gains.} \textbf{(a)}~MCKP bit-width profile across \texttt{L0--L23} for \texttt{ffn\_gate\_up\_exps} (top) and \texttt{ffn\_down\_exps} (bottom), concentrating precision in the $3\times$ Loop Core, Coda readout, and outlier boundary layers (\texttt{L5, L11, L15, L17, L18}). \textbf{(b)}~Disk-verified Phase~3 $L_2$-anchored distillation cuts Vision UI KLD by $-26.6\%$ (2.4\,bpw) and $-12.0\%$ (2.6\,bpw) and Code-16 KLD by $-19.2\%$/$-18.8\%$, beating Ora on 12/12 Vision UI prompts.}
+  \includegraphics[width=\linewidth]{figures/fig4_tuning.pdf}
+  \caption{\textbf{Scale updates at two budgets.} Each line connects a base checkpoint to its tuned version after disk reload. Panel scales differ. The reductions are larger for interface prompts and code than for prose.}
+
   \label{fig:laquant}
 \end{figure}
 
-Three takeaways stand out: (i)~$L_2$-anchored Phase~3 distillation produces monotonic disk-verified gains across \emph{all three} held-out domains simultaneously, cutting Code-16 KLD by $-18.8\%$ (\texttt{2.6bpw}) and $-19.2\%$ (\texttt{2.4bpw}) while avoiding OOD prose drift; (ii)~on Vision UI-12, \texttt{LA-Quant-2.6bpw} beats Ora \texttt{2.6bpw} on \textbf{12/12 (100\%)} prompts ($\Delta = -0.43485$, 95\% bootstrap CI $[-0.54409, -0.32796]$, \textbf{$-29.8\%$}), and \texttt{LA-Quant-2.4bpw} beats Ora \texttt{2.4bpw} on \textbf{12/12 (100\%)} prompts ($\Delta = -0.74301$, 95\% CI $[-0.81496, -0.65545]$, \textbf{$-42.8\%$}), approaching Unsloth's 8.49\,GB Vision KLD ($0.991$ vs.\ $0.929$) at 748\,MB smaller size; and (iii)~a modest OOD prose KLD residual ($\sim 0.025$) remains relative to Unsloth \texttt{UD-IQ2\_XXS}, which we diagnose mechanistically next.
+Both tuned files reduce the three domain means relative to initialization. At 2.4\,bpw the relative reductions are 0.8\% on prose, 26.6\% on interface prompts and 19.2\% on code. At similar file sizes, \laquant{} has lower interface KLD than Ora and higher prose and code KLD. The slightly larger Unsloth file has the lowest KLD in all three domains. Interface KLD measures next-token fidelity after the image. It does not measure click accuracy.
 
-\subsection{6-Way Orthogonal Tensor-Family Swap Forensics and Byte-Parity Probe}
+\paragraph{Sensitivity to reuse.} Removing the union of probes and monitored items leaves 57 items. Table~\ref{tab:subset} shows the same directional tradeoff at both budgets. This post hoc subset comes from the original development pool and cannot serve as an independent test. The five remaining images come from one generator.
+
+\begin{table}[tbp]
+\centering\small
+\caption{\textbf{Post hoc comparison outside the explicit probe and monitoring subsets.} The final column counts items on which \laquant{} has lower KL than Ora. Means are weighted by scored positions.}
+\label{tab:subset}
+\begin{tabular*}{.92\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Budget & Domain & LA-Quant & Ora & Lower KL for LA-Quant \\
+\midrule
+2.6 bpw & Prose & 0.09580 & 0.07646 & 9/42 \\
+        & Interface & 1.00034 & 1.52447 & 5/5 \\
+        & Code & 0.02248 & 0.02019 & 2/10 \\
+\midrule
+2.4 bpw & Prose & 0.12586 & 0.08622 & 4/42 \\
+        & Interface & 0.98848 & 1.72540 & 5/5 \\
+        & Code & 0.02906 & 0.02539 & 2/10 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Tensor substitutions in a development checkpoint}
 \label{sec:forensics}
 
-To isolate the exact root cause of the residual $\sim 0.025$ OOD KLD gap between mainline \texttt{llama-quantize b12818} and Unsloth \texttt{UD-IQ2\_XXS}, we performed a controlled 6-way orthogonal tensor-family swap + 4-way \texttt{ffn\_gate\_up} sub-diagnostic on NVIDIA L4 (Table~\ref{tab:swap}, Figure~\ref{fig:mcqa_swap}(b)), followed by a CPU byte-parity probe re-quantizing upstream weights with mainline \texttt{llama-quantize b12818} using Unsloth's own \texttt{imatrix\_unsloth.gguf\_file}.
+To investigate the difference in prose KLD, we exchanged tensor families between a development build of \laquant{} and Unsloth on an NVIDIA L4. The development build, labeled \texttt{v5} in the swap logs, uses \texttt{b12818} and signed \texttt{Q2\_0}. It is a distinct checkpoint from the pre-tuning models in Table~\ref{tab:kld92}. Table~\ref{tab:swap} reports the smaller diagnostic sample.
 
-\begin{table}[t]
+\begin{table}[tbp]
 \centering
-\caption{\textbf{6-Way Orthogonal Tensor-Family Swap Forensics (L4, OOD-10 / Vision UI-4 / Code-4).} Swapping \emph{only} \texttt{ffn\_gate\_up} from Unsloth (\texttt{E}) closes \textbf{89\%} of the OOD KLD gap while keeping \laquant{}'s own \texttt{ffn\_down} and non-MoE tensors; swapping just the 11 layers that already share identical GGML quant types (\texttt{E1}) still recovers $-0.02550$ OOD KLD.}
+\caption{\textbf{Tensor swaps on ten prose, four vision, and four code items.} Rows B--E start from A and import the specified Unsloth tensors. F is the full reference. All columns give token-weighted forward KL.}
 \label{tab:swap}
 \small
 \setlength{\tabcolsep}{6pt}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
-\textbf{ID} & \textbf{Controlled Swap Configuration} & \textbf{OOD-10 tw KLD $\downarrow$} & \textbf{Vision UI-4 $\downarrow$} & \textbf{Code-4 $\downarrow$} \\
+\textbf{ID} & \textbf{Substitution} & \textbf{Prose KL $\downarrow$} & \textbf{UI KL $\downarrow$} & \textbf{Code KL $\downarrow$} \\
 \midrule
-\texttt{A} & Pure \laquant{} \texttt{v5} (mainline \texttt{b12818} + signed-4L \texttt{Q2\_0}) & 0.09365 & 1.18561 & 0.02260 \\
-\texttt{B} & \texttt{v5} + Unsloth non-MoE tensors only & 0.08392 & 1.08307 & 0.02051 \\
-\texttt{C} & \texttt{v5} + Unsloth \texttt{ffn\_down} map (8 layers) & 0.08815 & 1.24901 & 0.02337 \\
-\texttt{D} & \texttt{v5} + ALL 24 Unsloth \texttt{ffn\_down} tensors & 0.08090 & 1.34113 & 0.02018 \\
+\texttt{A} & LA-Quant development checkpoint & 0.09365 & 1.18561 & 0.02260 \\
+\texttt{B} & \texttt{A} + Unsloth non-MoE tensors only & 0.08392 & 1.08307 & 0.02051 \\
+\texttt{C} & \texttt{A} + Unsloth \texttt{ffn\_down} map (8 layers) & 0.08815 & 1.24901 & 0.02337 \\
+\texttt{D} & \texttt{A} + all 24 Unsloth \texttt{ffn\_down} tensors & 0.08090 & 1.34113 & 0.02018 \\
 \midrule
-\texttt{E2} & \texttt{v5} + Unsloth \texttt{ffn\_gate\_up} on \texttt{L16--L23} (8 layers) & 0.07809 & 1.01399 & 0.01945 \\
-\texttt{E1} & \texttt{v5} + Unsloth \texttt{ffn\_gate\_up} on 11 \emph{identical-type} layers & 0.06815 & 1.29057 & 0.01968 \\
-\rowcolor{SoftMint}
-\texttt{E} & \texttt{v5} + ALL 24 Unsloth \texttt{ffn\_gate\_up} tensors & \best{0.05062} & 1.03683 & 0.01560 \\
+\texttt{E2} & \texttt{A} + Unsloth \texttt{ffn\_gate\_up} on \texttt{L16--L23} (8 layers) & 0.07809 & 1.01399 & 0.01945 \\
+\texttt{E1} & \texttt{A} + Unsloth \texttt{ffn\_gate\_up} on 11 \emph{identical-type} layers & 0.06815 & 1.29057 & 0.01968 \\
+\texttt{E} & \texttt{A} + all 24 Unsloth \texttt{ffn\_gate\_up} tensors & 0.05062 & 1.03683 & 0.01560 \\
 \texttt{F} & Pure Unsloth \texttt{UD-IQ2\_XXS} (reference) & 0.04541 & 0.95859 & 0.01200 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Two decisive forensic conclusions emerge:
-\begin{enumerate}[leftmargin=1.4em,itemsep=2pt]
-  \item \textbf{89\% of the Gap Lives Inside \texttt{ffn\_gate\_up} Codebooks:} Swapping all 24 \texttt{ffn\_down} tensors (\texttt{D}) actually \emph{worsens} Vision UI KLD ($1.1856 \to 1.3411$), confirming our signed-4L \texttt{Q2\_0} solver beats Unsloth's \texttt{ffn\_down} on vision. Conversely, swapping only \texttt{ffn\_gate\_up} (\texttt{E}) closes \textbf{89\%} of the OOD gap ($0.09365 \to 0.05062$, $-0.04303$), and even swapping the 11 \texttt{ffn\_gate\_up} layers that already had the \emph{exact same GGML quant type} (\texttt{E1}) cuts OOD KLD by $-0.02550$.
-  \item \textbf{Byte-Parity Proof of Custom $<3$\,bpw Quantizer:} Re-quantizing with mainline \texttt{llama-quantize b12818} using Unsloth's own imatrix reproduces Unsloth's 2D \texttt{attn\_q} (\texttt{IQ3\_XXS}/\texttt{Q4\_K}) at \textbf{99.3\%--99.99\% exact byte parity} ($\cos=0.99997$), versus only \textbf{59\%--77\%} ($\cos=0.903\text{--}0.978$) on 3D MoE \texttt{IQ1\_S}/\texttt{IQ2\_*} tensors---proving that Unsloth \texttt{UD-3.1} executes a proprietary $<3$\,bpw 3D MoE codebook search rather than mainline \texttt{llama-quantize}. Crucially, as \S\ref{sec:rtx3060} demonstrates, this small KLD floor does not prevent open-source \laquant{} from dominating consumer 12\,GB speed, VRAM headroom, MBPP-100, MMLU-Pro, and Playwright GUI grounding.
-\end{enumerate}
+Replacing only the 24 gate/up tensors closes $(0.09365-0.05062)/(0.09365-0.04541)=89.2\%$ of the prose KLD gap on this sample. Replacing only the 11 gate/up tensors with matching format identifiers reduces KLD by 0.02550. Swapping the down projections also reduces prose KLD but increases vision KLD from 1.18561 to 1.34113.
 
-\subsection{Consumer RTX~3060 \texorpdfstring{12\,GB}{12 GB} Systems Telemetry, DSpark Unlock, and \texttt{Q8\_0} Ceiling Retention}
+These substitutions change stored weights and can also change their formats and file sizes. This diagnostic cannot establish the cause of the final models' relative performance or identify Unsloth's quantization algorithm.
+
+\subsection{RTX 3060 memory, throughput, and downstream performance}
 \label{sec:rtx3060}
 
-Table~\ref{tab:main_rtx3060} and Figure~\ref{fig:pareto_dspark} present the complete apples-to-apples evaluation on RTX~3060 12\,GB + 16\,GB RAM anchored against the official 27.82\,GB \texttt{Q8\_0} ceiling.
+Table~\ref{tab:main_rtx3060} reports task and throughput measurements. The native completion harness uses greedy generation. We use the full 164 HumanEval problems, the first 100 sanitized MBPP test problems and the first 60 GSM8K test questions. HumanEval and MBPP allow 1,024 generated tokens and a five-second test timeout. The MBPP prompt includes the assertions used for scoring, so this measures passing visible tests. GSM8K allows 1,536 tokens and compares the last extracted number to the reference.
 
-\begin{table}[t]
+The Tool column uses 100 prompts cycling through four templates. Each prompt specifies the tool name and required argument keys. The unconstrained scorer checks parseable JSON, the expected name and key presence, without validating the values or executing an action. We report the equally weighted mean of four ratios to \texttt{Q8\_0} for complete runs. This average includes the saturated Tool column and the visible-test task.
+
+\begin{table}[tbp]
 \centering
-\caption{\textbf{Ground-Truth RTX~3060 12\,GB + 16\,GB RAM Systems \& Downstream Suite vs.\ Official 128E \texttt{Q8\_0} Ceiling.} All runs use pinned \texttt{llama.cpp b12818} and native \texttt{/completion} \texttt{Thinking effort level} prompts (\texttt{eff=0} for HumanEval-164/MBPP-100/Tool-100; \texttt{eff=0.2} for GSM8K-60). \emph{4-S Ret.} is the unweighted mean retention across HumanEval-164, MBPP-100, unconstrained Tool-100, and GSM8K-60 relative to \texttt{Q8\_0}. File sizes are decimal GB; VRAM values are binary GiB ($\mathrm{MiB}/1024$); DSpark acceptance is the unweighted mean across 4 workloads.}
+\caption{\textbf{Local inference and downstream scores.} File sizes use decimal GB and GPU memory uses GiB. Prompt processing (pp) and generation (tg) are in tokens/s. DSpark shows mean decode rate, mean acceptance and peak device memory. GUI entries give successes and seconds per step for marked targets and raw coordinates. Generation uses effort 0 for HumanEval (HE), MBPP and Tool, and 0.2 for GSM8K.}
 \label{tab:main_rtx3060}
-\scriptsize
-\setlength{\tabcolsep}{3.0pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\footnotesize
+\setlength{\tabcolsep}{1.5pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-\textbf{Model (\texttt{b12818})} & \textbf{Size (GB)} & \textbf{4K pp/tg} & \textbf{64K tg (GiB)} & \textbf{DSpark $n=2$ (Acc, GiB)} & \textbf{GUI \texttt{som}/\texttt{coords}} & \textbf{HE-164} & \textbf{MBPP} & \textbf{Tool} & \textbf{GSM8K} & \textbf{4-S Ret.} \\
+Model & GB & pp/tg & 64K tg (GiB) & DSpark (accept., GiB) & GUI marks / pixels \\
 \midrule
-\rowcolor{SoftSlate}
-\textbf{Orig 128E \texttt{Q8\_0}}\textsuperscript{$\dagger$} & 27.82 & OOM & OOM & OOM (A100 ceiling) & --- & \best{89.0\%} & \best{87.0\%} & \best{100/100} & 91.7\% & \best{100.0\%} \\
-Unsloth \texttt{UD-IQ2\_XXS} & 8.49 & 944/49.1 & --- & 50.4\,t/s (48.7\%, 11.70) & 5/5 (2.90s) / 5/5 (5.29s) & \best{88.4\%} & 82.0\% & 100/100 & \best{93.3\%} & \best{98.8\%} \\
-Ora \texttt{2.6bpw} & 8.45 & 938/47.9 & 34.4 (11.19) & 51.6\,t/s (48.1\%, 11.75) & 5/5 (2.70s) / 5/5 (4.96s) & 87.8\% & 78.0\% & 100/100 & 91.7\% & 97.1\% \\
-\rowcolor{SoftMint}
-\textbf{\texttt{LA-Quant-2.6bpw}} & 8.44 & 930/49.2 & 35.3 (11.29) & 55.2\,t/s (52.8\%, 11.56) & 5/5 (2.73s) / \best{5/5 (4.78s)} & 85.4\% & \best{83.0\%} & \best{100/100} & 88.3\% & 96.9\% \\
-Ora \texttt{2.4bpw} & 7.76 & 998/49.8 & 35.4 (10.21) & 55.7\,t/s (52.8\%, 10.97) & 5/5 (2.80s) / 5/5 (5.12s) & --- & --- & --- & --- & --- \\
-\rowcolor{SoftMint}
-\textbf{\texttt{LA-Quant-2.4bpw}} & \best{7.74} & 958/50.9 & 36.1 (\best{10.15}) & \best{61.8\,t/s} (\best{62.2\%}, \best{10.91}) & \best{5/5 (2.62s)} / 5/5 (4.95s) & 85.4\% & 82.0\% & \best{100/100} & \best{93.3\%} & \best{98.0\%} \\
-\texttt{LA-REAP-64E-Coder} & 7.74 & \best{1090/52.2} & \best{36.7} (10.17) & 54.0\,t/s (56.8\%, 10.94) & 5/5 (2.89s) / 1/5 (15.6s) & 61.6\% & 46.0\% & 75/100 & 25.0\% & 56.1\% \\
+\textbf{128E \texttt{Q8\_0}} & 27.82 & --- & --- & --- & --- \\
+Unsloth \texttt{UD-IQ2\_XXS} & 8.49 & 944/49.1 & --- & 50.4 (48.7\%, 11.70) & 5/5 (2.90s) / 5/5 (5.30s) \\
+Ora \texttt{2.6bpw} & 8.45 & 938/47.9 & 34.4 (11.19) & 51.6 (48.1\%, 11.75) & 5/5 (2.70s) / 5/5 (4.96s) \\
+LA-Quant 2.6 & 8.44 & 930/49.2 & 35.3 (11.29) & 55.2 (52.8\%, 11.56) & 5/5 (2.74s) / {5/5 (4.78s)} \\
+Ora \texttt{2.4bpw} & 7.76 & 998/49.8 & 35.4 (10.21) & 55.7 (52.8\%, 10.97) & 5/5 (2.80s) / 5/5 (5.12s) \\
+LA-Quant 2.4 & {7.74} & 958/50.9 & 36.1 ({10.15}) & {61.8} ({62.2\%}, {10.91}) & {5/5 (2.63s)} / 5/5 (4.95s) \\
+
 \bottomrule
-\end{tabular}}
+\end{tabular*}\par\smallskip
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Model & HE-164 & MBPP-100 & Tool-100 & GSM8K-60 & Mean ratio \\
+\midrule
+\textbf{128E \texttt{Q8\_0}} & 89.0\% & 87.0\% & 100/100 & 91.7\% & 100.0\% \\
+Unsloth \texttt{UD-IQ2\_XXS} & 88.4\% & 82.0\% & 100/100 & --- & --- \\
+Ora \texttt{2.6bpw} & 87.8\% & 78.0\% & 100/100 & 91.7\% & 97.1\% \\
+LA-Quant 2.6 & 85.4\% & {83.0\%} & {100/100} & 88.3\% & 96.9\% \\
+Ora \texttt{2.4bpw} & --- & --- & --- & --- & --- \\
+LA-Quant 2.4 & 85.4\% & 82.0\% & {100/100} & {93.3\%} & {98.0\%} \\
+
+\bottomrule
+\end{tabular*}\par\smallskip
 \vspace{3pt}
-\parbox{\linewidth}{\scriptsize\textsuperscript{$\dagger$}Official \texttt{ggml-org/Inkling-2-Mini-Q8\_0.gguf} (27.820\,GB) evaluated on Colab A100-40GB with identical \texttt{b12818} harness. Host private RSS stayed within $1.25\text{--}1.57$\,GiB ($1{,}277\text{--}1{,}608$\,MiB) across 4K--16K serving and $\le 2.67$\,GiB ($2{,}730$\,MiB) at 64K context across all \laquant{} runs.}
+\parbox{\linewidth}{\footnotesize Dashes denote unavailable or unmatched protocols. The Unsloth GSM8K run used a chat endpoint and a 768-token cap. We omit it from the comparison. The Unsloth log lacks a 64K run. The Ora task suite ran only at 2.6\,bpw. The eight-bit reference ran on an A100 and its GUI run did not complete.}
 \end{table}
 
-\begin{figure}[t]
+\begin{figure}[tbp]
   \centering
-  \includegraphics[width=\linewidth]{figures/fig5_rtx3060_pareto_and_dspark.pdf}
-  \caption{\textbf{Consumer 12\,GB Pareto Frontier and Per-Workload DSpark Throughput (RTX~3060 12\,GB).} \textbf{(a)}~\texttt{LA-Quant-2.4bpw} (7.74\,GB) dominates the upper-right Pareto frontier at \textbf{61.8\,tok/s} mean \textsc{DSpark} throughput and \textbf{98.0\%} 4-suite retention in 10.91\,GiB VRAM. \textbf{(b)}~Per-workload breakdown showing \texttt{LA-Quant-2.4bpw} unlocking \textbf{72.6\,tok/s} on code editing (81.9\% draft acceptance) and \textbf{64.7\,tok/s} on JSON agent actions with vision (\texttt{mmproj-F16}) simultaneously resident in VRAM.}
+  \includegraphics[width=\linewidth]{figures/fig5_decode.pdf}
+  \caption{\textbf{Effect of speculative decoding on the same target.} Each bar represents a single 256-token generation. Code editing benefits most at 2.4\,bpw. Prose slows slightly at 2.6\,bpw.}
+
   \label{fig:pareto_dspark}
 \end{figure}
 
-Key systems and capability highlights on RTX~3060 12\,GB + 16\,GB RAM:
-\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
-  \item \textbf{\texttt{LA-Quant-2.4bpw} (7.74\,GB, 3.60\texttimes{} smaller than \texttt{Q8\_0} / 6.75\texttimes{} smaller than BF16):} Retains \textbf{98.0\%} mean 4-suite capability (95.9\% HumanEval-164, 94.3\% MBPP-100, 100.0\% Tool-100, 101.8\% GSM8K-60), surpassing Ora \texttt{2.6bpw} (97.1\% at 8.45\,GB) while setting the overall consumer 12\,GB \textsc{DSpark} $n=2$ speed record at \textbf{61.76\,tok/s} mean (\textbf{62.2\%} draft acceptance; \textbf{72.60\,tok/s} code editing at \textbf{81.9\%} acceptance; \textbf{64.65\,tok/s} JSON agent at 66.2\% acceptance) in \textbf{11,172\,MiB} (10.91\,GiB) peak VRAM---\textbf{+22.5\% faster} and \textbf{811\,MiB leaner} than Unsloth \texttt{UD-IQ2\_XXS} (50.4\,tok/s, 11,983\,MiB) and \textbf{+10.9\% faster} than Ora \texttt{2.4bpw} (55.7\,tok/s). Even at \textbf{64K context}, it stays at \textbf{10,396\,MiB} (10.15\,GiB) VRAM (36.1\,tok/s) and leads all peers on Playwright $1280\times 800$ Set-of-Marks grounding (\textbf{5/5 @ 2.62\,s/step}) plus \textbf{5/5 @ 4.95\,s/step} raw-pixel \texttt{coords}.
-  \item \textbf{\texttt{LA-Quant-2.6bpw} (8.44\,GB):} Retains \textbf{96.9\%} mean 4-suite capability, sets the \textbf{\#1 12\,GB peer MBPP-100 score (83.0\%, 95.4\% retention)}, achieves the \textbf{\#1 fastest raw-pixel \texttt{coords} grounding (5/5 @ 4.78\,s/step)}, and delivers \textbf{55.23\,tok/s} \textsc{DSpark} $n=2$ ($+9.6\%$ faster than Unsloth, $+7.0\%$ faster than Ora \texttt{2.6bpw}, with 146--194\,MiB lower VRAM).
-  \item \textbf{Zero Host-RAM Thrashing:} Passing \texttt{-lm none -np 1 -{}-cache-ram 0} prevents Windows \texttt{mmap} RSS inflation ($\sim 9.7$\,GiB without it), holding process private RSS to \textbf{1.25--1.57\,GiB} (1,277--1,608\,MiB) during full 4K--16K multimodal + \textsc{DSpark} serving and $\le 2.67$\,GiB (2,730\,MiB) at 64K context.
-  \item \textbf{Why LA-Quant Unlocks Higher DSpark Acceptance:} Because \textsc{DSpark} was trained against the unpruned 128E target distribution, keeping all 128 experts intact and aligning next-token logits via Phase~3 forward-KL distillation raises mean draft acceptance to \textbf{62.2\%} (\texttt{2.4bpw}) and \textbf{52.8\%} (\texttt{2.6bpw}) versus 48.7\% on Unsloth \texttt{UD-IQ2\_XXS} and 48.1\% on Ora \texttt{2.6bpw}, directly compounding into wall-clock speedups.
-\end{itemize}
+\paragraph{Throughput.} At 2.4\,bpw, adding a two-token draft raises the arithmetic mean decode rate across four prompts from 49.65 to 61.76 tokens/s (24.4\%) at a 16K context limit (Figure~\ref{fig:pareto_dspark}). The gain ranges from 1.45 tokens/s for prose to 22.44 for editing. Total recorded request time for 1,024 generated tokens falls from 25.81 to 22.47 seconds (12.9\%). Decode rates exclude prompt processing and the mean weights prompts equally. Separate \texttt{llama-bench} runs measure 512-token prompt processing and 128-token generation at zero prefill, and generation with 65,536 prefilled tokens. The latter reaches 36.1 tokens/s in 10.15\,GiB.
 
-\subsection{Zero-Shot MCQA Retention Audit and Harness Parity Proof}
+\paragraph{Task performance.} At 2.4\,bpw the four ratios average 98.0\%. The underlying results differ by task. HumanEval falls from 146 to 140 passes and MBPP from 87 to 82, while GSM8K rises from 55 to 56 correct. At 2.6\,bpw the corresponding counts are 140, 83 and 53. The 2.4\,bpw HumanEval log records seven truncated generations, compared with one for \texttt{Q8\_0}. The five GUI trials per mode give little information about relative accuracy. These measurements alone do not establish equivalence to the eight-bit model.
+
+\subsection{Zero-shot multiple-choice evaluation}
 \label{sec:mcqa}
 
-Table~\ref{tab:mcqa} and Figure~\ref{fig:mcqa_swap}(a) report zero-shot next-token logprob (\texttt{n\_probs=64}) evaluation across \texttt{ARC-Challenge} ($n=250$)~\citep{clark2018arc}, \texttt{HellaSwag} ($n=200$)~\citep{zellers2019hellaswag}, and 10-way \texttt{MMLU-Pro} ($n=200$)~\citep{wang2024mmlupro}.
+Table~\ref{tab:mcqa} reports zero-shot answer-label accuracy on fixed prefixes of ARC-Challenge~\citep{clark2018arc}, HellaSwag~\citep{zellers2019hellaswag} and MMLU-Pro~\citep{wang2024mmlupro}. For HellaSwag we present four possible endings and score their labels. This differs from ranking full continuation likelihoods. The PyTorch rows compare the unpruned reference with the general 64-expert model after tuning. The GGUF rows compare served checkpoints. The shared log for Unsloth and the general 64-expert GGUF model identifies an A100. The Ora and LA-Quant runs used the RTX 3060.
 
-\begin{table}[t]
+\paragraph{Scope of MMLU-Pro.} The first 200 test items in \href{https://huggingface.co/datasets/TIGER-Lab/MMLU-Pro/tree/b189ec765aa7ed75c8acfea42df31fdae71f97be/data}{dataset revision \texttt{b189ec76}} all belong to the business category. Nine have fewer than ten choices. The evaluation scripts take this prefix but do not pin the dataset revision. We interpret these results only as a narrow diagnostic. They provide no evidence about coverage across subjects.
+
+\begin{table}[tbp]
 \centering
-\caption{\textbf{Zero-Shot MCQA Retention \& Cross-Runtime Harness Parity Audit.} Evaluating official 128E \texttt{Q8\_0} on \texttt{llama.cpp b12818} reproduces PyTorch BF16 to the exact item on \texttt{ARC-Challenge} (238/250) and within 1 item on \texttt{MMLU-Pro} (72 vs.\ 73/200). \laquant{} leads all models on 10-way \texttt{MMLU-Pro} (41.0--41.5\%), avoiding Ora's severe option-\texttt{A} prior collapse.}
+\caption{\textbf{Multiple-choice results by scoring implementation.} Entries give correct answers and percentages on fixed subsets. The BF16 row evaluates the released 128-expert model in PyTorch. The 64-expert rows use the general step-40 model. The two implementations handle answer tokens differently.}
 \label{tab:mcqa}
 \small
-\setlength{\tabcolsep}{4.5pt}
-\resizebox{\linewidth}{!}{%
-\begin{tabular}{@{}lrrrrrrr@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
 \toprule
-\textbf{Model (Zero-Shot Next-Token Logprob)} & \textbf{Size (GB)} & \textbf{ARC-C (250)} & \textbf{Ret.} & \textbf{HellaSwag (200)} & \textbf{Ret.} & \textbf{MMLU-Pro (200)} & \textbf{Ret.} \\
+Scorer & Model & ARC-C (250) & HellaSwag (200) & MMLU-Pro (200) \\
 \midrule
-\rowcolor{SoftSlate}
-\textbf{Original 128E BF16} (PyTorch) & 52.23 & \best{95.2\%} (238) & 100.0\% & 64.0\% (128) & 100.0\% & 36.5\% (73) & 100.0\% \\
-\rowcolor{SoftSlate}
-\textbf{Original 128E \texttt{Q8\_0}} (\texttt{b12818} parity) & 27.82 & \best{95.2\%} (238) & 100.0\% & 66.5\% (133) & 103.9\% & 36.0\% (72) & 98.6\% \\
-Unsloth \texttt{UD-IQ2\_XXS} & 8.49 & 94.4\% (236) & 99.2\% & 64.5\% (129) & 100.8\% & 33.5\% (67) & 91.8\% \\
-\rowcolor{SoftMint}
-\textbf{\texttt{LA-Quant-2.6bpw}} (RTX 3060) & 8.44 & 92.4\% (231) & 97.1\% & 58.5\% (117) & 91.4\% & 41.0\% (82) & 112.3\% \\
-\rowcolor{SoftMint}
-\textbf{\texttt{LA-Quant-2.4bpw}} (RTX 3060) & 7.74 & 90.4\% (226) & 95.0\% & 50.5\% (101) & 78.9\% & \best{41.5\%} (83) & \best{113.7\%} \\
-Ora \texttt{2.6bpw} (RTX 3060) & 8.45 & 93.2\% (233) & 97.9\% & 65.0\% (130) & 101.6\% & 16.5\% (33) & 45.2\% \\
-Ora \texttt{2.4bpw} (RTX 3060) & 7.76 & 94.8\% (237) & 99.6\% & \best{67.5\%} (135) & \best{105.5\%} & 21.5\% (43) & 58.9\% \\
-\texttt{LA-REAP-64E IQ4\_XS} (v1.0.1) & 7.74 & 85.2\% (213) & 89.5\% & 48.5\% (97) & 75.8\% & 18.0\% (36) & 49.3\% \\
+PyTorch & 128E BF16 & 238 (95.2\%) & 128 (64.0\%) & 73 (36.5\%) \\
+        & LA-REAP 64E & 212 (84.8\%) & 113 (56.5\%) & 38 (19.0\%) \\
+\midrule
+GGUF & 128E \texttt{Q8\_0} & 238 (95.2\%) & 133 (66.5\%) & 72 (36.0\%) \\
+     & Unsloth \texttt{UD-IQ2\_XXS} & 236 (94.4\%) & 129 (64.5\%) & 67 (33.5\%) \\
+     & Ora 2.6 & 233 (93.2\%) & 130 (65.0\%) & 33 (16.5\%) \\
+     & Ora 2.4 & 237 (94.8\%) & 135 (67.5\%) & 43 (21.5\%) \\
+     & LA-Quant 2.6 & 231 (92.4\%) & 117 (58.5\%) & 82 (41.0\%) \\
+     & LA-Quant 2.4 & 226 (90.4\%) & 101 (50.5\%) & 83 (41.5\%) \\
+     & LA-REAP 64E \texttt{IQ4\_XS} & 213 (85.2\%) & 97 (48.5\%) & 36 (18.0\%) \\
 \bottomrule
-\end{tabular}}
+\end{tabular*}
 \end{table}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{figures/fig6_mcqa_and_swap_forensics.pdf}
-  \caption{\textbf{Zero-Shot MCQA Retention Audit and Orthogonal Tensor-Family Swap Forensics.} \textbf{(a)}~\texttt{Q8\_0} confirms zero harness drift vs.\ PyTorch BF16; \laquant{} leads 10-way \texttt{MMLU-Pro} ($+20.0\text{--}24.5$\,pts over Ora) while \texttt{2.4bpw} exhibits an honest raw-continuation tradeoff on HellaSwag. \textbf{(b)}~Controlled 6-way swap decomposition isolating 89\% of the residual OOD-10 KLD gap vs.\ Unsloth to $<3$\,bpw \texttt{ffn\_gate\_up} codebooks.}
-  \label{fig:mcqa_swap}
-\end{figure}
+The PyTorch scorer reads logits for the last token of each space-prefixed answer label. The GGUF scorer searches the top 64 next-token predictions for matching labels after stripping whitespace. It can default to the first option when no label matches. The aggregate logs do not record how often this happens or allow a paired analysis of changes in correctness. A label-frequency shift could therefore reflect the scorer as well as the model.
 
-Three findings merit emphasis: (1)~\textbf{Zero Harness Drift:} Original 128E \texttt{Q8\_0} under \texttt{llama.cpp b12818} reproduces PyTorch BF16 to the \emph{exact item} on \texttt{ARC-Challenge} (238/250) and within 1 item on \texttt{MMLU-Pro} (72 vs.\ 73/200), validating cross-runtime comparability. (2)~\textbf{Eliminating Option-\texttt{A} Prior Collapse on 10-Way \texttt{MMLU-Pro}:} Both \texttt{LA-Quant-2.6bpw} (41.0\%) and \texttt{LA-Quant-2.4bpw} (41.5\%) lead every peer---outperforming Unsloth by $+7.5\text{--}8.0$\,pts and Ora by $+20.0\text{--}24.5$\,pts. Direct inspection of top-64 next-token logprobs reveals that \laquant{} assigns sharp probability mass to the exact gold option ($-2.2$ to $-3.1$\,nats), whereas Ora \texttt{2.6bpw} collapses toward an uncalibrated option-\texttt{A} prior (\texttt{A} at $-4.1$ beating true gold letters at $-4.7$ to $-5.8$). (3)~\textbf{Candid \texttt{HellaSwag} Tradeoff at \texttt{2.4bpw}:} While \texttt{LA-Quant-2.6bpw} retains 97.1\% ARC-C and 91.4\% HellaSwag, the tighter 7.74\,GB \texttt{2.4bpw} quant drops to 50.5\% on raw prose continuation HellaSwag (78.9\% of BF16), mirroring its higher OOD prose KLD ($0.12176$ vs.\ $0.09179$) while preserving top-tier coding, math, tool-calling, Vision UI, and MMLU-Pro performance.
+The 64-expert PyTorch checkpoint scores 17.5 percentage points below the unpruned reference on the MMLU-Pro prefix. Among the two 7.74\,GB GGUF files, \laquant{} scores higher than the pruned model on each of these subsets. On HellaSwag the gap between those files is just four questions, and both trail \texttt{Q8\_0} by at least 32. The higher MMLU-Pro counts for \laquant{} relative to \texttt{Q8\_0} do not establish an improvement. The subsets are small, the item order is fixed and the scorer's fallback rate is unknown.
 
-% =========================================================================
-% SECTION 6: RELATED WORK
-% =========================================================================
 \section{Related Work}
 \label{sec:related}
 
-\paragraph{Looped and Recursive Transformers.} Weight-tied depth recurrence was pioneered by Universal Transformers~\citep{dehghani2019universal}, analyzed for algorithmic expressivity in Looped Transformers~\citep{giannou2023looped,saunshi2025reasoning}, and adapted to pretrained LLMs via layer-wise LoRA in Relaxed Recursive Transformers~\citep{bae2024relaxed}. \texttt{Inkling-2-Mini}~\citep{thinkingmachines2026inkling2} scales this paradigm to a 26.4B multimodal MoE. To our knowledge, our work is the first to empirically measure cross-pass expert specialization and $80\times$ loop-core activation-energy dynamics in a production looped MoE, and to design dedicated loop-aware pruning and mixed-precision quantization algorithms around those properties.
+\paragraph{Recurrent depth.} Universal Transformers~\citep{dehghani2019universal} and subsequent studies of looped networks~\citep{giannou2023looped,saunshi2025reasoning,bae2024relaxed} explore parameter sharing across depth. \citet{lee2026sparse} study how sparsity affects the scaling of looped language models. We examine the separate question of selecting experts after training when one physical layer serves multiple recurrent states.
 
-\paragraph{MoE Expert Pruning.} Early MoE compression methods pruned experts by routing frequency or task-agnostic weight norms~\citep{lu2024notallexperts,muzio2024seermoe}. \reap{}~\citep{lasby2026reap} established that router-weighted activation-norm pruning outperforms expert merging on generative tasks by avoiding functional subspace collapse. \lareap{} extends \reap{} with (i)~pass-stratified composite scoring ($\max_p + \sum_p w_p$) for looped cores, (ii)~geometric mean-mass hybridization, (iii)~Prelude vision-floor protection, and (iv)~lossless \texttt{NVFP4/MXFP8} slicing with 1-epoch anti-overfit router/cross-pass distillation---while also identifying the mid-training-pruned sparsity cliff where sub-3-bit quantization overtakes expert pruning.
+\paragraph{Expert pruning.} Previous methods use routing frequency, regularization and selective activation~\citep{lu2024notallexperts,muzio2024seermoe}. \reap{}~\citep{lasby2026reap} scores contributions using router weights and expert output norms. Modality-aware expert pruning~\citep{kim2026maep} separates visual and language contributions. Here we aggregate normalized rankings across passes and reserve visual slots in the single-pass Prelude. Our pooled criteria are implementations for this model, without a reproduction of every setting in the original \reap{} experiments.
 
-\paragraph{Post-Training Quantization and Differentiable Scale Optimization.} Classical PTQ methods optimize rounding via second-order Hessians~\citep{frantar2023gptq}, activation-aware channel scaling~\citep{lin2024awq}, or lattice/additive codebooks~\citep{tseng2024quipsharp,egiazarian2024aqlm}. OmniQuant~\citep{shao2024omniquant} learns differentiable clipping and smoothing parameters block-by-block. In the GGUF ecosystem~\citep{gerganov2024llamacpp}, Unsloth Dynamic Quantization~\citep{unsloth2026inkling2gguf} and Ora Computing~\citep{ora2026inkling2} demonstrated strong sub-3-bit MoE checkpoints via proprietary quantizers or KL-tuned pipelines. \laquant{} contributes an open-source, bit-exact 17-format differentiable GGML engine that optimizes super-block scales \emph{end-to-end across all 48 looped logical layers} with $L_2$ anchor regularization and exact binary GGUF write-back, alongside the open signed 4-level \texttt{Q2\_0} fix and Empirical-Bayes 3D MoE imatrix regularization.
+\paragraph{Quantizing shared weights.} GPTQ, AWQ, QuIP\# and additive quantization~\citep{frantar2023gptq,lin2024awq,tseng2024quipsharp,egiazarian2024aqlm} address weight reconstruction and representation. OmniQuant~\citep{shao2024omniquant} learns clipping and smoothing parameters. For recurrent models, \citet{li2026feedback} examine the effect of calibrating on only the first step. LoopQuant~\citep{zhao2026loopquant} combines cross-loop calibration with loop-specific activation precision. Our constraint is one stored weight format per tensor, shared across all passes. We measure a perturbation after propagating it through the full model.
 
-\paragraph{Speculative Decoding on Consumer Hardware.} Speculative decoding~\citep{leviathan2023speculative} and feature-level drafters such as EAGLE~\citep{li2024eagle} accelerate memory-bandwidth-bound autoregressive decoding when target and draft models co-reside in VRAM. Our RTX~3060 12\,GB telemetry demonstrates a sharp \emph{hardware phase transition}: eliminating CPU expert offload flips \textsc{DSpark} from a net slowdown to a $+22.5\%$ to $+46\%$ throughput accelerator (reaching 72.6\,tok/s on code editing).
+\paragraph{Scale distillation.} Prior GGUF work already uses KL distillation to train block scales with fixed codes~\citep{ggufscales2026,ora2026inkling2}. We combine that approach with a multiplicative anchor, signed two-bit encoding and allocation under a byte budget. The comparisons evaluate this combination. They do not measure the independent benefit of each component.
 
-% =========================================================================
-% SECTION 7: LIMITATIONS, DEPLOYMENT GUIDE & CONCLUSION
-% =========================================================================
-\section{Limitations, Deployment Guidelines, and Conclusion}
+\paragraph{Speculative decoding.} Speculative sampling~\citep{leviathan2023speculative} and feature-based drafting~\citep{li2024eagle} reduce decoding latency when the benefit of accepted proposals outweighs verification costs. Our comparison holds the drafter fixed across compressed models and separately measures the effect of enabling it for the same target (\S\ref{sec:rtx3060}).
+
+\section{Limitations and conclusion}
 \label{sec:conclusion}
 
-\paragraph{Limitations.} Three candid boundaries bound our current results: (1)~Because \laquant{} relies on mainline \texttt{llama-quantize b12818} for \texttt{IQ1\_S}/\texttt{IQ2\_*} codebooks on \texttt{ffn\_gate\_up}, a small OOD prose KLD residual ($\sim 0.025$) remains relative to closed-source $<3$\,bpw 3D MoE quantizers; writing an open GPU \texttt{IQ2\_*} trellis/codebook solver directly in \texttt{gguf\_blocks.py} is a direct high-impact follow-up. (2)~At 7.74\,GB (\texttt{2.4bpw}), raw prose continuation (\texttt{HellaSwag}: 50.5\%) trails \texttt{2.6bpw} (58.5\%) and Unsloth (64.5\%), reflecting the classic bit-rate tradeoff at $<2.4$\,bpw. (3)~50\% expert pruning (\lareap{}) degrades uncalibrated raw-pixel \texttt{coords} regression (0/5--2/5), requiring Set-of-Marks or DOM-box grounding (where \lareap{} still scores 5/5 at 2.89\,s/step).
+\paragraph{Limitations.} This study covers one previously pruned, looped MoE. We have no matched non-looped control. Validation reuse, incomplete calibration records and the excluded runs in \S\ref{sec:integrity} limit the conclusions about pruning. The quantization allocation uses hand-set weights and a small probe set. The visible-test coding protocol, short task subsets, five GUI trials and single-run decoding measurements limit transfer to other tasks and hardware. A stronger test would separately vary pass aggregation, the visual quota and scale regularization on fresh data while logging item-level predictions and repeated timings.
 
-\paragraph{Practical Deployment Decision Matrix.}
-\begin{itemize}[leftmargin=1.4em,itemsep=1.5pt,topsep=2pt]
-  \item \textbf{Default Consumer 12\,GB + 16\,GB RAM (\texttt{llama.cpp} / Ollama / LM Studio):} Deploy \textbf{\texttt{LA-Quant-2.4bpw}} (7.74\,GB) for fastest \textsc{DSpark} throughput (61.8\,tok/s mean, 72.6\,tok/s edit), 98.0\% 4-suite retention, 10.15\,GiB VRAM at 64K context, and 5/5 Set-of-Marks \& raw-pixel GUI grounding.
-  \item \textbf{Maximum MBPP / Raw-Pixel Grounding / Prose Balance (12--16\,GB VRAM):} Deploy \textbf{\texttt{LA-Quant-2.6bpw}} (8.44\,GB) for \#1 12\,GB MBPP-100 (83.0\%), \#1 raw-pixel \texttt{coords} latency (4.78\,s/step), and 91.4\% HellaSwag retention.
-  \item \textbf{Native \texttt{NVFP4/MXFP8} Serving (\texttt{vLLM} / \texttt{SGLang} / \texttt{transformers}):} Deploy \textbf{\texttt{LA-REAP-64E-Coder}} (11.68\,GB native Safetensors, 14.17B params) where 2-bit GGUF formats are unsupported.
-\end{itemize}
+\paragraph{Conclusion.} The experts ranked highest at the exit of the shared core differ substantially across passes. At 50\% expert sparsity the combined pruning and tuning procedure lowers aggregate validation KL relative to pooled mass, with the gain concentrated on interface prompts. At 7.74\,GB, retaining all experts at low precision yields higher observed multiple-choice scores than the general pruned GGUF checkpoint, but still loses 16 percentage points on HellaSwag relative to the eight-bit reference. The compression choice therefore depends on which predictions and workloads matter at deployment.
 
-\paragraph{Conclusion.} By grounding compression in the true recurrent dynamics of Looped Mixture-of-Experts---cross-pass expert specialization at loop boundaries and an $80\times$ monotonic activation-energy profile---our open-source \lareap{} and \laquant{} methodologies unlock full multimodal, long-context, speculatively accelerated 26.4B MoE inference strictly inside consumer 12\,GB GPUs and 16\,GB host-RAM desktops. All code, unit tests, raw JSON telemetry logs, allocation manifests, and verified checkpoints are released under Apache-2.0 to support transparent, reproducible research on looped architectures and differentiable GGUF compression.
-
-% =========================================================================
-% REFERENCES
-% =========================================================================
+\begingroup
+\small
+\setlength{\bibsep}{3pt plus 0.5pt}
 \bibliographystyle{plainnat}
 \bibliography{references}
+\endgroup
 
-% =========================================================================
-% APPENDICES
-% =========================================================================
 \clearpage
 \appendix
 
-\section{Complete 24-Layer Bit Allocation and Activation-Energy Profile}
+\section{Layer allocations and activation statistics}
 \label{app:alloc}
 
-Table~\ref{tab:full_alloc} lists the exact 24-layer Loop-Jacobian + Coda/Outlier MCKP assignments shipped in \texttt{LA-Quant-2.6bpw} (8.438\,GB, effective 2.591\,bpw) and \texttt{LA-Quant-2.4bpw} (7.738\,GB, effective 2.376\,bpw), alongside measured un-normalized \texttt{ffn\_down} output energies $E_L$ and pooled imatrix max/median outlier ratios from \path{results/v200/phase25_allocations.json}. All non-MoE tensors ($B_{\mathrm{fix}} = 1.24$\,GB) preserve high precision: embeddings and \texttt{output.weight} in \texttt{Q6\_K}, attention projections in \texttt{Q4\_K}--\texttt{Q8\_0}, all 32 tiny attention control tensors (\path{attn_sink_proj}, \path{attn_k_conv_proj}, \path{attn_v_conv_proj}) pinned to \texttt{BF16}, and routers plus cross-pass residual queries in \texttt{F32}.
+Table~\ref{tab:full_alloc} uses \path{results/v200/phase25_allocations.json}. With 1.24\,GB reserved for other weights, estimated file sizes were 8.444 and 7.743\,GB. Dynamic programming used units of 14,036 and 3,355 bytes, respectively, so the solution need not be optimal at byte resolution. The actual files contain 8,438,461,984 and 7,737,751,072 bytes (2.589 and 2.374 bits per language-model weight). In both released GGUF headers the embedding and output matrices use \texttt{IQ4\_XS}. All 32 small attention controls use BF16. The 48 expert tensor formats in each header agree with the corresponding saved allocation.
 
-\begin{table}[h]
+\begin{table}[htbp]
 \centering
-\caption{\textbf{Exact 24-Layer LA-Quant MCKP Bit Allocation, Energy $E_L$, and \texttt{ffn\_down} Outlier Ratios.}}
+\caption{\textbf{Layer allocations and profiles. The labels gu and dn denote gate/up and down projections.}}
 \label{tab:full_alloc}
-\scriptsize
+\small
+\renewcommand{\arraystretch}{1.23}
 \setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{@{}clrrllll@{}}
 \toprule
@@ -786,10 +731,17 @@ Table~\ref{tab:full_alloc} lists the exact 24-layer Loop-Jacobian + Coda/Outlier
 \end{tabular}
 \end{table}
 
-\section{Reproducibility, Open-Source Artifacts, and Exact Serving Command}
+\clearpage
+\section{Reproducibility and serving configuration}
 \label{app:repro}
 
-\paragraph{Exact 1-Command RTX~3060 12\,GB + 16\,GB RAM Launch (\texttt{LA-Quant-2.4bpw}).}
+\paragraph{Source revisions.} The \href{https://github.com/saim-x/inkling-prune/tree/a448ae4deb76d78f694560fc4a03647a29e16ba2}{experiment repository at \texttt{a448ae4}} contains the scripts and JSON summaries. We use the \href{https://huggingface.co/thinkingmachines/Inkling-2-Mini/tree/c9d028302cd0f035fdf8e7e91f089a4ce94d2195}{upstream model at \texttt{c9d02830}}. The conversion scripts pin \href{https://github.com/ggml-org/llama.cpp/commit/8e23278c7c36f4429fb237467d50e2935a91e655}{\texttt{8e23278c7}}. The local benchmark logs identify \href{https://github.com/ggml-org/llama.cpp/releases/tag/b12818}{\texttt{llama.cpp} b12818} as \texttt{a38695013}. These are distinct revisions.
+
+\paragraph{Checkpoints.} The \href{https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF/tree/a905a899a8c7e3abc56142d352764a6a20a82cdf}{LA-Quant release} includes the two tuned files, the importance matrix, the projector and the drafter. The general LA-REAP checkpoint is available in \href{https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E}{native} and \href{https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-GGUF}{GGUF} formats. For the eight-bit comparison we use \href{https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF/tree/0bdc580634ceac4c4d921f452777bf44228de9af}{\texttt{ggml-org/Inkling-2-Mini-GGUF}} at \texttt{0bdc5806}.
+
+\paragraph{Pipeline.} The empirical allocation script \path{scripts/colab_v200_step_c_cpu.py} takes the saved \path{empirical_kl_profile_v4.json} via \verb|--emp-kl-json|. Omitting this argument selects a different allocation procedure. The function \path{build_empirical_kl_sensitivities} maps the probe results to Eq.~\eqref{eq:allocation}. For both byte budgets the complete assignment is in \path{results/v200/phase25_allocations.json}. The A100 launcher \path{scripts/colab_v200_a100_phase3_only.py} invokes the scale optimization in \path{scripts/colab_v200_phase25_and_3.py}.
+
+\paragraph{Example launch.} The following shell commands serve the smaller all-expert model at a 16K context limit.
 \begin{small}
 \begin{verbatim}
 hf download saimcodes/Inkling-2-Mini-LA-Quant-GGUF \
@@ -805,6 +757,12 @@ llama-server -m ./models/la-quant/Inkling-2-Mini-LA-Quant-2.4bpw.gguf \
 \end{verbatim}
 \end{small}
 
-\paragraph{Artifact Provenance \& Compute Ledger.} All raw JSON logs, pruning manifests, SHA-256 checksums, unit tests (\path{tests/test_la_quant.py}, verifying $0.000\times 10^0$ parity across 17 GGML types), and figure generation scripts (\path{paper/scripts/generate_paper_figures.py}) are archived in \href{https://github.com/saim-x/inkling-prune}{\texttt{https://github.com/saim-x/inkling-prune}}. Total cloud compute across the full research program (Wave~1 \lareap{} 64E, Wave~2 sparsity cliff + \texttt{64E-Coder}, \laquant{} v2.0 forensics, Phase~3 distillation on A100-40GB, and \texttt{Q8\_0} ceiling verification) was executed on Google Colab Pro (A100/L4/CPU High-RAM) with 100\% of consumer 12\,GB hardware telemetry and MCQA audits run locally at zero cloud cost on an RTX~3060 12\,GB workstation.
+\paragraph{Pruning records.} In \path{results/m4}, use \path{cross_pass_similarity.json}, \path{pruning_manifest.json}, \path{ablations_summary.json} and the disk metrics in \path{capabilities_comparison.json}. The held-out text chunks are the first 24 full blocks after joining nonempty lines of \path{wikitext-2-raw-v1} with two newlines. The scripts \path{colab_m4_run.py} and \path{colab_m4_tier1_v2_and_eval.py} define calibration and tuning. The latter streams FineWeb-Edu, Python and GSM8K training answers, skipping unavailable sources. The saved curve gives update counts, without a final corpus manifest.
+
+\paragraph{Excluded profiles.} The \href{https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder/tree/9357f4551139fef559ff78bdc7f04d9941ff858b}{coding release at \texttt{9357f455}} contains \path{saliency_stats_general_180.npz} and \path{saliency_stats_64e_coder.npz}. Check finiteness of each layer's \path{weighted_norm_sum} array before normalization. Compare \path{results/v110/pruning_manifest.json} with the separate general manifest in \path{results/m4}.
+
+\paragraph{Evaluation inputs.} We use the first 250 ARC-Challenge test examples, 200 HellaSwag validation examples and 200 MMLU-Pro test examples. The KL cache uses teacher replies, synthetic screens (seeds 99000--99011) and 512-token sequences from \path{nvidia/OpenCodeInstruct} after skipping the first 5,000 examples. The scale-tuning corpus builder targets code, math, tool examples, web text and synthetic screenshots. The documented L4 cache-generation path uses NVFP4 experts through \texttt{L19} and an additional \texttt{Q8\_0} conversion of the final four layers for the training teacher. We cannot verify cache identity from the public logs alone.
+
+\paragraph{Recomputing Table~\ref{tab:subset}.} Under \path{results/v200}, join each \path{phase3_tuning_report_*.json} to \path{phase25_ood_kld_report.json} by item identifier. Exclude the indices in \S\ref{sec:reuse}. Within each domain, divide the sum of per-item KL times scored positions by total remaining positions. The full training and teacher caches and all command-line overrides are not included in the pinned repository. The records support recomputation of the reported aggregates but do not suffice for exact replay of training.
 
 \end{document}
