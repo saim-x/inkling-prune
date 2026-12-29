@@ -9,10 +9,20 @@ authors:
     orcid: "https://orcid.org/0009-0002-0077-6012"
     affiliation: "National University of Computer and Emerging Sciences"
 repository-code: "https://github.com/saim-x/inkling-prune"
-url: "https://github.com/saim-x/inkling-prune"
+url: "https://arxiv.org/abs/2612.43567"
 license: Apache-2.0
-version: "2.0.0"
-date-released: "2026-12-10"
+version: "2.0.2"
+date-released: "2026-12-29"
+identifiers:
+  - type: doi
+    value: "10.48550/arXiv.2612.43567"
+    description: "arXiv preprint (cs.LG, cs.CL)"
+  - type: doi
+    value: "10.5281/zenodo.25248028"
+    description: "Zenodo software concept DOI"
+  - type: doi
+    value: "10.5281/zenodo.25058774"
+    description: "Earlier Zenodo preprint DOI"
 keywords:
   - mixture-of-experts
   - looped-transformer
@@ -37,9 +47,16 @@ preferred-citation:
       affiliation: "National University of Computer and Emerging Sciences"
   year: 2026
   month: 12
-  doi: "10.5281/zenodo.25058774"
-  url: "https://doi.org/10.5281/zenodo.25058774"
-  notes: "Zenodo Preprint (DOI: 10.5281/zenodo.25058774; arXiv pending endorsement). Handle: @saimcodes · Contact: k230708@nu.edu.pk / x_aci@hotmail.com · Code: https://github.com/saim-x/inkling-prune · Models: https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF · X: https://x.com/saimcodes"
+  doi: "10.48550/arXiv.2612.43567"
+  url: "https://arxiv.org/abs/2612.43567"
+  identifiers:
+    - type: doi
+      value: "10.48550/arXiv.2612.43567"
+      description: "arXiv:2612.43567 [cs.LG, cs.CL]"
+    - type: doi
+      value: "10.5281/zenodo.25058774"
+      description: "Earlier Zenodo preprint"
+  notes: "arXiv:2612.43567 [cs.LG, cs.CL] (DOI: 10.48550/arXiv.2612.43567; earlier Zenodo preprint: 10.5281/zenodo.25058774). Handle: @saimcodes · Contact: k230708@nu.edu.pk / x_aci@hotmail.com · Code: https://github.com/saim-x/inkling-prune · HF Collection: https://huggingface.co/collections/saimcodes/inkling-2-mini-loop-aware-compression-la-quant-and-la-reap-6b216e0be882b9463fb23586 · X: https://x.com/saimcodes"
 references:
   - type: software
     title: "Inkling 2 Mini"
