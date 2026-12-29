@@ -2,19 +2,25 @@
 
 **100% VRAM-Native Multimodal Inkling 2 Mini on 12 GB GPUs (RTX 3060 + 16 GB RAM) — Vision Intact, DSpark Unlocked (`61.8 tok/s`), and Open-Source Loop-Aware Quantization & Pruning.**
 
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![arXiv](https://img.shields.io/badge/arXiv-2612.43567-b31b1b.svg)](https://arxiv.org/abs/2612.43567)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25058774.svg)](https://doi.org/10.5281/zenodo.25058774)
-[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(18%20pp.)-047857)](paper/saim2026_loop_aware_moe_compression.pdf)
+[![Paper PDF](https://img.shields.io/badge/Paper-PDF%20(16%20pp.)-047857)](paper/saim2026_loop_aware_moe_compression.pdf)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0002--0077--6012-A6CE39)](https://orcid.org/0009-0002-0077-6012)
+[![HF Collection](https://img.shields.io/badge/HF%20Collection-All%205%20Repos-f59e0b)](https://huggingface.co/collections/saimcodes/inkling-2-mini-loop-aware-compression-la-quant-and-la-reap-6b216e0be882b9463fb23586)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![HF LA-Quant GGUF](https://img.shields.io/badge/HF%20LA--Quant%20GGUF-2.4bpw%20%7C%202.6bpw-10b981)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF)
 [![HF 64E-Coder GGUF](https://img.shields.io/badge/HF%20Coder%20GGUF-IQ4__XS%20%7C%20LA--Q4__Mix-orange)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder-GGUF)
 [![HF 64E-Coder](https://img.shields.io/badge/HF%20Coder-LA--REAP--64E--Coder-brightgreen)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E-Coder)
 [![HF 64E General](https://img.shields.io/badge/HF%20General-LA--REAP--64E-yellow)](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-REAP-64E)
 
+> **arXiv Paper (`cs.LG`, `cs.CL`):** [`arXiv:2612.43567`](https://arxiv.org/abs/2612.43567) ([PDF](https://arxiv.org/pdf/2612.43567) · [AlphaXiv](https://www.alphaxiv.org/abs/2612.43567) · DOI [`10.48550/arXiv.2612.43567`](https://doi.org/10.48550/arXiv.2612.43567) · Earlier Zenodo Preprint [`10.5281/zenodo.25058774`](https://doi.org/10.5281/zenodo.25058774) · Zenodo Software [`10.5281/zenodo.25248028`](https://doi.org/10.5281/zenodo.25248028))
+
 `inkling-prune` is an open-source Apache-2.0 research and systems suite for compressing **Looped Mixture-of-Experts (MoE)** models (`thinkingmachines/Inkling-2-Mini`, 24 physical / 48 virtual layers across a 3x Loop Core) onto consumer 12 GB GPUs:
 
-- **`v2.0.0` — `LA-Quant` (Recommended for 12 GB GGUF Serving):** Unpruned 128-expert **Loop-Aware Mixed-Precision Quantization (`2.4bpw` / `2.6bpw`) + Differentiable GGUF Block-Scale Forward-KL Distillation** for zero-patch mainline `llama.cpp b12818+` — retaining **`98.0%` (`2.4bpw`) / `96.9%` (`2.6bpw`)** mean coding/math/tool accuracy of the unpruned 128E `Q8_0` ceiling (`27.82 GB`) at **`3.3–3.6×` smaller footprint** while setting new RTX 3060 12 GB Pareto highs (**`61.8 tok/s`** DSpark `n=2`, **`62.2%`** acceptance, **`11,172 MiB`** VRAM, **`5/5 @ 2.62s`** Playwright SoM, **`85.4%`** HumanEval-164 [`95.9%` ret.], **`82.0–83.0%`** MBPP-100 [`94.3–95.4%` ret.], **`93.3%`** GSM8K-60 [`101.8%` ret.], **`100%`** Tool-100, **`90.4–92.4%`** ARC-C, **`41.0–41.5%`** MMLU-Pro).
-- **`v1.0.0` → `v1.1.0` — `LA-REAP` (Empirical Sparsity Analysis & Native `NVFP4/MXFP8` Pruning):** Pass-stratified expert pruning (`128E → 96E → 80E → 64E`) that uncovered Loop Core cross-pass specialization (`Layer 17` Pass 0 vs Pass 2 `16.4%` Top-32 overlap), mapped the mid-training-pruned sparsity cliff, and proved why pivoting from 50%-pruned 4-bit to unpruned 128E `LA-Quant` (`v2.0.0`) delivers `+23.8 pts` HumanEval / `+37.0 pts` MBPP / `+68.3 pts` GSM8K on 12 GB GPUs.
+- **`v2.0.0` — `LA-Quant` (Recommended for 12 GB GGUF Serving):** Unpruned 128-expert **Loop-Aware Mixed-Precision Quantization (`2.4bpw` / `2.6bpw`) + Differentiable GGUF Block-Scale Forward-KL Distillation** for zero-patch mainline `llama.cpp b12818+` — passing **`140/164` (`85.4%`)** HumanEval-164 (vs. `146/164` for `27.82 GB` `Q8_0`), **`82.0–83.0%`** MBPP-100, **`93.3%`** GSM8K-60, **`100%`** Tool-100, **`90.4–92.4%`** ARC-C, and **`50.5–58.5%`** HellaSwag (`200`-item subset vs. `66.5%` `Q8_0`) at **`3.3–3.6×` smaller footprint**, while reaching **`61.8 tok/s`** DSpark `n=2` (`62.2%` acceptance, `11,172 MiB` VRAM) and **`5/5 @ 2.62s`** Playwright SoM on RTX 3060 12 GB.
+- **`v1.0.0` → `v1.1.0` — `LA-REAP` (Pass-Stratified `NVFP4/MXFP8` Expert Pruning):** Pass-stratified expert pruning (`128E → 64E`) that uncovered Loop Core cross-pass specialization (`Layer 17` Pass 0 vs Pass 2 share 9/32 top experts, `16.4%` Jaccard overlap).
+
+> **Alignment & Correction Note (`arXiv:2612.43567` vs. earlier `v1.1.0` logs):** Before arXiv publication, an audit of the released calibration arrays identified nonfinite expert saliency contributions in two `v1.1.0` runs (the 180-sequence sparsity-sweep profile and the 600-sequence `LA-REAP-64E-Coder` profile), where the scorer converted nonfinite scores to zero and layers `16–23` of `64E-Coder` retained experts `0–63` by index tie-breaking. Accordingly, **[`arXiv:2612.43567`](https://arxiv.org/abs/2612.43567) (§3.4) excludes** both the `128E→96E→80E→64E` sparsity-cliff claim (`36.5% → 15.0%`) and the `64E-Coder` domain-calibration comparison; those historical logs remain below strictly for provenance and should not be cited as establishing a pruning threshold or domain-calibration effect. For the separate 240-sequence `LA-REAP-64E` run, combined validation KL drops by `10.4%` relative to pooled contribution mass (`0.5793 → 0.5193`, driven by 6 synthetic UI prompts while WikiText-2 KL rises slightly `0.3918 → 0.3954`). The arXiv paper also notes that the `n=200` MMLU-Pro prefix contains business questions only, MBPP prompts expose assertions, Tool-100 repeats 4 templates, Unsloth GSM8K used a 768-token cap vs. 1,536, and the released `LA-Quant` GGUFs store embedding/output tensors in `IQ4_XS` (not `Q6_K`).
 
 ## `v2.0.0` Highlights at a Glance
 
@@ -51,6 +57,8 @@ llama-server \
 
 ## Released Hugging Face Repositories
 
+**Full Model Suite Collection:** [`Inkling-2-Mini Loop-Aware Compression (LA-Quant & LA-REAP)`](https://huggingface.co/collections/saimcodes/inkling-2-mini-loop-aware-compression-la-quant-and-la-reap-6b216e0be882b9463fb23586)
+
 | Release | Native NVFP4/MXFP8 Safetensors | GGUF + Vision + DSpark Suite | Focus |
 |---|---|---|---|
 | **`v2.0.0` `LA-Quant` (Recommended)** | *(Unpruned 128E upstream)* | [`saimcodes/Inkling-2-Mini-LA-Quant-GGUF`](https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF) | **Best 12 GB accuracy + speed (`2.4bpw` `7.74 GB` & `2.6bpw` `8.44 GB`):** `61.8 tok/s` DSpark `n=2` (`10.91 GiB` VRAM), `10.15 GiB` @ 64K ctx, `85.4%` HumanEval, `82–83%` MBPP, `93.3%` GSM8K, `100%` Tool-100, `5/5` Playwright `som` & `coords` |
@@ -59,8 +67,8 @@ llama-server \
 
 ## Key Scientific & Systems Progression (`v1.0.0` → `v1.1.0` → `v2.0.0`)
 
-- **`v1.0.0` — Loop-Pass Expert Specialization Discovered:** Profiling `thinkingmachines/Inkling-2-Mini` (`24` physical layers, core layers `6..17` looped 3x → `48` logical layers) reveals that at Loop Core exit Layer 17, Pass 0 vs Pass 2 share only **16.4% Top-32 Jaccard overlap** (`cos = 0.431`). At 50% sparsity (`64E`), `LA-REAP + Tier-1 1-Epoch` cuts held-out KLD by **51.1% vs Freq-Only** (`0.5193` vs `1.0628`) and **29.2% vs Standard Pooled REAP** (`0.5193` vs `0.7337`), with **2.3x higher Vision UI Top-1 agreement** (`48.40%` vs `21.06%`).
-- **`v1.1.0` — Sparsity Cliff Mapped (`128E → 96E → 80E → 64E`) & `64E-Coder` Specialist:** Because upstream Inkling 2 Mini was already mid-training-pruned (`384 → 128`), 10-way MMLU-Pro drops at 25% sparsity (`36.5% → 15.0%` at `96E`). Domain-specialized `LA-REAP-64E-Coder` more than triples direct coding at fixed `7.74 GB` (`18.9% → 61.6%` HumanEval-164), while apples-to-apples native `Thinking effort level: 0` evaluation revealed that unpruned 128E 2-bit GGUFs (`8.49 GB`) strictly outperform 50%-pruned 4-bit on raw accuracy (`88.4%` HumanEval, `82.0%` MBPP, `93.3%` GSM8K) — motivating our `v2.0.0` pivot to open-source loop-aware quantization.
+- **`v1.0.0` — Loop-Pass Expert Specialization Discovered:** Profiling `thinkingmachines/Inkling-2-Mini` (`24` physical layers, core layers `6..17` looped 3x → `48` logical layers) reveals that at Loop Core exit Layer 17, Pass 0 vs Pass 2 share only 9 of 32 top experts (**16.4% Top-32 Jaccard overlap**, `cos = 0.431`). At 50% sparsity (`64E`), `LA-REAP + Tier-1 1-Epoch` reduces combined validation KL by **10.4% vs Pooled Contribution Mass** (`0.5793 → 0.5193`; **29.2% vs Pooled Conditional Mean** `0.7337`, **51.1% vs Freq-Only** `1.0628`), driven by the 6 synthetic UI prompts (`2.2585 → 1.6287`, while WikiText-2 KL rises slightly `0.3918 → 0.3954`).
+- **`v1.1.0` — `64E-Coder` Archive & Pivot to Unpruned 2-Bit Quantization *(see Alignment Note above)*:** Apples-to-apples native `Thinking effort level: 0` evaluation showed unpruned 128E 2-bit GGUFs (`8.49 GB`) strongly outperform 50%-pruned 4-bit checkpoints on raw accuracy, motivating our `v2.0.0` pivot to open-source loop-aware quantization. *(Note: the earlier `128E→96E→80E→64E` sweep and `64E-Coder` calibration comparisons were later audited to contain nonfinite saliency entries in L6–L23 and are excluded from [`arXiv:2612.43567`](https://arxiv.org/abs/2612.43567) §3.4.)*
 - **`v2.0.0` — `LA-Quant` Closes the 12 GB Pareto Frontier:** Keeping all 128 experts intact and applying our **Signed 4-Level Optimal `Q2_0` fix**, **Empirical-Bayes 3D MoE Imatrix**, **Exact Autograd Loop-Jacobian MCKP (`J_L · E_L`)**, and **L2-Anchored Phase 3 Block-Scale KL Distillation** produces `LA-Quant-2.4bpw` (`7.74 GB`, **`61.8 tok/s`** DSpark `n=2`, **`85.4%`** HumanEval, **`82.0%`** MBPP, **`93.3%`** GSM8K, **`5/5 @ 2.62s`** Playwright SoM) and `LA-Quant-2.6bpw` (`8.44 GB`, **`#1` overall `83.0%` MBPP-100**, **`5/5 @ 4.78s`** raw-pixel `coords`).
 
 ![Unified v1.x Pruning vs v2.0 LA-Quant 12 GB Pareto Frontier](docs/figures/v200_unified_pareto.png)
@@ -165,7 +173,9 @@ llama-server \
 | **Playwright `1280x800` Set-of-Marks (`som`)** | — | **5/5 (2.90s)** | 5/5 (15.48s) | **5/5 (3.01s)** |
 | **Playwright `1280x800` Raw Pixels (`coords`)** | — | **5/5 (5.29s)** | 0/5 (20.02s) | 2/5 (14.27s) |
 
-### Wave 2 (`v1.1.0`) — General Sparsity Cliff (`128E → 96E → 80E → 64E`, Unhealed Tier-0)
+### Wave 2 (`v1.1.0`) — Historical Sparsity Sweep & `64E-Coder` Archive *(Excluded from `arXiv:2612.43567` §3.4)*
+
+> **Provenance Warning:** Post-release verification found nonfinite weighted norms in L6–L23 of both the 180-sequence sweep profile and the 600-sequence `64E-Coder` profile (causing layers L16–L23 of `64E-Coder` to retain experts `0–63` by index tie-breaking). The tables below are retained strictly for archive reproducibility and are **excluded** from [`arXiv:2612.43567`](https://arxiv.org/abs/2612.43567); do not cite them to establish a 25%-sparsity threshold or domain-specific calibration effect.
 
 | Experts (Sparsity) | Mean KLD ↓ | Top-1 Agree ↑ | WikiText-2 PPL ↓ | Code KLD ↓ | ARC-Challenge (250) ↑ | MMLU-Pro 10-way (200) ↑ |
 |---|---:|---:|---:|---:|---:|---:|
@@ -280,8 +290,8 @@ Building on our Wave 2 (`v1.1.0`) finding that unpruned 128E 2.4–2.6 bpw GGUFs
 
 ## Documentation & Preprint Paper
 
-- **[Preprint Paper PDF (18 pages)](paper/saim2026_loop_aware_moe_compression.pdf)** · **DOI: [`10.5281/zenodo.25058774`](https://doi.org/10.5281/zenodo.25058774)** — *"Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation"* by **Muhammad Saim (`@saimcodes`)**, National University of Computer and Emerging Sciences, ORCID [`0009-0002-0077-6012`](https://orcid.org/0009-0002-0077-6012) ([LaTeX Source](paper/main.tex) · [arXiv Bundle](paper/arxiv_submission.tar.gz) · [Publishing Playbook](paper/PUBLISHING_GUIDE.md)).
-- [Technical Report](docs/TECHNICAL_REPORT.md) — Pass-stratified LA-REAP math, Layer 17 specialization discovery, `128E → 96E → 80E → 64E` sparsity cliff, `64E-Coder` specialist findings, `v2.0.0` `LA-Quant` (`Q2_0` signed 4-level fix, Empirical-Bayes MoE imatrix, Autograd Loop-Jacobian MCKP, 6-way swap forensics, Phase 3 scale distillation, and full RTX 3060 12 GB benchmarks), and honest limitations.
+- **[arXiv Paper (`arXiv:2612.43567`, 16 pages, `cs.LG` / `cs.CL`)](https://arxiv.org/abs/2612.43567)** · **[arXiv PDF](https://arxiv.org/pdf/2612.43567)** · **[Local PDF](paper/saim2026_loop_aware_moe_compression.pdf)** · **[AlphaXiv](https://www.alphaxiv.org/abs/2612.43567)** · **arXiv DOI: [`10.48550/arXiv.2612.43567`](https://doi.org/10.48550/arXiv.2612.43567)** · **Earlier Zenodo Preprint: [`10.5281/zenodo.25058774`](https://doi.org/10.5281/zenodo.25058774)** · **Zenodo Software: [`10.5281/zenodo.25248028`](https://doi.org/10.5281/zenodo.25248028)** — *"Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation"* by **Muhammad Saim (`@saimcodes`)**, National University of Computer and Emerging Sciences, ORCID [`0009-0002-0077-6012`](https://orcid.org/0009-0002-0077-6012) ([LaTeX Source](paper/main.tex) · [arXiv Bundle](paper/arxiv_submission.tar.gz) · [Publishing Playbook](paper/PUBLISHING_GUIDE.md)).
+- [Technical Report](docs/TECHNICAL_REPORT.md) — Historical `v1.0–v2.0` lab report (see [`arXiv:2612.43567`](https://arxiv.org/abs/2612.43567) for the canonical audited manuscript, exclusions, and protocol qualifications).
 - [12 GB Hardware Deployment Guide](docs/HARDWARE_GUIDE.md) — Exact RTX 3060 12 GB + 16 GB RAM flags for Windows 11 and Linux across `64E-Coder-IQ4_XS`, `64E-IQ4_XS`, `LA-Q4_Mix`, `Ora 2.6/2.4bpw`, and `LA-Quant`.
 - [Reproducibility & Compute Provenance](docs/REPRODUCIBILITY.md) — Exact pinned commits (`Inkling-2-Mini`, `llama.cpp b12818`), 13-gram decontamination logs, and complete `v1.0.0` – `v2.0.0` Colab compute ledger.
 
@@ -291,17 +301,19 @@ If you use **`LA-REAP`**, **`LA-Quant`**, the 17-format differentiable GGML bloc
 
 ```bibtex
 @misc{saim2026loopaware,
-  title        = {Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation},
-  author       = {Saim, Muhammad},
-  year         = {2026},
-  month        = dec,
-  publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.25058774},
-  url          = {https://doi.org/10.5281/zenodo.25058774},
-  note         = {National University of Computer and Emerging Sciences. Author: Muhammad Saim (@saimcodes, ORCID: 0009-0002-0077-6012, https://x.com/saimcodes). Code: https://github.com/saim-x/inkling-prune · Models: https://huggingface.co/saimcodes/Inkling-2-Mini-LA-Quant-GGUF}
+  title         = {Loop-Aware Compression for Looped Mixture-of-Experts: Pass-Stratified Expert Pruning and L2-Anchored Differentiable GGUF Block-Scale Distillation},
+  author        = {Saim, Muhammad},
+  year          = {2026},
+  month         = dec,
+  eprint        = {2612.43567},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  doi           = {10.48550/arXiv.2612.43567},
+  url           = {https://arxiv.org/abs/2612.43567},
+  note          = {Earlier Zenodo preprint: 10.5281/zenodo.25058774; Software: 10.5281/zenodo.25248028. National University of Computer and Emerging Sciences. ORCID: 0009-0002-0077-6012. Code: https://github.com/saim-x/inkling-prune · HF Collection: https://huggingface.co/collections/saimcodes/inkling-2-mini-loop-aware-compression-la-quant-and-la-reap-6b216e0be882b9463fb23586}
 }
 ```
 
 ## License & Attribution
 
-Licensed under the [Apache License 2.0](LICENSE) by **Muhammad Saim (`@saimcodes`)**, National University of Computer and Emerging Sciences ([ORCID](https://orcid.org/0009-0002-0077-6012) · [DOI](https://doi.org/10.5281/zenodo.25058774) · [X](https://x.com/saimcodes) · `k230708@nu.edu.pk` · `x_aci@hotmail.com`). See [NOTICE](NOTICE) for attributions to Thinking Machines Lab, Cerebras/UCalgary (REAP, ICLR 2026), Unsloth, and Jake Harris (`jjh-inkling-2-mini-12gb`).
+Licensed under the [Apache License 2.0](LICENSE) by **Muhammad Saim (`@saimcodes`)**, National University of Computer and Emerging Sciences ([arXiv](https://arxiv.org/abs/2612.43567) · [ORCID](https://orcid.org/0009-0002-0077-6012) · [Zenodo DOI](https://doi.org/10.5281/zenodo.25058774) · [HF Collection](https://huggingface.co/collections/saimcodes/inkling-2-mini-loop-aware-compression-la-quant-and-la-reap-6b216e0be882b9463fb23586) · [X](https://x.com/saimcodes) · `k230708@nu.edu.pk` · `x_aci@hotmail.com`). See [NOTICE](NOTICE) for attributions to Thinking Machines Lab, Cerebras/UCalgary (REAP, ICLR 2026), Unsloth, and Jake Harris (`jjh-inkling-2-mini-12gb`).
